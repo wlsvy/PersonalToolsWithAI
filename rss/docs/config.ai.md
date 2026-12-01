@@ -23,6 +23,8 @@ Single source of truth for every tunable. Code reads config only through `Config
 | `RSS_READ_HEADER_TIMEOUT` | duration | `10s` | Kestrel `RequestHeadersTimeout` |
 | `RSS_SHUTDOWN_TIMEOUT` | duration | `10s` | graceful shutdown wait |
 | `RSS_ALLOW_PRIVATE_FETCH` | bool | `false` | allow feed fetches to loopback/private/link-local/CGNAT (incl. Tailscale 100.64/10) IPs; needed for local RSSHub etc. When false, HTTP(S)_PROXY env is ignored for feed fetches |
+| `RSS_SYNC_DIR` | path | empty | folder inside a **dedicated** git clone holding `feeds.opml` + `state.json`; empty = sync off. Must not be a working copy you edit (sync resets it to upstream) |
+| `RSS_SYNC_INTERVAL` | duration | `10m` | pull → merge → commit/push period |
 - Validation at startup: bad duration/int, non-positive values, `RSS_PAGE_DEFAULT > RSS_PAGE_MAX` → exit with message. Durations use Go syntax (`30m`, `1h30m`, `500ms`) so existing env files keep working. `RSS_ADDR` `:8080` = all interfaces.
 - Optional `.env` loading: no (keep env only; launchd/shell provides it).
 

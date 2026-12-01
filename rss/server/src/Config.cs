@@ -29,6 +29,8 @@ public sealed record Config
     public required TimeSpan ReadHeaderTimeout { get; init; }
     public required TimeSpan ShutdownTimeout { get; init; }
     public required bool AllowPrivateFetch { get; init; }
+    public required string SyncDir { get; init; }
+    public required TimeSpan SyncInterval { get; init; }
 
     /// Reads config through getenv (Environment.GetEnvironmentVariable in production) and validates it.
     public static Config Load(Func<string, string?> getenv)
@@ -86,8 +88,11 @@ public sealed record Config
             ReadHeaderTimeout = Dur("RSS_READ_HEADER_TIMEOUT", TimeSpan.FromSeconds(10)),
             ShutdownTimeout = Dur("RSS_SHUTDOWN_TIMEOUT", TimeSpan.FromSeconds(10)),
             AllowPrivateFetch = Flag("RSS_ALLOW_PRIVATE_FETCH", false),
+            SyncDir = Str("RSS_SYNC_DIR", ""),
+            SyncInterval = Dur("RSS_SYNC_INTERVAL", TimeSpan.FromMinutes(10)),
         };
         if (c.Token == "") errs.Add("RSS_TOKEN is required");
+        if (c.SyncDir != "" && !Directory.Exists(c.SyncDir)) errs.Add($"RSS_SYNC_DIR: directory not found \"{c.SyncDir}\"");
         if (c.PageDefault > c.PageMax) errs.Add("RSS_PAGE_DEFAULT must not exceed RSS_PAGE_MAX");
         if (errs.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errs));
         return c;

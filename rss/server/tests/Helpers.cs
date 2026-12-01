@@ -26,6 +26,8 @@ static class Helpers
         public void Dispose()
         {
             SqliteConnection.ClearAllPools();
+            // git marks its object files read-only, which Directory.Delete refuses on Windows.
+            foreach (var f in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories)) System.IO.File.SetAttributes(f, FileAttributes.Normal);
             try { Directory.Delete(Path, true); } catch (IOException) { }
         }
     }

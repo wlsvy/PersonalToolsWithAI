@@ -14,6 +14,19 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 - 설정 항목은 [docs/config.md](docs/config.md)에 있습니다.
 - 구독 목록은 [feeds.opml](feeds.opml)에 둡니다. 가져오기: `curl -H "Authorization: Bearer <토큰>" --data-binary @rss/feeds.opml http://127.0.0.1:8080/api/v1/opml` (이미 있는 피드는 건너뜁니다)
 
+## PC 간 동기화 (GitHub)
+
+구독 목록(`feeds.opml`)과 읽음·즐겨찾기(`state.json`, 피드 URL별 guid 목록)를 이 저장소로 주고받습니다. 글 본문은 각 서버가 피드에서 다시 받습니다.
+
+```bash
+git clone https://github.com/wlsvy/PersonalToolsWithAI.git ~/rss-sync   # 동기화 전용 clone (평소 작업하는 사본 말고)
+RSS_SYNC_DIR=~/rss-sync/rss RSS_TOKEN=<토큰> dotnet run --project server/src
+```
+
+- 10분(`RSS_SYNC_INTERVAL`)마다 fetch → 원격 상태로 맞춘 뒤 DB와 합치고 → 바뀐 게 있으면 `Sync RSS state`로 커밋·push 합니다.
+- 합집합 병합: 구독 추가·읽음·즐겨찾기만 다른 PC로 퍼집니다. 피드 삭제, 안 읽음으로 되돌리기, 즐겨찾기 해제는 그 PC에만 남습니다.
+- 동기화 폴더에 sync가 만들지 않은 변경·커밋이 있으면 건드리지 않고 오류를 남깁니다.
+
 ## 폰에서 접속 (Tailscale)
 
 ```sh

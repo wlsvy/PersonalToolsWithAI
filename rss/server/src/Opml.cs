@@ -61,7 +61,7 @@ public static class Opml
         }
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null),
             new XElement("opml", new XAttribute("version", "2.0"), new XElement("head", new XElement("title", title)), body));
-        using var w = XmlWriter.Create(s, new XmlWriterSettings { Indent = true, Async = false });
+        using var w = XmlWriter.Create(s, new XmlWriterSettings { Indent = true, NewLineChars = "\n", Async = false });
         doc.Save(w);
     }
 }

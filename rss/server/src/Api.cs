@@ -30,6 +30,7 @@ public static class Api
         builder.Services.AddSingleton<IStore>(_ => new SqliteStore(cfg.DbPath));
         builder.Services.AddSingleton<Fetcher>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Fetcher>());
+        builder.Services.AddHostedService<Sync>();
 
         var app = builder.Build();
         app.Use(HandleErrors);
@@ -233,6 +234,6 @@ public static class Api
         throw new ApiException(400, "invalid before");
     }
 
-    static bool ValidFeedUrl(string? raw) =>
+    internal static bool ValidFeedUrl(string? raw) =>
         Uri.TryCreate(raw, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "";
 }

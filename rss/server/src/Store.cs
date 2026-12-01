@@ -39,7 +39,13 @@ public interface IStore
     void UpdateEntry(long id, bool? read, bool? starred);
     void MarkAllRead(long? feedId);
     (List<UnreadCount> Feeds, int Total) UnreadCounts();
+    /// Entries that are read or starred, keyed by feed url + guid (stable across machines).
+    List<EntryMark> ListMarks();
+    /// Sets read/starred on matching entries; never clears a flag.
+    void ApplyMarks(IEnumerable<EntryMark> marks);
 }
+
+public sealed record EntryMark(string FeedUrl, string Guid, bool Read, bool Starred);
 
 public sealed class SqliteStore : IStore
 {
@@ -222,6 +228,32 @@ public sealed class SqliteStore : IStore
         var counts = new List<UnreadCount>();
         while (r.Read()) counts.Add(new UnreadCount(r.GetInt64(0), r.GetInt32(1)));
         return (counts, counts.Sum(x => x.Count));
+    }
+
+    public List<EntryMark> ListMarks()
+    {
+        using var c = Open();
+        using var r = Cmd(c, """
+            SELECT f.url, e.guid, e.read, e.starred FROM entries e JOIN feeds f ON f.id = e.feed_id
+            WHERE e.read = 1 OR e.starred = 1
+            """).ExecuteReader();
+        var marks = new List<EntryMark>();
+        while (r.Read()) marks.Add(new EntryMark(r.GetString(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3)));
+        return marks;
+    }
+
+    public void ApplyMarks(IEnumerable<EntryMark> marks)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        foreach (var m in marks)
+        {
+            Exec(c, """
+                UPDATE entries SET read = read OR $0, starred = starred OR $1
+                WHERE guid = $2 AND feed_id = (SELECT id FROM feeds WHERE url = $3)
+                """, m.Read, m.Starred, m.Guid, m.FeedUrl);
+        }
+        tx.Commit();
     }
 
     static void ExpectRow(int affected)
