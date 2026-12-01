@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace RssServer;
 
-/// One feed subscription; Category is the nearest enclosing folder.
+/// One feed subscription; Category is the folder path ("a/b" for nested folders).
 public sealed record OpmlItem(string Url, string Title, string SiteUrl = "", string Category = "");
 
 public static class Opml
@@ -29,7 +29,8 @@ public static class Opml
                     items.Add(new OpmlItem(A("xmlUrl"), A("title") != "" ? A("title") : A("text"), A("htmlUrl"), category));
                     continue;
                 }
-                Walk(o.Elements("outline"), A("text") != "" ? A("text") : A("title"));
+                var name = (A("text") != "" ? A("text") : A("title")).Replace('/', '-').Trim();
+                Walk(o.Elements("outline"), category == "" ? name : name == "" ? category : category + "/" + name);
             }
         }
     }
@@ -39,6 +40,15 @@ public static class Opml
     {
         var body = new XElement("body");
         var folders = new Dictionary<string, XElement>();
+        XElement Folder(string path)
+        {
+            if (folders.TryGetValue(path, out var f)) return f;
+            var i = path.LastIndexOf('/');
+            var name = path[(i + 1)..];
+            f = new XElement("outline", new XAttribute("text", name), new XAttribute("title", name));
+            (i < 0 ? body : Folder(path[..i])).Add(f);
+            return folders[path] = f;
+        }
         foreach (var it in items)
         {
             var o = new XElement("outline",
@@ -52,12 +62,7 @@ public static class Opml
                 body.Add(o);
                 continue;
             }
-            if (!folders.TryGetValue(it.Category, out var folder))
-            {
-                folders[it.Category] = folder = new XElement("outline", new XAttribute("text", it.Category), new XAttribute("title", it.Category));
-                body.Add(folder);
-            }
-            folder.Add(o);
+            Folder(it.Category).Add(o);
         }
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null),
             new XElement("opml", new XAttribute("version", "2.0"), new XElement("head", new XElement("title", title)), body));

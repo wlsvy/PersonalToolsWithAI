@@ -17,12 +17,13 @@ public sealed record FeedMeta(string Title, string SiteUrl, string ETag, string 
 
 public sealed record Entry(
     long Id, long FeedId, [property: JsonIgnore] string Guid, string Url, string Title, string Author, long Published,
-    bool Read, bool Starred, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Content);
+    bool Read, bool Starred, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Content, string Image = "");
 
 /// Points at the last entry of a page; the next page starts after it.
 public readonly record struct Cursor(long Published, long Id);
 
-public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before);
+/// Category matches that folder and everything nested below it ("a" matches "a" and "a/b", not "ab").
+public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before, string? Category = null);
 
 public sealed record UnreadCount(long FeedId, int Count);
 
@@ -37,7 +38,10 @@ public interface IStore
     List<Entry> ListEntries(EntryFilter f);
     Entry GetEntry(long id);
     void UpdateEntry(long id, bool? read, bool? starred);
-    void MarkAllRead(long? feedId);
+    void MarkAllRead(long? feedId, string? category = null);
+    void SetCategory(long feedId, string category);
+    /// Moves a folder (and its subfolders) to a new path; returns the number of feeds moved.
+    int RenameCategory(string from, string to);
     (List<UnreadCount> Feeds, int Total) UnreadCounts();
     /// Entries that are read or starred, keyed by feed url + guid (stable across machines).
     List<EntryMark> ListMarks();
@@ -160,10 +164,10 @@ public sealed class SqliteStore : IStore
         foreach (var e in entries)
         {
             Exec(c, """
-                INSERT INTO entries (feed_id, guid, url, title, author, content, published) VALUES ($0, $1, $2, $3, $4, $5, $6)
+                INSERT INTO entries (feed_id, guid, url, title, author, content, published, image) VALUES ($0, $1, $2, $3, $4, $5, $6, $7)
                 ON CONFLICT (feed_id, guid) DO UPDATE SET
-                    url = excluded.url, title = excluded.title, author = excluded.author, content = excluded.content
-                """, feedId, e.Guid, e.Url, e.Title, e.Author, e.Content ?? "", e.Published);
+                    url = excluded.url, title = excluded.title, author = excluded.author, content = excluded.content, image = excluded.image
+                """, feedId, e.Guid, e.Url, e.Title, e.Author, e.Content ?? "", e.Published, e.Image);
         }
         tx.Commit();
     }
@@ -175,10 +179,11 @@ public sealed class SqliteStore : IStore
         string Arg(object? v) { args.Add(v); return "$" + (args.Count - 1); }
 
         if (f.FeedId is { } feed) where.Add($"feed_id = {Arg(feed)}");
+        if (f.Category is { } cat) where.Add($"feed_id IN (SELECT id FROM feeds WHERE {InCategory(Arg(cat))})");
         if (f.Unread) where.Add("read = 0");
         if (f.Starred) where.Add("starred = 1");
         if (f.Before is { } b) where.Add($"(published < {Arg(b.Published)} OR (published = {Arg(b.Published)} AND id < {Arg(b.Id)}))");
-        var sql = "SELECT id, feed_id, url, title, author, published, read, starred FROM entries";
+        var sql = "SELECT id, feed_id, url, title, author, published, read, starred, image FROM entries";
         if (where.Count > 0) sql += " WHERE " + string.Join(" AND ", where);
         sql += $" ORDER BY published DESC, id DESC LIMIT {Arg(f.Limit)}";
 
@@ -188,7 +193,7 @@ public sealed class SqliteStore : IStore
         while (r.Read())
         {
             entries.Add(new Entry(r.GetInt64(0), r.GetInt64(1), "", r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt64(5),
-                r.GetBoolean(6), r.GetBoolean(7), null));
+                r.GetBoolean(6), r.GetBoolean(7), null, r.GetString(8)));
         }
         return entries;
     }
@@ -197,10 +202,10 @@ public sealed class SqliteStore : IStore
     {
         using var c = Open();
         using var r = Cmd(c,
-            "SELECT id, feed_id, guid, url, title, author, published, read, starred, content FROM entries WHERE id = $0", id).ExecuteReader();
+            "SELECT id, feed_id, guid, url, title, author, published, read, starred, content, image FROM entries WHERE id = $0", id).ExecuteReader();
         if (!r.Read()) throw new NotFoundException();
         return new Entry(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetInt64(6),
-            r.GetBoolean(7), r.GetBoolean(8), r.GetString(9));
+            r.GetBoolean(7), r.GetBoolean(8), r.GetString(9), r.GetString(10));
     }
 
     public void UpdateEntry(long id, bool? read, bool? starred)
@@ -214,11 +219,34 @@ public sealed class SqliteStore : IStore
         ExpectRow(Exec(c, "UPDATE entries SET read = COALESCE($0, read), starred = COALESCE($1, starred) WHERE id = $2", read, starred, id));
     }
 
-    public void MarkAllRead(long? feedId)
+    public void MarkAllRead(long? feedId, string? category = null)
     {
         using var c = Open();
-        if (feedId is null) Exec(c, "UPDATE entries SET read = 1 WHERE read = 0");
-        else Exec(c, "UPDATE entries SET read = 1 WHERE read = 0 AND feed_id = $0", feedId);
+        if (feedId is not null) Exec(c, "UPDATE entries SET read = 1 WHERE read = 0 AND feed_id = $0", feedId);
+        else if (category is not null) Exec(c, $"UPDATE entries SET read = 1 WHERE read = 0 AND feed_id IN (SELECT id FROM feeds WHERE {InCategory("$0")})", category);
+        else Exec(c, "UPDATE entries SET read = 1 WHERE read = 0");
+    }
+
+    // substr instead of LIKE so '%' and '_' in folder names match literally.
+    static string InCategory(string p) => $"(category = {p} OR substr(category, 1, length({p}) + 1) = {p} || '/')";
+
+    public void SetCategory(long feedId, string category)
+    {
+        using var c = Open();
+        ExpectRow(Exec(c, "UPDATE feeds SET category = $0 WHERE id = $1", category, feedId));
+    }
+
+    public int RenameCategory(string from, string to)
+    {
+        using var c = Open();
+        // to = "" lifts the folder's contents one level up ("a/b" → "b") instead of leaving a leading "/".
+        return Exec(c, $"""
+            UPDATE feeds SET category = CASE
+                WHEN category = $0 THEN $1
+                WHEN $1 = '' THEN substr(category, length($0) + 2)
+                ELSE $1 || substr(category, length($0) + 1) END
+            WHERE {InCategory("$0")}
+            """, from, to);
     }
 
     public (List<UnreadCount> Feeds, int Total) UnreadCounts()

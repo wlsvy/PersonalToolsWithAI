@@ -6,6 +6,7 @@ using System.ServiceModel.Syndication;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
+using System.Xml.Linq;
 using Ganss.Xss;
 
 namespace RssServer;
@@ -100,7 +101,7 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
     static readonly XmlReaderSettings XmlSettings = new() { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
 
     /// RSS 2.0 or Atom 1.0. Dates and links are parsed leniently so one bad value doesn't fail the whole feed.
-    internal static SyndicationFeed Parse(Stream body)
+    public static SyndicationFeed Parse(Stream body)
     {
         using var xr = XmlReader.Create(body, XmlSettings);
         foreach (SyndicationFeedFormatter f in new SyndicationFeedFormatter[] { new Rss20FeedFormatter(), new Atom10FeedFormatter() })
@@ -153,7 +154,31 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
         var link = AlternateLink(it.Links);
         var title = it.Title?.Text ?? "";
         return new Entry(0, 0, Guid(it.Id, link, title, published), FeedClient.WebUrl(link), title, author, published, false, false,
-            _sanitizer.Sanitize(content));
+            _sanitizer.Sanitize(content), Image(it, content));
+    }
+
+    const string MediaNs = "http://search.yahoo.com/mrss/";
+    static readonly Regex ImgSrc = new(@"<img\b[^>]*?\bsrc\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase);
+
+    /// Representative image: media:thumbnail / image media:content (also inside media:group, as YouTube uses),
+    /// then an image enclosure, then the first absolute <img> in the content. "" when none.
+    public static string Image(SyndicationItem it, string html)
+    {
+        static bool Http(string? u) => FeedClient.WebUrl(u) != "";
+        foreach (var ext in it.ElementExtensions.Where(e => e.OuterNamespace == MediaNs))
+        {
+            using var reader = ext.GetReader();
+            var url = ((XElement)XNode.ReadFrom(reader)).DescendantsAndSelf()
+                .Where(x => x.Name.Namespace == MediaNs && (x.Name.LocalName == "thumbnail" ||
+                    x.Name.LocalName == "content" && ((string?)x.Attribute("medium") == "image" || ((string?)x.Attribute("type") ?? "").StartsWith("image/"))))
+                .Select(x => (string?)x.Attribute("url")).FirstOrDefault(Http);
+            if (url != null) return url;
+        }
+        var enclosure = it.Links.FirstOrDefault(l => l.RelationshipType == "enclosure" && (l.MediaType ?? "").StartsWith("image/"))?.Uri?.OriginalString;
+        if (Http(enclosure)) return enclosure!;
+        var m = ImgSrc.Match(html);
+        var src = m.Success ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+        return Http(src) ? src! : "";
     }
 
     static string? Extension(SyndicationItem it, string name, string ns) =>

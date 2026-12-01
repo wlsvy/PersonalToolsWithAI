@@ -60,7 +60,7 @@ public class OpmlTests
     }
 
     [Fact]
-    public void NestedCategoryUsesNearestFolder()
+    public void NestedCategoryKeepsFolderPath()
     {
         const string src = """
             <opml version="2.0"><body>
@@ -69,7 +69,7 @@ public class OpmlTests
             </outline></outline></body></opml>
             """;
         var items = Opml.Parse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(src)));
-        Assert.Equal([new OpmlItem("https://x.com/feed", "X", "", "Inner")], items);
+        Assert.Equal([new OpmlItem("https://x.com/feed", "X", "", "Outer/Inner")], items);
     }
 
     [Fact]

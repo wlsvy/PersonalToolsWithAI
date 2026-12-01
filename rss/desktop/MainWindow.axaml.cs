@@ -4,6 +4,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     string? _next;
     EntryItem? _current;
     bool _suppressFeedSelection;
+    List<FeedNode> _feedRoots = [];
     Settings _settings;
     bool _backgroundReady;
     readonly DispatcherTimer _weatherTimer = new() { Interval = TimeSpan.FromMinutes(30) };
@@ -149,7 +151,8 @@ public partial class MainWindow : Window
             Environment.GetEnvironmentVariable("RSS_TOKEN") ?? "");
     }
 
-    long? SelectedFeedId => (FeedList.SelectedItem as FeedItem)?.Id;
+    FeedNode? SelectedNode => FeedTree.SelectedItem as FeedNode;
+    bool GridMode => EntryList.Classes.Contains("grid");
 
     /// Runs an action and shows its error in the status bar instead of crashing.
     async Task Run(Func<Task> action, string? done = null)
@@ -182,24 +185,42 @@ public partial class MainWindow : Window
         if (_api == null) throw new InvalidOperationException("먼저 연결하세요.");
         var feeds = await _api.Feeds();
         _feedTitles = feeds.ToDictionary(f => f.Id, f => f.Title == "" ? f.Url : f.Title);
-        var keep = SelectedFeedId;
-        List<FeedItem> items = [new(null, "전체", feeds.Sum(f => f.Unread), ""), .. feeds.Select(f => new FeedItem(f.Id, _feedTitles[f.Id], f.Unread, f.Error))];
+        var keep = SelectedNode?.Key ?? "all";
+        var expanded = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.IsExpanded).Select(n => n.Key).ToHashSet();
+        _feedRoots = FeedNode.Build(feeds, _feedTitles, expanded);
         _suppressFeedSelection = true;
-        FeedList.ItemsSource = items;
-        FeedList.SelectedItem = items.FirstOrDefault(i => i.Id == keep) ?? items[0];
+        FeedTree.ItemsSource = _feedRoots;
+        FeedTree.SelectedItem = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).FirstOrDefault(n => n.Key == keep) ?? _feedRoots[0];
         _suppressFeedSelection = false;
     }
 
     async Task LoadEntries(bool reset)
     {
         if (_api == null) return;
-        var page = await _api.Entries(SelectedFeedId, UnreadOnly.IsChecked == true, reset ? null : _next);
+        var node = SelectedNode;
+        if (reset) SetGridMode(node?.IsPictures == true);
+        var page = await _api.Entries(node?.FeedId, node?.Group, UnreadOnly.IsChecked == true, reset ? null : _next);
         if (reset) _entries.Clear();
-        foreach (var dto in page.Entries) _entries.Add(new EntryItem(dto, _feedTitles.GetValueOrDefault(dto.FeedId, "")));
+        foreach (var dto in page.Entries)
+        {
+            var item = new EntryItem(dto, _feedTitles.GetValueOrDefault(dto.FeedId, ""));
+            if (GridMode) item.LoadThumb();
+            _entries.Add(item);
+        }
         _next = page.Next;
         MoreButton.IsVisible = _next != null;
         ListEmpty.IsVisible = _entries.Count == 0;
-        ListTitle.Text = (FeedList.SelectedItem as FeedItem)?.Title ?? "전체";
+        ListTitle.Text = node?.Title ?? "전체";
+    }
+
+    /// Pictures: the entry column takes the reader's space and shows image cards; double-click opens the link.
+    void SetGridMode(bool on)
+    {
+        if (GridMode == on) return;
+        EntryList.Classes.Set("grid", on);
+        MainGrid.ColumnDefinitions[2].Width = on ? new GridLength(1, GridUnitType.Star) : new GridLength(420);
+        MainGrid.ColumnDefinitions[4].Width = on ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        ReaderSplitter.IsVisible = ReaderPane.IsVisible = !on;
     }
 
     async void OnFeedSelected(object? sender, SelectionChangedEventArgs e)
@@ -217,14 +238,19 @@ public partial class MainWindow : Window
         if (_api == null || e.AddedItems.Count == 0 || e.AddedItems[e.AddedItems.Count - 1] is not EntryItem item) return;
         await Run(async () =>
         {
+            if (GridMode)
+            {
+                if (SelectedEntries.Count == 1) await SetRead([item], true);
+                return;
+            }
             var full = await _api.Entry(item.Dto.Id);
             _current = item;
             EntryFeed.Text = item.FeedTitle.ToUpperInvariant();
             EntryTitle.Text = item.Title;
             EntryMeta.Text = string.Join(" · ", new[] { full.Author, item.Meta.Split(" · ")[^1] }.Where(s => s != ""));
             var body = Html.ToText(full.Content ?? "");
-            EntryBody.Text = body == "" ? "(본문 없음 — 원문 열기로 확인하세요)" : body;
-            OpenButton.IsEnabled = full.Url != "";
+            EntryBody.Text = body == "" ? "(본문 없음 — 링크 열기로 확인하세요)" : body;
+            OpenButton.IsEnabled = CopyButton.IsEnabled = full.Url != "";
             UpdateStarButton();
             ReaderEmpty.IsVisible = false;
             Reader.IsVisible = true;
@@ -253,7 +279,7 @@ public partial class MainWindow : Window
         var items = SelectedEntries;
         if (items.Count == 0) { e.Cancel = true; return; }
         var n = items.Count > 1 ? $" ({items.Count}개)" : "";
-        OpenSelectedItem.Header = "↗ 원문 열기" + n;
+        OpenSelectedItem.Header = "↗ 링크 열기" + n;
         StarSelectedItem.Header = (items.All(i => i.Starred) ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기") + n;
     }
 
@@ -267,10 +293,28 @@ public partial class MainWindow : Window
         }, $"{items.Count}개를 열었습니다.");
     }
 
-    async void OnCopyLinks(object? sender, RoutedEventArgs e)
+    async void OnCopyLinks(object? sender, RoutedEventArgs e) => await CopyLinks(SelectedEntries);
+
+    async void OnCopyLink(object? sender, RoutedEventArgs e)
     {
-        var urls = SelectedEntries.Select(i => i.Dto.Url).Where(u => u != "").ToList();
-        if (Clipboard is { } cb) await Run(() => cb.SetTextAsync(string.Join(Environment.NewLine, urls)), $"링크 {urls.Count}개를 복사했습니다.");
+        if (_current is { } item) await CopyLinks([item]);
+    }
+
+    async Task CopyLinks(List<EntryItem> items)
+    {
+        var urls = items.Select(i => i.Dto.Url).Where(u => u != "").ToList();
+        if (Clipboard is { } cb && urls.Count > 0)
+            await Run(() => cb.SetTextAsync(string.Join(Environment.NewLine, urls)), urls.Count > 1 ? $"링크 {urls.Count}개를 복사했습니다." : "링크를 복사했습니다.");
+    }
+
+    async void OnEntryDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if ((e.Source as StyledElement)?.DataContext is EntryItem { Dto.Url: var url } item && Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            await Run(async () =>
+            {
+                await Launcher.LaunchUriAsync(uri);
+                await SetRead([item], true);
+            });
     }
 
     async void OnMarkSelectedRead(object? sender, RoutedEventArgs e) => await Run(() => SetRead(SelectedEntries, true));
@@ -323,7 +367,7 @@ public partial class MainWindow : Window
         if (_api == null) return;
         await Run(async () =>
         {
-            await _api.ReadAll(SelectedFeedId);
+            await _api.ReadAll(SelectedNode?.FeedId, SelectedNode?.Group);
             await LoadFeeds();
             await LoadEntries(reset: true);
         });
@@ -334,14 +378,190 @@ public partial class MainWindow : Window
         if (_api == null) return;
         await Run(async () =>
         {
-            if (SelectedFeedId is { } id)
+            if (SelectedNode is { FeedId: { } id })
             {
                 var fd = await _api.RefreshFeed(id);
                 if (fd.Error != "") throw new ApiException(fd.Error);
             }
+            else if (SelectedNode is { IsGroup: true } g)
+            {
+                await Task.WhenAll(g.Descendants().Where(n => n.FeedId != null).Select(n => _api.RefreshFeed(n.FeedId!.Value)));
+            }
             await LoadFeeds();
             await LoadEntries(reset: true);
         });
+    }
+
+    void OnFeedMenuOpening(object? sender, CancelEventArgs e)
+    {
+        var n = SelectedNode;
+        var movable = n is { IsGroup: true } || n is { FeedId: not null };
+        ToPicturesItem.IsVisible = movable && !n!.IsPictures;
+        // The Pictures folder itself stays; its subfolders and feeds can leave it.
+        FromPicturesItem.IsVisible = movable && n!.IsPictures && n.Group != FeedNode.Pictures;
+        RenameGroupItem.IsVisible = n is { IsGroup: true };
+        ChangeCategoryItem.IsVisible = n is { FeedId: not null };
+    }
+
+    /// Moves the selected folder or feed under (or out of) Pictures, which switches it to the picture grid.
+    async void OnMoveToPictures(object? sender, RoutedEventArgs e) => await MoveNode(c => c == "" ? FeedNode.Pictures : FeedNode.Pictures + "/" + c);
+
+    async void OnMoveFromPictures(object? sender, RoutedEventArgs e) =>
+        await MoveNode(c => c == FeedNode.Pictures ? "" : c[(FeedNode.Pictures.Length + 1)..]);
+
+    async Task MoveNode(Func<string, string> to)
+    {
+        if (_api == null || SelectedNode is not { } n) return;
+        await Run(async () =>
+        {
+            if (n.Group is { } g) await _api.RenameCategory(g, to(g));
+            else if (n.FeedId is { } id) await _api.SetCategory(id, to(n.Category));
+            await ReloadAfterMove(n);
+        }, "옮겼습니다.");
+    }
+
+    async void OnRenameGroup(object? sender, RoutedEventArgs e)
+    {
+        if (_api == null || SelectedNode is not { Group: { } g } n) return;
+        var name = await Prompt("그룹 경로 (예: Pictures/space)", g);
+        if (name == null || name.Trim() == g) return;
+        await Run(async () =>
+        {
+            await _api.RenameCategory(g, name);
+            await ReloadAfterMove(n);
+        }, "이름을 바꿨습니다.");
+    }
+
+    async void OnChangeCategory(object? sender, RoutedEventArgs e)
+    {
+        if (_api == null || SelectedNode is not { FeedId: { } id } n) return;
+        var cat = await Prompt("이 피드의 그룹 (비우면 그룹 없음, 하위 그룹은 a/b)", n.Category);
+        if (cat == null) return;
+        await Run(async () =>
+        {
+            await _api.SetCategory(id, cat);
+            await ReloadAfterMove(n);
+        }, "옮겼습니다.");
+    }
+
+    async Task ReloadAfterMove(FeedNode moved)
+    {
+        await LoadFeeds();
+        // A moved folder has a new key; fall back to "전체" rather than a stale selection.
+        if (moved.IsGroup) FeedTree.SelectedItem = _feedRoots[0];
+        await LoadEntries(reset: true);
+    }
+
+    /// Small text prompt anchored to the feed tree; null when dismissed.
+    Task<string?> Prompt(string title, string initial)
+    {
+        var tcs = new TaskCompletionSource<string?>();
+        var box = new TextBox { Text = initial, Width = 320 };
+        var ok = new Button { Content = "확인", IsDefault = true, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Classes = { "primary" } };
+        var fly = new Flyout
+        {
+            Placement = PlacementMode.Pointer,
+            Content = new StackPanel { Spacing = 8, Margin = new Thickness(4), Children = { new TextBlock { Text = title }, box, ok } },
+        };
+        ok.Click += (_, _) => { tcs.TrySetResult(box.Text ?? ""); fly.Hide(); };
+        fly.Closed += (_, _) => tcs.TrySetResult(null);
+        fly.Opened += (_, _) => { box.Focus(); box.SelectAll(); };
+        fly.ShowAt(FeedTree, showAtPointer: true);
+        return tcs.Task;
+    }
+
+    // --- Feed management page ---
+
+    List<FeedRow> _manageRows = [];
+    List<FeedRow> ManageSelection => ManageList.SelectedItems?.OfType<FeedRow>().ToList() ?? [];
+
+    async void OnOpenManage(object? sender, RoutedEventArgs e)
+    {
+        if (_api == null) { Status.Text = "먼저 연결하세요."; return; }
+        await Run(LoadManage);
+        MainGrid.IsVisible = false;
+        ManagePage.IsVisible = true;
+    }
+
+    async void OnCloseManage(object? sender, RoutedEventArgs e)
+    {
+        ManagePage.IsVisible = false;
+        MainGrid.IsVisible = true;
+        await Run(async () =>
+        {
+            await LoadFeeds();
+            await LoadEntries(reset: true);
+        });
+    }
+
+    async Task LoadManage()
+    {
+        var feeds = await _api!.Feeds();
+        _manageRows = [.. feeds.OrderBy(f => f.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase)
+            .Select(f => new FeedRow(f, f.Title == "" ? f.Url : f.Title))];
+        FilterManage();
+    }
+
+    void FilterManage()
+    {
+        var q = (ManageSearch.Text ?? "").Trim();
+        var rows = _manageRows.Where(r => r.Matches(q)).ToList();
+        ManageList.ItemsSource = rows;
+        var errors = _manageRows.Count(r => r.HasError);
+        ManageCount.Text = $"{rows.Count} / {_manageRows.Count}개" + (errors > 0 ? $" · 오류 {errors}개" : "");
+    }
+
+    void OnManageSearch(object? sender, TextChangedEventArgs e) => FilterManage();
+
+    void OnManageSelection(object? sender, SelectionChangedEventArgs e)
+    {
+        var rows = ManageSelection;
+        ManageDeleteText.Text = rows.Count == 0 ? "삭제할 피드를 먼저 고르세요." : $"피드 {rows.Count}개와 그 글을 모두 삭제할까요? 되돌릴 수 없습니다.";
+        if (rows.Count > 0) ManageGroupBox.Text = rows[0].Feed.Category;
+    }
+
+    async void OnManageCopy(object? sender, RoutedEventArgs e)
+    {
+        var urls = ManageSelection.Select(r => r.Url).ToList();
+        if (Clipboard is { } cb && urls.Count > 0)
+            await Run(() => cb.SetTextAsync(string.Join(Environment.NewLine, urls)), $"링크 {urls.Count}개를 복사했습니다.");
+    }
+
+    async void OnManageRefresh(object? sender, RoutedEventArgs e)
+    {
+        var rows = ManageSelection;
+        if (_api == null || rows.Count == 0) return;
+        await Run(async () =>
+        {
+            await Task.WhenAll(rows.Select(r => _api.RefreshFeed(r.Feed.Id)));
+            await LoadManage();
+        }, $"{rows.Count}개를 새로 가져왔습니다.");
+    }
+
+    async void OnManageSetGroup(object? sender, RoutedEventArgs e)
+    {
+        var rows = ManageSelection;
+        ManageGroupButton.Flyout?.Hide();
+        if (_api == null || rows.Count == 0) return;
+        var group = ManageGroupBox.Text ?? "";
+        await Run(async () =>
+        {
+            foreach (var r in rows) await _api.SetCategory(r.Feed.Id, group);
+            await LoadManage();
+        }, $"{rows.Count}개의 그룹을 바꿨습니다.");
+    }
+
+    async void OnManageDelete(object? sender, RoutedEventArgs e)
+    {
+        var rows = ManageSelection;
+        ManageDeleteButton.Flyout?.Hide();
+        if (_api == null || rows.Count == 0) return;
+        await Run(async () =>
+        {
+            foreach (var r in rows) await _api.DeleteFeed(r.Feed.Id);
+            await LoadManage();
+        }, $"{rows.Count}개를 삭제했습니다.");
     }
 
     async void OnAddFeed(object? sender, RoutedEventArgs e)

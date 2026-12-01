@@ -13,8 +13,8 @@ Single source of truth for the contract. Server (`internal/api`) and every clien
 
 ## Types
 ```ts
-Feed  = { id, url, title, siteUrl, category, lastFetched, error, unread }
-Entry = { id, feedId, url, title, author, published, read, starred, content? }  // content only in GET /entries/{id}
+Feed  = { id, url, title, siteUrl, category, lastFetched, error, unread }  // category = folder path "a/b" ("" = none)
+Entry = { id, feedId, url, title, author, published, read, starred, content?, image }  // content only in GET /entries/{id}; image = representative image url or ""
 Page  = { entries: Entry[], next: string | null }   // next = opaque cursor "<published>:<id>"
 ```
 
@@ -24,11 +24,13 @@ Page  = { entries: Entry[], next: string | null }   // next = opaque cursor "<pu
 | GET | /feeds | – | `200 Feed[]` |
 | POST | /feeds | `{url, category?}` | `201 Feed` (fetched once synchronously; fetch error kept in `error`, still 201) / 409 |
 | DELETE | /feeds/{id} | – | `204` (entries cascade) |
+| PATCH | /feeds/{id} | `{category?}` | `200 Feed` |
+| POST | /categories/rename | `{from, to}` | `200 {moved}` (folder and its subfolders; to="" lifts feeds to top level) |
 | POST | /feeds/{id}/refresh | – | `200 Feed` |
-| GET | /entries | query `feed?`, `unread=1?`, `starred=1?`, `limit?` (default 50, max 200), `before?` (cursor) | `200 Page` sorted published DESC, id DESC |
+| GET | /entries | query `feed?`, `category?` (folder incl. subfolders), `unread=1?`, `starred=1?`, `limit?` (default 50, max 200), `before?` (cursor) | `200 Page` sorted published DESC, id DESC |
 | GET | /entries/{id} | – | `200 Entry` with sanitized `content` |
 | PATCH | /entries/{id} | `{read?: bool, starred?: bool}` | `204` |
-| POST | /entries/read-all | query `feed?` (omit = all) | `204` |
+| POST | /entries/read-all | query `feed?` or `category?` (omit both = all) | `204` |
 | GET | /unread | – | `200 {feeds: [{feedId, count}], total}` |
 | GET | /opml | – | `200 text/x-opml` |
 | POST | /opml | OPML XML body | `200 {added, skipped}` (existing urls skipped) |

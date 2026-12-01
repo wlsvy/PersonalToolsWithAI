@@ -65,6 +65,22 @@ public static class Api
             return Results.NoContent();
         });
 
+        api.MapMethods("/feeds/{id}", ["PATCH"], async (string id, HttpContext ctx, IStore st) =>
+        {
+            var n = ParseId(id, "invalid id");
+            var input = await Body<UpdateFeedInput>(ctx, cfg.MaxJsonBytes);
+            if (input.Category is { } c) st.SetCategory(n, Category(c));
+            return st.GetFeed(n);
+        });
+
+        api.MapPost("/categories/rename", async (HttpContext ctx, IStore st) =>
+        {
+            var input = await Body<RenameCategoryInput>(ctx, cfg.MaxJsonBytes);
+            var (from, to) = (Category(input.From ?? ""), Category(input.To ?? ""));
+            if (from == "") throw new ApiException(400, "from is required");
+            return new { moved = st.RenameCategory(from, to) };
+        });
+
         api.MapPost("/feeds/{id}/refresh", (string id, HttpContext ctx, Fetcher f) => f.Refresh(ParseId(id, "invalid id"), ctx.RequestAborted));
 
         api.MapGet("/entries", (HttpRequest req, IStore st) =>
@@ -81,7 +97,8 @@ public static class Api
             Cursor? before = q["before"] is { Count: > 0 } bv && bv[0] != "" ? ParseCursor(bv[0]!) : null;
 
             // One extra row tells whether a next page exists.
-            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before));
+            string? category = q["category"] is { Count: > 0 } cv && cv[0] != "" ? Category(cv[0]!) : null;
+            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before, category));
             string? next = null;
             if (entries.Count > limit)
             {
@@ -105,7 +122,8 @@ public static class Api
         api.MapPost("/entries/read-all", (HttpRequest req, IStore st) =>
         {
             long? feed = req.Query["feed"] is { Count: > 0 } fv && fv[0] != "" ? ParseId(fv[0], "invalid feed") : null;
-            st.MarkAllRead(feed);
+            string? category = req.Query["category"] is { Count: > 0 } cv && cv[0] != "" ? Category(cv[0]!) : null;
+            st.MarkAllRead(feed, category);
             return Results.NoContent();
         });
 
@@ -164,6 +182,12 @@ public static class Api
 
     sealed record AddFeedInput(string? Url, string? Category);
     sealed record UpdateEntryInput(bool? Read, bool? Starred);
+    sealed record UpdateFeedInput(string? Category);
+    sealed record RenameCategoryInput(string? From, string? To);
+
+    /// Folder path "a/b": segments trimmed, empty ones dropped ("" = no folder).
+    public static string Category(string raw) =>
+        string.Join('/', raw.Split('/').Select(s => s.Trim()).Where(s => s != ""));
 
     static Func<HttpContext, RequestDelegate, Task> Auth(string token)
     {

@@ -6,12 +6,13 @@ using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Avalonia.Media.Imaging;
 
 namespace RssDesktop;
 
 public sealed record Feed(long Id, string Url, string Title, string SiteUrl, string Category, long LastFetched, string Error, int Unread);
 
-public sealed record EntryDto(long Id, long FeedId, string Url, string Title, string Author, long Published, bool Read, bool Starred, string? Content);
+public sealed record EntryDto(long Id, long FeedId, string Url, string Title, string Author, long Published, bool Read, bool Starred, string? Content, string Image = "");
 
 public sealed record Page(List<EntryDto> Entries, string? Next);
 
@@ -48,13 +49,21 @@ public sealed class ApiClient
 
     public Task<List<Feed>> Feeds() => Get<List<Feed>>(HttpMethod.Get, "feeds");
     public Task<Feed> AddFeed(string url) => Get<Feed>(HttpMethod.Post, "feeds", new { url });
+    public async Task DeleteFeed(long id) => (await Send(HttpMethod.Delete, $"feeds/{id}")).Dispose();
     public Task<Feed> RefreshFeed(long id) => Get<Feed>(HttpMethod.Post, $"feeds/{id}/refresh");
     public Task<EntryDto> Entry(long id) => Get<EntryDto>(HttpMethod.Get, $"entries/{id}");
 
-    public Task<Page> Entries(long? feed, bool unread, string? before)
+    public Task<Feed> SetCategory(long id, string category) => Get<Feed>(HttpMethod.Patch, $"feeds/{id}", new { category });
+
+    public async Task RenameCategory(string from, string to) =>
+        (await Send(HttpMethod.Post, "categories/rename", new { from, to })).Dispose();
+
+    /// feed or category (folder incl. subfolders) narrows the list; neither = everything.
+    public Task<Page> Entries(long? feed, string? category, bool unread, string? before)
     {
         var q = new List<string>();
         if (feed != null) q.Add($"feed={feed}");
+        if (category != null) q.Add("category=" + Uri.EscapeDataString(category));
         if (unread) q.Add("unread=1");
         if (before != null) q.Add("before=" + Uri.EscapeDataString(before));
         return Get<Page>(HttpMethod.Get, "entries" + (q.Count > 0 ? "?" + string.Join("&", q) : ""));
@@ -63,8 +72,8 @@ public sealed class ApiClient
     public async Task Patch(long id, bool? read = null, bool? starred = null) =>
         (await Send(HttpMethod.Patch, $"entries/{id}", new { read, starred })).Dispose();
 
-    public async Task ReadAll(long? feed) =>
-        (await Send(HttpMethod.Post, "entries/read-all" + (feed != null ? $"?feed={feed}" : ""))).Dispose();
+    public async Task ReadAll(long? feed, string? category) =>
+        (await Send(HttpMethod.Post, "entries/read-all" + (feed != null ? $"?feed={feed}" : category != null ? "?category=" + Uri.EscapeDataString(category) : ""))).Dispose();
 }
 
 /// List row for an entry; Read/Starred change in place when toggled.
@@ -83,15 +92,115 @@ public sealed class EntryItem(EntryDto dto, string feedTitle) : INotifyPropertyC
     public Avalonia.Media.FontWeight Weight => Read ? Avalonia.Media.FontWeight.Normal : Avalonia.Media.FontWeight.SemiBold;
     public string FeedTitle => feedTitle;
 
+    Bitmap? _thumb;
+    public Bitmap? Thumb { get => _thumb; private set { _thumb = value; Changed(); } }
+
+    /// Starts downloading the representative image (picture grid only).
+    public async void LoadThumb()
+    {
+        if (Dto.Image != "" && _thumb == null) Thumb = await Thumbs.Get(Dto.Image);
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
     void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-public sealed record FeedItem(long? Id, string Title, int Unread, string Error)
+/// Row of the feed management page.
+public sealed record FeedRow(Feed Feed, string Title)
 {
+    public string Url => Feed.Url;
+    public string Group => Feed.Category == "" ? "—" : Feed.Category;
+    public int Unread => Feed.Unread;
+    public bool HasError => Feed.Error != "";
+    public string Status => HasError ? "⚠ " + Feed.Error
+        : Feed.LastFetched == 0 ? "아직 안 가져옴"
+        : "갱신 " + DateTimeOffset.FromUnixTimeSeconds(Feed.LastFetched).ToLocalTime().ToString("MM-dd HH:mm");
+    public Avalonia.Media.IBrush? StatusBrush => HasError ? Avalonia.Media.Brushes.IndianRed : null;
+
+    public bool Matches(string q) =>
+        q == "" || new[] { Title, Url, Feed.Category }.Any(s => s.Contains(q, StringComparison.OrdinalIgnoreCase));
+}
+
+/// Downloads and caches picture-grid thumbnails, a few at a time.
+public static class Thumbs
+{
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 20 << 20 };
+    static readonly SemaphoreSlim Gate = new(6);
+    // ponytail: unbounded in-memory cache for the session; add an LRU if memory grows with long scrolling.
+    static readonly Dictionary<string, Task<Bitmap?>> Cache = [];
+
+    static Thumbs() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("rss-desktop/1.0");
+
+    public static Task<Bitmap?> Get(string url)
+    {
+        lock (Cache)
+        {
+            if (!Cache.TryGetValue(url, out var t)) Cache[url] = t = Load(url);
+            return t;
+        }
+    }
+
+    static async Task<Bitmap?> Load(string url)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            using var ms = new MemoryStream(await Http.GetByteArrayAsync(url));
+            return Bitmap.DecodeToWidth(ms, 480);
+        }
+        catch (Exception) { return null; } // broken image = empty card, not an error
+        finally { Gate.Release(); }
+    }
+}
+
+/// Feed tree node: "전체", a folder (category path) or a feed.
+public sealed class FeedNode(string title, long? feedId, string? group, string category, int unread, string error)
+{
+    /// Top-level folder whose feeds are shown as a picture grid.
+    public const string Pictures = "Pictures";
+
+    public string Title { get; } = title;
+    public long? FeedId { get; } = feedId;
+    /// Folder path for folder nodes; null for feeds and "전체".
+    public string? Group { get; } = group;
+    /// The folder a feed lives in, or the folder itself.
+    public string Category { get; } = category;
+    public int Unread { get; private set; } = unread;
+    public string Error { get; } = error;
+    public List<FeedNode> Children { get; } = [];
+    public bool IsExpanded { get; set; }
+
+    public string Key => FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
+    public bool IsGroup => Group != null;
+    public bool IsPictures => Category == Pictures || Category.StartsWith(Pictures + "/");
+    public bool IsFolder => IsGroup && !IsPictures;
+    public bool IsPictureGroup => IsGroup && IsPictures;
     public bool HasUnread => Unread > 0;
     public bool HasError => Error != "";
     public Avalonia.Media.FontWeight Weight => HasUnread ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
+
+    public IEnumerable<FeedNode> Descendants() => Children.SelectMany(c => c.Descendants().Prepend(c));
+
+    /// "전체", then folders (nested by "/"), then feeds without a folder. Expanded folders stay expanded across reloads.
+    public static List<FeedNode> Build(List<Feed> feeds, IReadOnlyDictionary<long, string> titles, ISet<string> expanded)
+    {
+        List<FeedNode> roots = [new("전체", null, null, "", feeds.Sum(f => f.Unread), "")], loose = [];
+        var groups = new Dictionary<string, FeedNode>();
+        FeedNode Folder(string path)
+        {
+            if (groups.TryGetValue(path, out var g)) return g;
+            var i = path.LastIndexOf('/');
+            g = groups[path] = new FeedNode(path[(i + 1)..], null, path, path, 0, "") { IsExpanded = expanded.Contains("c" + path) };
+            (i < 0 ? roots : Folder(path[..i]).Children).Add(g);
+            return g;
+        }
+        foreach (var f in feeds)
+            (f.Category == "" ? loose : Folder(f.Category).Children).Add(new FeedNode(titles[f.Id], f.Id, null, f.Category, f.Unread, f.Error));
+        static int Sum(FeedNode n) => n.IsGroup ? n.Unread = n.Children.Sum(Sum) : n.Unread;
+        foreach (var r in roots.Skip(1)) Sum(r);
+        roots.AddRange(loose);
+        return roots;
+    }
 }
 
 public static partial class Html
