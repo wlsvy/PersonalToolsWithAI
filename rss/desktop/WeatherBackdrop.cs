@@ -1,4 +1,4 @@
-// Animated weather scene drawn behind the translucent panels: sky gradient, drifting glows and particles.
+// Animated weather scene drawn behind the translucent panels: sky, sun/moon, clouds, mist and particles.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -9,6 +9,16 @@ namespace RssDesktop;
 public sealed class WeatherBackdrop : Control
 {
     struct Particle { public double X, Y, Speed, Size, Phase; public int Bucket; }
+
+    // A cloud is a few overlapping puffs: (dx, dy, radius) relative to the cloud size.
+    static readonly (double X, double Y, double R)[] Puffs = [(-0.9, 0.15, 0.55), (-0.3, -0.2, 0.75), (0.4, -0.05, 0.65), (1.0, 0.2, 0.5), (0.0, 0.3, 0.7)];
+
+    static readonly IBrush SunBrush = new RadialGradientBrush
+    {
+        GradientStops = { new GradientStop(Color.FromRgb(255, 251, 230), 0), new GradientStop(Color.FromRgb(255, 214, 102), 1) },
+    };
+    static readonly IPen RayPen = new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 214, 120)), 3, lineCap: PenLineCap.Round);
+    static readonly IBrush MoonBrush = new SolidColorBrush(Color.FromRgb(255, 246, 220));
 
     readonly DispatcherTimer _timer = new();
     readonly Random _rng = new(7);
@@ -40,8 +50,8 @@ public sealed class WeatherBackdrop : Control
                 GradientStops = { new GradientStop(_look.Top, 0), new GradientStop(_look.Bottom, 1) },
             };
             Seed();
-            // Particles need smooth frames; glow drift alone is fine at a low rate.
-            _timer.Interval = TimeSpan.FromMilliseconds(_particles.Length > 0 ? 33 : 100);
+            // Particles need smooth frames; slow drift alone is fine at a low rate.
+            _timer.Interval = TimeSpan.FromMilliseconds(_particles.Length > 0 ? 33 : 66);
             InvalidateVisual();
         }
     }
@@ -60,7 +70,7 @@ public sealed class WeatherBackdrop : Control
 
     void Seed()
     {
-        var count = _scene switch { Scene.Rain => 190, Scene.Storm => 240, Scene.Snow => 140, Scene.Night => 110, _ => 0 };
+        var count = _scene switch { Scene.Rain => 190, Scene.Storm => 240, Scene.Snow => 160, Scene.Night => 110, _ => 0 };
         _particles = new Particle[count];
         for (var i = 0; i < count; i++)
         {
@@ -68,12 +78,13 @@ public sealed class WeatherBackdrop : Control
             {
                 X = _rng.NextDouble(), Y = _rng.NextDouble(), Phase = _rng.NextDouble() * Math.Tau, Bucket = _rng.Next(3),
                 Speed = _scene is Scene.Snow ? 0.03 + _rng.NextDouble() * 0.05 : 0.9 + _rng.NextDouble() * 0.7,
-                Size = _scene is Scene.Snow ? 1.2 + _rng.NextDouble() * 2.6 : _scene is Scene.Night ? 0.6 + _rng.NextDouble() * 1.2 : 14 + _rng.NextDouble() * 22,
+                Size = _scene is Scene.Snow ? 1.5 + _rng.NextDouble() * 3 : _scene is Scene.Night ? 0.6 + _rng.NextDouble() * 1.2 : 14 + _rng.NextDouble() * 22,
             };
         }
         // Three depth buckets: far = faint, near = brighter.
-        _rainPens = [.. new byte[] { 50, 85, 130 }.Select(a => (IPen)new Pen(new SolidColorBrush(Color.FromArgb(a, 205, 222, 240)), 1.1, lineCap: PenLineCap.Round))];
-        _dotBrushes = [.. new byte[] { 110, 170, 235 }.Select(a => (IBrush)new SolidColorBrush(Color.FromArgb(a, 255, 255, 255)))];
+        // Slate-blue streaks: visible on the light lower sky as well as the darker top.
+        _rainPens = [.. new byte[] { 55, 95, 145 }.Select(a => (IPen)new Pen(new SolidColorBrush(Color.FromArgb(a, 52, 82, 118)), 1.1, lineCap: PenLineCap.Round))];
+        _dotBrushes = [.. new byte[] { 130, 190, 245 }.Select(a => (IBrush)new SolidColorBrush(Color.FromArgb(a, 255, 255, 255)))];
     }
 
     void Step(double dt)
@@ -113,24 +124,33 @@ public sealed class WeatherBackdrop : Control
         if (w <= 0 || h <= 0) return;
         ctx.DrawRectangle(_sky, null, new Rect(0, 0, w, h));
         var m = Math.Max(w, h);
+        // Sun and moon sit behind the sidebar, the most transparent panel.
+        var (cx, cy) = (Math.Min(140, w * 0.15), Math.Min(170, h * 0.24));
 
         switch (_scene)
         {
             case Scene.Clear:
-                Glow(ctx, w * 0.82 + Math.Sin(_t * 0.05) * 20, h * 0.1, m * 0.38, _look.Glow, 0.95);
-                Glow(ctx, w * 0.15, h * 0.95, m * 0.35, Color.FromRgb(255, 200, 150), 0.45);
+                Glow(ctx, w * 0.85, h * 0.95, m * 0.4, m * 0.4, Color.FromRgb(255, 200, 150), 0.45);
+                Sun(ctx, cx, cy, m);
+                Clouds(ctx, w, h, m, Colors.White, 0.6, 2);
                 break;
             case Scene.Night:
-                Glow(ctx, w * 0.8, h * 0.14, m * 0.16, _look.Glow, 0.55);
+                Moon(ctx, cx, cy, m);
                 break;
-            default:
-                // Drifting cloud masses.
-                var alpha = _scene switch { Scene.Fog => 0.55, Scene.Clouds or Scene.Snow => 0.5, _ => 0.22 };
-                for (var i = 0; i < 5; i++)
-                {
-                    var x = ((i * 0.27 + _t * 0.004 * (1 + i % 2)) % 1.4 - 0.2) * w;
-                    Glow(ctx, x, h * (0.12 + 0.18 * (i % 3)), m * (0.28 + 0.06 * (i % 2)), _look.Glow, alpha);
-                }
+            case Scene.Clouds:
+                Clouds(ctx, w, h, m, Colors.White, 0.85, 6);
+                break;
+            case Scene.Rain:
+                Clouds(ctx, w, h, m, Color.FromRgb(150, 166, 184), 0.75, 6);
+                break;
+            case Scene.Storm:
+                Clouds(ctx, w, h, m, Color.FromRgb(118, 112, 150), 0.75, 6);
+                break;
+            case Scene.Snow:
+                Clouds(ctx, w, h, m, Color.FromRgb(236, 241, 247), 0.6, 4);
+                break;
+            case Scene.Fog:
+                Mist(ctx, w, h);
                 break;
         }
 
@@ -146,16 +166,86 @@ public sealed class WeatherBackdrop : Control
                     ctx.DrawEllipse(_dotBrushes[p.Bucket], null, new Point(x, y), p.Size, p.Size);
                     break;
                 case Scene.Night:
+                    // Stars only in the upper, darker part of the twilight sky.
                     var twinkle = (int)((Math.Sin(_t * 1.5 + p.Phase) + 1) * 1.49); // 0..2
-                    ctx.DrawEllipse(_dotBrushes[twinkle], null, new Point(x, y * 0.7), p.Size, p.Size);
+                    ctx.DrawEllipse(_dotBrushes[twinkle], null, new Point(x, y * 0.55), p.Size, p.Size);
                     break;
             }
         }
 
+        if (_scene == Scene.Snow) Ground(ctx, w, h, 0.16, Color.FromArgb(235, 255, 255, 255));
+        if (_scene == Scene.Fog) Ground(ctx, w, h, 0.35, Color.FromArgb(200, 240, 243, 242));
         if (_flash > 0.02) ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(_flash * 110), 235, 230, 255)), null, new Rect(0, 0, w, h));
     }
 
-    static void Glow(DrawingContext ctx, double x, double y, double r, Color c, double alpha)
+    void Sun(DrawingContext ctx, double x, double y, double m)
+    {
+        var r = m * 0.035;
+        Glow(ctx, x, y, r * 9, r * 9, _look.Glow, 0.9);
+        using (ctx.PushTransform(Matrix.CreateRotation(_t * 0.08) * Matrix.CreateTranslation(x, y)))
+        {
+            for (var i = 0; i < 12; i++)
+            {
+                var a = i * Math.Tau / 12;
+                var (inner, outer) = (r * 1.45, r * (i % 2 == 0 ? 2.4 : 1.95));
+                ctx.DrawLine(RayPen, new Point(Math.Cos(a) * inner, Math.Sin(a) * inner), new Point(Math.Cos(a) * outer, Math.Sin(a) * outer));
+            }
+        }
+        ctx.DrawEllipse(SunBrush, null, new Point(x, y), r, r);
+    }
+
+    void Moon(DrawingContext ctx, double x, double y, double m)
+    {
+        var r = m * 0.028;
+        Glow(ctx, x, y, r * 6, r * 6, _look.Glow, 0.45);
+        var crescent = new CombinedGeometry(GeometryCombineMode.Exclude,
+            new EllipseGeometry(new Rect(x - r, y - r, r * 2, r * 2)),
+            new EllipseGeometry(new Rect(x - r * 0.45, y - r * 1.2, r * 2, r * 2)));
+        ctx.DrawGeometry(MoonBrush, null, crescent);
+    }
+
+    /// Puffy clouds drifting right; each is drawn in one opacity layer so overlapping puffs don't darken.
+    void Clouds(DrawingContext ctx, double w, double h, double m, Color c, double opacity, int count)
+    {
+        var brush = new RadialGradientBrush
+        {
+            GradientStops = { new GradientStop(c, 0), new GradientStop(c, 0.55), new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1) },
+        };
+        for (var i = 0; i < count; i++)
+        {
+            var s = m * (0.09 + 0.035 * (i % 3));
+            var x = ((i * 0.29 + _t * 0.005 * (1 + i % 3 * 0.5)) % 1.5 - 0.25) * w;
+            var y = h * (0.07 + 0.12 * (i % 4));
+            using (ctx.PushOpacity(opacity))
+                foreach (var p in Puffs)
+                    ctx.DrawEllipse(brush, null, new Point(x + p.X * s, y + p.Y * s), s * p.R * 1.3, s * p.R);
+        }
+    }
+
+    /// Long soft mist bands sliding sideways at different speeds and heights.
+    void Mist(DrawingContext ctx, double w, double h)
+    {
+        for (var i = 0; i < 8; i++)
+        {
+            var x = ((i * 0.37 + _t * 0.012 * (1 + i % 3 * 0.6)) % 1.6 - 0.3) * w;
+            var y = h * (0.15 + 0.1 * i) + Math.Sin(_t * 0.25 + i) * 10;
+            Glow(ctx, x, y, w * 0.45, h * 0.07, Colors.White, 0.5 + 0.05 * (i % 3));
+        }
+    }
+
+    /// Haze or snow drift rising from the bottom edge.
+    static void Ground(DrawingContext ctx, double w, double h, double height, Color c)
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 0), new GradientStop(c, 1) },
+        };
+        ctx.DrawRectangle(brush, null, new Rect(0, h * (1 - height), w, h * height));
+    }
+
+    static void Glow(DrawingContext ctx, double x, double y, double rx, double ry, Color c, double alpha)
     {
         var brush = new RadialGradientBrush
         {
@@ -165,6 +255,6 @@ public sealed class WeatherBackdrop : Control
                 new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1),
             },
         };
-        ctx.DrawEllipse(brush, null, new Point(x, y), r, r);
+        ctx.DrawEllipse(brush, null, new Point(x, y), rx, ry);
     }
 }

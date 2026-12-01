@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -70,7 +72,7 @@ public partial class MainWindow : Window
             Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
             TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur];
             PlainLayer.IsVisible = ActualTransparencyLevel == WindowTransparencyLevel.None;
-            WeatherLabel.Text = "";
+            WeatherChip.IsVisible = false;
             return;
         }
 
@@ -81,18 +83,19 @@ public partial class MainWindow : Window
             {
                 var w = await WeatherService.Fetch(_settings.City);
                 scene = w.Scene;
-                WeatherLabel.Text = $"{w.Place} · {SceneLook.Of(w.Scene).Label} · {w.Temperature:0}°";
+                WeatherLabel.Text = $"{SceneLook.Of(w.Scene).Icon}  {w.Place} · {SceneLook.Of(w.Scene).Label} · {w.Temperature:0}°";
+                ToolTip.SetTip(WeatherChip, null);
             }
             catch (Exception e)
             {
                 WeatherLabel.Text = "날씨를 가져오지 못했습니다";
-                ToolTip.SetTip(WeatherLabel, e.Message);
+                ToolTip.SetTip(WeatherChip, e.Message);
             }
         }
         else
         {
             scene = Enum.Parse<Scene>(_settings.Scene);
-            WeatherLabel.Text = SceneLook.Of(scene).Label + " (고정)";
+            WeatherLabel.Text = $"{SceneLook.Of(scene).Icon}  {SceneLook.Of(scene).Label} (고정)";
         }
 
         var look = SceneLook.Of(scene);
@@ -104,7 +107,19 @@ public partial class MainWindow : Window
         Resources["Accent"] = new SolidColorBrush(look.Accent);
         Resources["AccentSoft"] = new SolidColorBrush(look.AccentSoft);
         Resources["AccentInk"] = new SolidColorBrush(look.AccentInk);
+        // Acrylic-style chip: accent tint fading into the soft accent, like frosted glass.
+        WeatherChip.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(WithAlpha(look.Accent, 0x48), 0), new GradientStop(WithAlpha(look.AccentSoft, 0xB0), 1) },
+        };
+        WeatherChip.BorderBrush = new SolidColorBrush(WithAlpha(look.Accent, 0x66));
+        WeatherLabel.Foreground = new SolidColorBrush(look.AccentInk);
+        WeatherChip.IsVisible = true;
     }
+
+    static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
     async void OnSceneChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -198,7 +213,8 @@ public partial class MainWindow : Window
 
     async void OnEntrySelected(object? sender, SelectionChangedEventArgs e)
     {
-        if (_api == null || EntryList.SelectedItem is not EntryItem item) return;
+        // Show the item just clicked; Ctrl/Shift-clicks that only remove items keep the reader as is.
+        if (_api == null || e.AddedItems.Count == 0 || e.AddedItems[e.AddedItems.Count - 1] is not EntryItem item) return;
         await Run(async () =>
         {
             var full = await _api.Entry(item.Dto.Id);
@@ -213,12 +229,67 @@ public partial class MainWindow : Window
             ReaderEmpty.IsVisible = false;
             Reader.IsVisible = true;
             Reader.Offset = default;
-            if (!item.Read)
+            // Picking several (to open them together) shouldn't mark each one read on the way.
+            if (SelectedEntries.Count == 1) await SetRead([item], true);
+        });
+    }
+
+    List<EntryItem> SelectedEntries => EntryList.SelectedItems?.OfType<EntryItem>().ToList() ?? [];
+
+    async Task SetRead(List<EntryItem> items, bool read)
+    {
+        var changed = items.Where(i => i.Read != read).ToList();
+        if (_api == null || changed.Count == 0) return;
+        foreach (var i in changed)
+        {
+            await _api.Patch(i.Dto.Id, read: read);
+            i.Read = read;
+        }
+        await LoadFeeds();
+    }
+
+    void OnEntryMenuOpening(object? sender, CancelEventArgs e)
+    {
+        var items = SelectedEntries;
+        if (items.Count == 0) { e.Cancel = true; return; }
+        var n = items.Count > 1 ? $" ({items.Count}개)" : "";
+        OpenSelectedItem.Header = "↗ 원문 열기" + n;
+        StarSelectedItem.Header = (items.All(i => i.Starred) ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기") + n;
+    }
+
+    async void OnOpenSelected(object? sender, RoutedEventArgs e)
+    {
+        var items = SelectedEntries.Where(i => Uri.TryCreate(i.Dto.Url, UriKind.Absolute, out _)).ToList();
+        await Run(async () =>
+        {
+            foreach (var i in items) await Launcher.LaunchUriAsync(new Uri(i.Dto.Url));
+            await SetRead(items, true);
+        }, $"{items.Count}개를 열었습니다.");
+    }
+
+    async void OnCopyLinks(object? sender, RoutedEventArgs e)
+    {
+        var urls = SelectedEntries.Select(i => i.Dto.Url).Where(u => u != "").ToList();
+        if (Clipboard is { } cb) await Run(() => cb.SetTextAsync(string.Join(Environment.NewLine, urls)), $"링크 {urls.Count}개를 복사했습니다.");
+    }
+
+    async void OnMarkSelectedRead(object? sender, RoutedEventArgs e) => await Run(() => SetRead(SelectedEntries, true));
+
+    async void OnMarkSelectedUnread(object? sender, RoutedEventArgs e) => await Run(() => SetRead(SelectedEntries, false));
+
+    async void OnStarSelected(object? sender, RoutedEventArgs e)
+    {
+        var items = SelectedEntries;
+        if (_api == null || items.Count == 0) return;
+        var star = !items.All(i => i.Starred);
+        await Run(async () =>
+        {
+            foreach (var i in items.Where(i => i.Starred != star))
             {
-                await _api.Patch(item.Dto.Id, read: true);
-                item.Read = true;
-                await LoadFeeds();
+                await _api.Patch(i.Dto.Id, starred: star);
+                i.Starred = star;
             }
+            UpdateStarButton();
         });
     }
 
@@ -244,12 +315,7 @@ public partial class MainWindow : Window
     async void OnMarkUnread(object? sender, RoutedEventArgs e)
     {
         if (_api == null || _current is not { } item) return;
-        await Run(async () =>
-        {
-            await _api.Patch(item.Dto.Id, read: false);
-            item.Read = false;
-            await LoadFeeds();
-        });
+        await Run(() => SetRead([item], false));
     }
 
     async void OnReadAll(object? sender, RoutedEventArgs e)

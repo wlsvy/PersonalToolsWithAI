@@ -9,19 +9,22 @@ namespace RssDesktop;
 public enum Scene { Clear, Night, Clouds, Rain, Snow, Fog, Storm }
 
 /// Sky gradient, glow color, accent trio and light/dark variant for one scene.
-public sealed record SceneLook(string Label, Color Top, Color Bottom, Color Glow, Color Accent, Color AccentSoft, Color AccentInk, bool Dark)
+public sealed record SceneLook(string Label, string Icon, Color Top, Color Bottom, Color Glow, Color Accent, Color AccentSoft, Color AccentInk, bool Dark)
 {
     static Color C(uint argb) => Color.FromUInt32(argb);
 
     public static SceneLook Of(Scene s) => s switch
     {
-        Scene.Clear => new("맑음", C(0xFF8EC5FC), C(0xFFFDE6C4), C(0xFFFFF1B8), C(0xFFE8590C), C(0xFFFDECDF), C(0xFFB54208), false),
-        Scene.Night => new("밤", C(0xFF0B1026), C(0xFF2B3A67), C(0xFF9FB4FF), C(0xFF8FA8FF), C(0xFF262E4D), C(0xFFC3D0FF), true),
-        Scene.Clouds => new("흐림", C(0xFF97A5B8), C(0xFFDCE1E8), C(0xFFFFFFFF), C(0xFF4C6A92), C(0xFFE3E9F2), C(0xFF2F4A6E), false),
-        Scene.Rain => new("비", C(0xFF1C2734), C(0xFF3E5468), C(0xFF6C8BA8), C(0xFF5AA9E6), C(0xFF1E3346), C(0xFF9FD0F5), true),
-        Scene.Snow => new("눈", C(0xFFD5E1EE), C(0xFFF7FAFC), C(0xFFFFFFFF), C(0xFF3B82C4), C(0xFFE1EEF9), C(0xFF245F96), false),
-        Scene.Fog => new("안개", C(0xFFB4B8BE), C(0xFFE6E7E9), C(0xFFFFFFFF), C(0xFF6B7280), C(0xFFECEDEF), C(0xFF4B5260), false),
-        _ => new("뇌우", C(0xFF0F1522), C(0xFF2E2A45), C(0xFFA78BFA), C(0xFFA78BFA), C(0xFF2A2440), C(0xFFD4C6FF), true),
+        Scene.Clear => new("맑음", "☀", C(0xFF8EC5FC), C(0xFFFDE6C4), C(0xFFFFF1B8), C(0xFFE8590C), C(0xFFFDECDF), C(0xFFB54208), false),
+        // Twilight rather than pitch black, so it stays a light theme.
+        Scene.Night => new("밤", "☾", C(0xFF27325E), C(0xFFB9AEDB), C(0xFFFFF4D6), C(0xFF5B5BD6), C(0xFFE7E6FB), C(0xFF3E3AA8), false),
+        Scene.Clouds => new("흐림", "☁", C(0xFF97A5B8), C(0xFFDCE1E8), C(0xFFFFFFFF), C(0xFF4C6A92), C(0xFFE3E9F2), C(0xFF2F4A6E), false),
+        // Overcast slate-blue, still a light theme.
+        Scene.Rain => new("비", "☂", C(0xFF6F879E), C(0xFFD3DDE7), C(0xFFFFFFFF), C(0xFF2F78B7), C(0xFFDCEAF6), C(0xFF1F5A8C), false),
+        // Darker, cooler sky than before so white flakes and the snow drift actually show.
+        Scene.Snow => new("눈", "❄", C(0xFF7F97B2), C(0xFFDDE6EF), C(0xFFFFFFFF), C(0xFF3B82C4), C(0xFFE1EEF9), C(0xFF245F96), false),
+        Scene.Fog => new("안개", "≋", C(0xFF8E9A9C), C(0xFFCDD3D2), C(0xFFFFFFFF), C(0xFF5F6B6D), C(0xFFE8ECEB), C(0xFF3F4A4C), false),
+        _ => new("뇌우", "⚡", C(0xFF625E82), C(0xFFD3CEE3), C(0xFFFFFFFF), C(0xFF6D4FD1), C(0xFFE9E3FA), C(0xFF4B33A3), false),
     };
 }
 

@@ -11,10 +11,19 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="PlainBg" Color="#F6F6F7" />
-          <!-- Panels are translucent so the weather scene / OS acrylic shows through. -->
-          <SolidColorBrush x:Key="HeaderBg" Color="#B8FFFFFF" />
-          <SolidColorBrush x:Key="SidebarBg" Color="#85F1F1F4" />
-          <SolidColorBrush x:Key="ListBg" Color="#B0F8F8FA" />
+          <!-- Panels are translucent gradients (acrylic-like) so the weather scene / OS acrylic shows through. -->
+          <LinearGradientBrush x:Key="HeaderBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#D9FFFFFF" Offset="0" />
+            <GradientStop Color="#8CFFFFFF" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SidebarBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#A6FFFFFF" Offset="0" />
+            <GradientStop Color="#33F4F4F7" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="ListBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#CCFFFFFF" Offset="0" />
+            <GradientStop Color="#80F8F8FA" Offset="1" />
+          </LinearGradientBrush>
           <SolidColorBrush x:Key="SurfaceBg" Color="#EBFFFFFF" />
           <SolidColorBrush x:Key="HoverBg" Color="#0A000000" />
           <SolidColorBrush x:Key="Line" Color="#E2E2E6" />
@@ -27,9 +36,18 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PlainBg" Color="#1A1A1C" />
-          <SolidColorBrush x:Key="HeaderBg" Color="#A01A1A1D" />
-          <SolidColorBrush x:Key="SidebarBg" Color="#78121214" />
-          <SolidColorBrush x:Key="ListBg" Color="#A8181A1D" />
+          <LinearGradientBrush x:Key="HeaderBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#B81C1C20" Offset="0" />
+            <GradientStop Color="#701C1C20" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SidebarBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#90141417" Offset="0" />
+            <GradientStop Color="#30141417" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="ListBg" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#C01A1B1F" Offset="0" />
+            <GradientStop Color="#801A1B1F" Offset="1" />
+          </LinearGradientBrush>
           <SolidColorBrush x:Key="SurfaceBg" Color="#E31F2023" />
           <SolidColorBrush x:Key="HoverBg" Color="#12FFFFFF" />
           <SolidColorBrush x:Key="Line" Color="#2F2F34" />
@@ -169,7 +187,10 @@
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <TextBlock x:Name="WeatherLabel" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <Border x:Name="WeatherChip" CornerRadius="13" Padding="10,4" BorderThickness="1" Margin="0,0,10,0"
+                  VerticalAlignment="Center" IsVisible="False">
+            <TextBlock x:Name="WeatherLabel" FontSize="12" FontWeight="SemiBold" />
+          </Border>
           <Button x:Name="SubscribeButton" Classes="primary" Content="+ 구독">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
@@ -230,6 +251,12 @@
       <DockPanel Grid.Column="0" Background="{DynamicResource SidebarBg}">
         <TextBlock DockPanel.Dock="Top" Classes="section" Text="피드" Margin="18,16,0,4" />
         <ListBox x:Name="FeedList" Classes="feeds" SelectionChanged="OnFeedSelected">
+          <ListBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="새로고침" Click="OnRefresh" />
+              <MenuItem Header="모두 읽음으로 표시" Click="OnReadAll" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="local:FeedItem">
               <Grid ColumnDefinitions="*,Auto,Auto" ToolTip.Tip="{Binding Error}">
@@ -260,7 +287,18 @@
         <Button x:Name="MoreButton" DockPanel.Dock="Bottom" Classes="ghost" Content="더 보기" Margin="6"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" Click="OnMore" />
         <Panel>
-          <ListBox x:Name="EntryList" Classes="entries" SelectionChanged="OnEntrySelected">
+          <!-- Ctrl/Shift-click or Ctrl+A to select several, then right-click to act on all of them. -->
+          <ListBox x:Name="EntryList" Classes="entries" SelectionMode="Multiple" SelectionChanged="OnEntrySelected">
+            <ListBox.ContextMenu>
+              <ContextMenu Opening="OnEntryMenuOpening">
+                <MenuItem x:Name="OpenSelectedItem" Header="↗ 원문 열기" Click="OnOpenSelected" />
+                <MenuItem Header="링크 복사" Click="OnCopyLinks" />
+                <Separator />
+                <MenuItem Header="읽음으로 표시" Click="OnMarkSelectedRead" />
+                <MenuItem Header="안 읽음으로 표시" Click="OnMarkSelectedUnread" />
+                <MenuItem x:Name="StarSelectedItem" Header="☆ 즐겨찾기" Click="OnStarSelected" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="local:EntryItem">
                 <Grid ColumnDefinitions="14,*">
