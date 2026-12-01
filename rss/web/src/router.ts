@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from "vue-router"
 import { loadSettings } from "./config/settings"
 
 export const router = createRouter({
-  // History mode relies on the server's SPA fallback (internal/api/static.go).
+  // History mode relies on the server's SPA fallback (server/src/Api.cs).
   history: createWebHistory(),
   routes: [
     { path: "/", name: "feeds", component: () => import("./views/Feeds.vue") },

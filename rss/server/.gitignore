@@ -1,4 +1,6 @@
 *.db
 *.db-shm
 *.db-wal
-/rss-server
+bin/
+obj/
+/out/

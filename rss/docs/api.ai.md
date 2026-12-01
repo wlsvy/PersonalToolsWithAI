@@ -34,5 +34,5 @@ Page  = { entries: Entry[], next: string | null }   // next = opaque cursor "<pu
 | POST | /opml | OPML XML body | `200 {added, skipped}` (existing urls skipped) |
 
 ## Client notes
-- `content` is server-sanitized (bluemonday UGC); clients may render directly, app WebView still sets CSP.
+- `content` is server-sanitized (HtmlSanitizer); clients may render directly, app WebView still sets CSP.
 - Pagination: pass `next` back as `before` until `next == null`.

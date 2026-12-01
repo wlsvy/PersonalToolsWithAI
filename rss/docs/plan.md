@@ -8,7 +8,7 @@ Folo를 참고하려고 분석했지만, 공개된 것은 앱뿐이고 서버는
 ## 구성
 | 구성 | 기술 | 문서 |
 |------|------|------|
-| 서버 | Go + SQLite | [server.md](server.md) |
+| 서버 | C#(.NET) + SQLite | [server.md](server.md) |
 | 웹앱 (Windows, Android, iOS) | TypeScript PWA(Progressive Web App) | [app.md](app.md) |
 | nvim 플러그인 | Lua | [nvim.md](nvim.md) |
 | 클라이언트-서버 API | – | [api.md](api.md) |
@@ -23,8 +23,8 @@ Folo를 참고하려고 분석했지만, 공개된 것은 앱뿐이고 서버는
 | 사용자 | 완전한 단일 사용자로 갑니다. 여러 사용자를 지원하려면 나중에 다시 설계합니다. |
 | 저장소 | 인터페이스 뒤에 SQLite를 둡니다. 다른 DB로 바꿀 수 있습니다. |
 | 본문 HTML | 서버가 저장할 때 안전하게 정리합니다. 웹앱과 nvim은 정리된 HTML을 그대로 씁니다. |
-| 서버 구조 | 레이어별로 패키지를 나누고, API 경로에 버전(v1)을 붙입니다. |
-| 앱 | Vue로 만든 TypeScript 웹앱(PWA) 하나이며, MVVM 구조입니다. Go 서버가 함께 띄웁니다. |
+| 서버 구조 | 레이어별로 나누고, API 경로에 버전(v1)을 붙입니다. |
+| 앱 | Vue로 만든 TypeScript 웹앱(PWA) 하나이며, MVVM 구조입니다. 서버가 함께 띄웁니다. |
 | 서버 위치 | 일단 이 Mac에 둡니다. 폰은 Tailscale로 접속합니다. 클라우드는 나중에 검토합니다. |
 
 ## 하지 않는 것

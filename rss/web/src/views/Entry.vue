@@ -21,7 +21,7 @@ onMounted(vm.load)
       <button @click="vm.markUnread" :disabled="!vm.entry.value.read">안 읽음으로</button>
       <a v-if="vm.entry.value.url" :href="vm.entry.value.url" target="_blank" rel="noopener noreferrer"><button>원문 열기</button></a>
     </div>
-    <!-- content is sanitized by the server (bluemonday) and guarded by the page CSP -->
+    <!-- content is sanitized by the server (HtmlSanitizer) and guarded by the page CSP -->
     <div class="content" v-html="vm.entry.value.content"></div>
   </article>
 </template>

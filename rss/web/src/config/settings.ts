@@ -1,6 +1,6 @@
 // Keys are documented in rss/docs/config.ai.md; keep both in sync.
 export interface Settings {
-  /** Empty = same origin (the Go server serves this app). */
+  /** Empty = same origin (the server serves this app). */
   serverUrl: string
   token: string
 }

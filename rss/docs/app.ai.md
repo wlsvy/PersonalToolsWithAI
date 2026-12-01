@@ -6,7 +6,7 @@
 - TypeScript PWA, single codebase (user-confirmed 2026-11-04). Replaces .NET MAUI; no Xcode/Android SDK needed.
 - MVVM (user-confirmed): View (components) ↔ ViewModel (state + commands) ↔ Model (API client). Views hold no fetch/business logic.
 - UI: Vue 3 (Composition API). ViewModel = composable (`useFeedsVM()` etc.) returning reactive state + commands; views are SFCs binding only to VM.
-- Served by Go server from built `web/dist` (same origin, no CORS). Path in `RSS_WEB_DIR` (config.ai.md).
+- Served by the server from built `web/dist` (same origin, no CORS). Path in `RSS_WEB_DIR` (config.ai.md).
 - Phone access: Tailscale `serve` → HTTPS → `http://127.0.0.1:<port>`; secure context satisfies SW/install.
 - Auth stays bearer token (shared with nvim); cookie auth not needed now.
 - Later native store app: wrap with Capacitor (not now).
