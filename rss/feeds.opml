@@ -1,9 +1,95 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <opml version="2.0">
   <head>
     <title>rss subscriptions</title>
   </head>
   <body>
+    <outline text="" type="rss" xmlUrl="https://feeder.co/get-started-feed/2025-1" />
+    <outline text="" type="rss" xmlUrl="https://karunpal.substack.com/" />
+    <outline text="" type="rss" xmlUrl="https://daverupert.com/atom.xml" />
     <outline text="Hacker News" title="Hacker News" type="rss" xmlUrl="https://news.ycombinator.com/rss" htmlUrl="https://news.ycombinator.com/" />
+    <outline text="dart" title="dart">
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126380" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164779" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01384787" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616" />
+      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413523" />
+    </outline>
+    <outline text="game" title="game">
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCT0ofHfS0aoHV7L7ytyfF4w" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCI37oS0O5OlmQNeiyIywEAQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC4jSyOT7XWg_pREjkiFqswQ" />
+      <outline text="" type="rss" xmlUrl="http://feeds.feedburner.com/inven/sclass/26" />
+      <outline text="" type="rss" xmlUrl="https://reddit.com/r/Trickcal/.rss" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UColmpOnnzakw7yWD8d22Gqg" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCwhGV1cal7VTbg2GQHt1MCw" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCZB6V9fUov0Mx_us3MWWILg" />
+    </outline>
+    <outline text="hankyung" title="hankyung">
+      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/finance" />
+      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/it" />
+      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/international" />
+      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/realestate" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGCGxsbmG_9nincyI7xypow" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCWskYkV4c4S9D__rsfOl2JA" />
+    </outline>
+    <outline text="science_history" title="science_history">
+      <outline text="" type="rss" xmlUrl="https://feeds.science.org/rss/science-aop.xml" />
+      <outline text="" type="rss" xmlUrl="https://www.organism.earth/library/rss.xml" />
+      <outline text="" type="rss" xmlUrl="https://www.science.org/action/showFeed?type=etoc&amp;feed=rss&amp;jc=scirobotics" />
+      <outline text="" type="rss" xmlUrl="https://www.science.org/rss/news_current.xml" />
+      <outline text="" type="rss" xmlUrl="https://www.science.org/blogs/pipeline/feed" />
+      <outline text="" type="rss" xmlUrl="https://www.nature.com/nmat.rss" />
+      <outline text="" type="rss" xmlUrl="http://www.openculture.com/feed" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UClZbmi9JzfnB2CEb0fG8iew" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCqZQJ4600a9wIfMPbYc60OQ" />
+    </outline>
+    <outline text="tech" title="tech">
+      <outline text="" type="rss" xmlUrl="http://feeds.feedburner.com/blogspot/gJZg" />
+      <outline text="" type="rss" xmlUrl="http://www.theverge.com/rss/index.xml" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCC-9vzQwBjnFsck8XhteGeQ" />
+      <outline text="" type="rss" xmlUrl="https://www.microsoft.com/en-us/research/feed/" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ" />
+      <outline text="" type="rss" xmlUrl="https://arpitbhayani.me/rss.xml" />
+      <outline text="" type="rss" xmlUrl="https://developersvoice.com/rss.xml" />
+      <outline text="" type="rss" xmlUrl="https://feeds.feedburner.com/geeknews-feed" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC63J0Q5huHSlbNT3KxvAaHQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCxX9wt5FWQUAAz4UrysqK9A" />
+      <outline text="" type="rss" xmlUrl="https://blogs.oracle.com/feed" />
+      <outline text="" type="rss" xmlUrl="https://feeds.feedburner.com/OTN_TechCasts" />
+    </outline>
+    <outline text="yna" title="yna">
+      <outline text="" type="rss" xmlUrl="https://www.yna.co.kr/rss/local.xml" />
+      <outline text="" type="rss" xmlUrl="https://www.yna.co.kr/rss/culture.xml" />
+    </outline>
+    <outline text="youtube" title="youtube">
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCL44YGs2BXxtM4GZRH-wnrQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCSLrpBAzr-ROVGHQ5EmxnUg" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCAuUUnT6oDeKwE6v1NGQxug" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGKEMK3s-ZPbjVOIuAV8clQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCLJNGmEfcuugzEjLyZ6mKKw" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2QeHNJFfuQWB4cy3M-745g" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaD8OLzBdLMVGFd8cFHNFAA" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2C_jShtL725hvbm1arSV9w" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hgsFzmynpv1zkvA5A7jA" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiVs2pnGW5mLIc1jS2nxhjg" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCRQqdcMWDdBaz6lAat82oZg" />
+    </outline>
+    <outline text="youtube_thumbnailonly" title="youtube_thumbnailonly">
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCz1Gc37nWsdF_jbJ_SvMl4g" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC_XR-igVnkqf2A3lEpye-mQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC9aUIOFL_OeARVA6MtBTZAQ" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0LGfuBiVmPZLo5pUW0bshA" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiXaAl9AALhxzXpJTVDe8Mw" />
+      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2xkO7XCiStWfR3fKbzkbqw" />
+    </outline>
   </body>
 </opml>

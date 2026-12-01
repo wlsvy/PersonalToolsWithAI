@@ -94,24 +94,27 @@ public sealed class Sync(IStore store, Config cfg, Fetcher fetcher, ILogger<Sync
     /// Refuses to touch a checkout that has anyone else's work in it (the reset above would discard it).
     static async Task EnsureDedicated(string dir, CancellationToken ct)
     {
-        var dirty = await Git(dir, ct, "status", "--porcelain", "--untracked-files=no", "--", ":/", ":!" + OpmlFile, ":!" + StateFile);
+        // As configured (no autocrlf override), matching how the clone was checked out; otherwise every file looks modified.
+        var dirty = await Run(dir, ct, ["status", "--porcelain", "--untracked-files=no", "--", ":/", ":!" + OpmlFile, ":!" + StateFile]);
         var foreign = (await Git(dir, ct, "log", "--format=%s", "@{u}..HEAD")).Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Any(subject => subject != Message);
         if (dirty.Trim() != "" || foreign)
             throw new InvalidOperationException("RSS_SYNC_DIR has changes or commits not made by sync; point it at a dedicated clone");
     }
 
-    static async Task<string> Git(string dir, CancellationToken ct, params string[] args)
+    // Files are written with LF on every OS; autocrlf would make git see phantom changes on Windows.
+    static Task<string> Git(string dir, CancellationToken ct, params string[] args) => Run(dir, ct, ["-c", "core.autocrlf=false", .. args]);
+
+    static async Task<string> Run(string dir, CancellationToken ct, string[] args)
     {
         var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
-        // Files are written with LF on every OS; autocrlf would make git see phantom changes on Windows.
-        foreach (var a in (string[])["-c", "core.autocrlf=false", .. args]) psi.ArgumentList.Add(a);
+        foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["GIT_TERMINAL_PROMPT"] = "0"; // fail instead of waiting for a password nobody can type
         using var p = Process.Start(psi)!;
         var stdout = p.StandardOutput.ReadToEndAsync(ct);
         var stderr = p.StandardError.ReadToEndAsync(ct);
         await p.WaitForExitAsync(ct);
-        if (p.ExitCode != 0) throw new InvalidOperationException($"git {args[0]}: {(await stderr).Trim()}");
+        if (p.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', args)}: {(await stderr).Trim()}");
         return await stdout;
     }
 }
