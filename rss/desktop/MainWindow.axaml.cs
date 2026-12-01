@@ -1,13 +1,20 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
 
 namespace RssDesktop;
 
 public partial class MainWindow : Window
 {
-    sealed record Settings(string ServerUrl, string Token);
+    /// Scene = "auto" (follow weather), "off" (OS acrylic/mica) or a Scene name (fixed, for preview).
+    sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto");
+
+    static readonly string[] SceneModes = ["auto", "off", .. Enum.GetNames<Scene>()];
 
     // ponytail: token stored in plain JSON under AppData, same trust level as the web app's localStorage.
     static readonly string SettingsPath =
@@ -19,15 +26,101 @@ public partial class MainWindow : Window
     string? _next;
     EntryItem? _current;
     bool _suppressFeedSelection;
+    Settings _settings;
+    bool _backgroundReady;
+    readonly DispatcherTimer _weatherTimer = new() { Interval = TimeSpan.FromMinutes(30) };
 
     public MainWindow()
     {
         InitializeComponent();
         EntryList.ItemsSource = _entries;
-        var s = LoadSettings();
+        var s = _settings = LoadSettings();
         UrlBox.Text = s.ServerUrl;
         TokenBox.Text = s.Token;
         if (s.ServerUrl != "" && s.Token != "") Opened += (_, _) => OnConnect(null, new RoutedEventArgs());
+        else Status.Text = "오른쪽 위 ⚙에서 서버에 연결하세요.";
+
+        CityBox.Text = s.City;
+        SceneBox.ItemsSource = SceneModes.Select(m => m switch
+        {
+            "auto" => "날씨 따라 (자동)",
+            "off" => "끄기 (시스템 아크릴)",
+            _ => SceneLook.Of(Enum.Parse<Scene>(m)).Label + " (고정)",
+        }).ToList();
+        SceneBox.SelectedIndex = Math.Max(0, Array.IndexOf(SceneModes, s.Scene));
+        _backgroundReady = true;
+        _weatherTimer.Tick += async (_, _) => await ApplyBackground();
+        _weatherTimer.Start();
+        _ = ApplyBackground();
+    }
+
+    void SaveSettings()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_settings));
+    }
+
+    /// Weather scene behind translucent panels, or the OS acrylic/mica when turned off.
+    async Task ApplyBackground()
+    {
+        if (_settings.Scene == "off")
+        {
+            Backdrop.IsVisible = false;
+            foreach (var key in new[] { "Accent", "AccentSoft", "AccentInk" }) Resources.Remove(key);
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+            TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur];
+            PlainLayer.IsVisible = ActualTransparencyLevel == WindowTransparencyLevel.None;
+            WeatherLabel.Text = "";
+            return;
+        }
+
+        var scene = Backdrop.Scene;
+        if (_settings.Scene == "auto")
+        {
+            try
+            {
+                var w = await WeatherService.Fetch(_settings.City);
+                scene = w.Scene;
+                WeatherLabel.Text = $"{w.Place} · {SceneLook.Of(w.Scene).Label} · {w.Temperature:0}°";
+            }
+            catch (Exception e)
+            {
+                WeatherLabel.Text = "날씨를 가져오지 못했습니다";
+                ToolTip.SetTip(WeatherLabel, e.Message);
+            }
+        }
+        else
+        {
+            scene = Enum.Parse<Scene>(_settings.Scene);
+            WeatherLabel.Text = SceneLook.Of(scene).Label + " (고정)";
+        }
+
+        var look = SceneLook.Of(scene);
+        TransparencyLevelHint = [];
+        PlainLayer.IsVisible = true;
+        Backdrop.Scene = scene;
+        Backdrop.IsVisible = true;
+        Application.Current!.RequestedThemeVariant = look.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Resources["Accent"] = new SolidColorBrush(look.Accent);
+        Resources["AccentSoft"] = new SolidColorBrush(look.AccentSoft);
+        Resources["AccentInk"] = new SolidColorBrush(look.AccentInk);
+    }
+
+    async void OnSceneChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_backgroundReady || SceneBox.SelectedIndex < 0) return;
+        _settings = _settings with { Scene = SceneModes[SceneBox.SelectedIndex] };
+        SaveSettings();
+        await ApplyBackground();
+    }
+
+    async void OnCityChanged(object? sender, RoutedEventArgs e)
+    {
+        var city = (CityBox.Text ?? "").Trim();
+        if (city == "" || city == _settings.City) return;
+        _settings = _settings with { City = city };
+        SaveSettings();
+        await ApplyBackground();
     }
 
     static Settings LoadSettings()
@@ -60,11 +153,12 @@ public partial class MainWindow : Window
 
     async void OnConnect(object? sender, RoutedEventArgs e) => await Run(async () =>
     {
-        var s = new Settings((UrlBox.Text ?? "").Trim(), (TokenBox.Text ?? "").Trim());
+        var s = _settings = _settings with { ServerUrl = (UrlBox.Text ?? "").Trim(), Token = (TokenBox.Text ?? "").Trim() };
         _api = new ApiClient(s.ServerUrl, s.Token);
         await LoadFeeds();
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(s));
+        SaveSettings();
+        SettingsButton.Flyout?.Hide();
+        ServerLabel.Text = Uri.TryCreate(s.ServerUrl, UriKind.Absolute, out var u) ? u.Authority : s.ServerUrl;
         await LoadEntries(reset: true);
     }, "연결했습니다.");
 
@@ -89,6 +183,8 @@ public partial class MainWindow : Window
         foreach (var dto in page.Entries) _entries.Add(new EntryItem(dto, _feedTitles.GetValueOrDefault(dto.FeedId, "")));
         _next = page.Next;
         MoreButton.IsVisible = _next != null;
+        ListEmpty.IsVisible = _entries.Count == 0;
+        ListTitle.Text = (FeedList.SelectedItem as FeedItem)?.Title ?? "전체";
     }
 
     async void OnFeedSelected(object? sender, SelectionChangedEventArgs e)
@@ -107,12 +203,16 @@ public partial class MainWindow : Window
         {
             var full = await _api.Entry(item.Dto.Id);
             _current = item;
+            EntryFeed.Text = item.FeedTitle.ToUpperInvariant();
             EntryTitle.Text = item.Title;
-            EntryMeta.Text = string.Join(" · ", new[] { item.Meta, full.Author }.Where(s => s != ""));
-            EntryBody.Text = Html.ToText(full.Content ?? "");
+            EntryMeta.Text = string.Join(" · ", new[] { full.Author, item.Meta.Split(" · ")[^1] }.Where(s => s != ""));
+            var body = Html.ToText(full.Content ?? "");
+            EntryBody.Text = body == "" ? "(본문 없음 — 원문 열기로 확인하세요)" : body;
             OpenButton.IsEnabled = full.Url != "";
-            StarButton.IsEnabled = UnreadButton.IsEnabled = true;
             UpdateStarButton();
+            ReaderEmpty.IsVisible = false;
+            Reader.IsVisible = true;
+            Reader.Offset = default;
             if (!item.Read)
             {
                 await _api.Patch(item.Dto.Id, read: true);
@@ -186,6 +286,7 @@ public partial class MainWindow : Window
         {
             var fd = await _api.AddFeed(url);
             NewFeedBox.Text = "";
+            SubscribeButton.Flyout?.Hide();
             await LoadFeeds();
             await LoadEntries(reset: true);
             if (fd.Error != "") throw new ApiException("구독했지만 가져오지 못했습니다: " + fd.Error);

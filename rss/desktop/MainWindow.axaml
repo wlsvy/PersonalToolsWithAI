@@ -2,67 +2,310 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:RssDesktop"
         x:Class="RssDesktop.MainWindow"
-        Title="RSS" Width="1280" Height="800">
+        Title="RSS Reader" Width="1320" Height="840" MinWidth="900" MinHeight="560"
+        Background="Transparent">
+
+  <!-- Color tokens per theme variant (follows the OS light/dark setting). -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PlainBg" Color="#F6F6F7" />
+          <!-- Panels are translucent so the weather scene / OS acrylic shows through. -->
+          <SolidColorBrush x:Key="HeaderBg" Color="#B8FFFFFF" />
+          <SolidColorBrush x:Key="SidebarBg" Color="#85F1F1F4" />
+          <SolidColorBrush x:Key="ListBg" Color="#B0F8F8FA" />
+          <SolidColorBrush x:Key="SurfaceBg" Color="#EBFFFFFF" />
+          <SolidColorBrush x:Key="HoverBg" Color="#0A000000" />
+          <SolidColorBrush x:Key="Line" Color="#E2E2E6" />
+          <SolidColorBrush x:Key="Ink" Color="#1C1C1F" />
+          <SolidColorBrush x:Key="Muted" Color="#6E6E76" />
+          <SolidColorBrush x:Key="Accent" Color="#E8590C" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#FDECDF" />
+          <SolidColorBrush x:Key="AccentInk" Color="#B54208" />
+          <SolidColorBrush x:Key="Danger" Color="#D13438" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PlainBg" Color="#1A1A1C" />
+          <SolidColorBrush x:Key="HeaderBg" Color="#A01A1A1D" />
+          <SolidColorBrush x:Key="SidebarBg" Color="#78121214" />
+          <SolidColorBrush x:Key="ListBg" Color="#A8181A1D" />
+          <SolidColorBrush x:Key="SurfaceBg" Color="#E31F2023" />
+          <SolidColorBrush x:Key="HoverBg" Color="#12FFFFFF" />
+          <SolidColorBrush x:Key="Line" Color="#2F2F34" />
+          <SolidColorBrush x:Key="Ink" Color="#ECECEF" />
+          <SolidColorBrush x:Key="Muted" Color="#9B9BA3" />
+          <SolidColorBrush x:Key="Accent" Color="#FF8A3D" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#3B2618" />
+          <SolidColorBrush x:Key="AccentInk" Color="#FFB27F" />
+          <SolidColorBrush x:Key="Danger" Color="#FF6B6E" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="TextBlock, SelectableTextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+
+    <!-- Buttons: quiet by default, filled for the primary action. -->
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentInk}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.pill, ToggleButton.pill">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="ToggleButton.pill:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!-- Lists: rounded rows, accent-tinted selection. -->
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="ListBox ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Margin" Value="0,1" />
+    </Style>
+    <Style Selector="ListBox.feeds ListBoxItem">
+      <Setter Property="Padding" Value="10,7" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem">
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="ListBox ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+    </Style>
+    <Style Selector="ListBox ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="ListBox ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="{DynamicResource Line}" />
+      <Setter Property="MinWidth" Value="1" />
+      <Setter Property="Width" Value="1" />
+    </Style>
+  </Window.Styles>
+
+  <Panel>
+  <Border x:Name="PlainLayer" Background="{DynamicResource PlainBg}" />
+  <local:WeatherBackdrop x:Name="Backdrop" />
   <DockPanel>
-    <!-- Connection + feed actions -->
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8">
-      <TextBox x:Name="UrlBox" Width="220" PlaceholderText="서버 주소 (http://127.0.0.1:8080)" />
-      <TextBox x:Name="TokenBox" Width="160" PlaceholderText="토큰" PasswordChar="●" />
-      <Button Content="연결" Click="OnConnect" />
-      <Separator Width="16" />
-      <TextBox x:Name="NewFeedBox" Width="300" PlaceholderText="새 피드 URL" />
-      <Button Content="구독" Click="OnAddFeed" />
-      <Button Content="새로고침" Click="OnRefresh" ToolTip.Tip="선택한 피드를 서버가 다시 가져오게 하고 목록을 갱신합니다" />
-    </StackPanel>
-
-    <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="8,4" Foreground="Gray" TextTrimming="CharacterEllipsis" />
-
-    <Grid ColumnDefinitions="240,4,400,4,*">
-      <ListBox x:Name="FeedList" Grid.Column="0" SelectionChanged="OnFeedSelected">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="local:FeedItem">
-            <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Error}" TextTrimming="CharacterEllipsis" />
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-
-      <DockPanel Grid.Column="2">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,4">
-          <CheckBox x:Name="UnreadOnly" Content="안 읽은 글만" IsChecked="True" IsCheckedChanged="OnFilterChanged" />
-          <Button Content="모두 읽음" Click="OnReadAll" />
+    <!-- Header -->
+    <Border DockPanel.Dock="Top" Height="56" Padding="16,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+            Background="{DynamicResource HeaderBg}">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource Accent}">
+            <!-- RSS mark: two arcs and a dot -->
+            <Viewbox Margin="6">
+              <Canvas Width="16" Height="16">
+                <Ellipse Canvas.Left="1" Canvas.Top="11" Width="4" Height="4" Fill="White" />
+                <Path Data="M1,6 A9,9 0 0 1 10,15" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round" />
+                <Path Data="M1,1 A14,14 0 0 1 15,15" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <TextBlock Text="RSS Reader" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock x:Name="ServerLabel" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="6,2,0,0" />
         </StackPanel>
-        <Button x:Name="MoreButton" DockPanel.Dock="Bottom" Content="더 보기" HorizontalAlignment="Stretch" IsVisible="False" Click="OnMore" />
-        <ListBox x:Name="EntryList" SelectionChanged="OnEntrySelected">
+
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBlock x:Name="WeatherLabel" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <Button x:Name="SubscribeButton" Classes="primary" Content="+ 구독">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Width="380" Spacing="10" Margin="4">
+                  <TextBlock Text="피드 구독" FontWeight="SemiBold" FontSize="15" />
+                  <TextBox x:Name="NewFeedBox" PlaceholderText="https://example.com/feed.xml" />
+                  <Button Classes="primary" Content="구독하기" HorizontalAlignment="Right" Click="OnAddFeed" IsDefault="True" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="ghost" Click="OnRefresh" ToolTip.Tip="새로고침 (선택한 피드는 서버가 다시 가져옵니다)">
+            <PathIcon Width="16" Height="16"
+                      Data="M17.65,6.35 C16.2,4.9 14.21,4 12,4 c-4.42,0 -7.99,3.58 -7.99,8 s3.57,8 7.99,8 c3.73,0 6.84,-2.55 7.73,-6 h-2.08 c-0.82,2.33 -3.04,4 -5.65,4 c-3.31,0 -6,-2.69 -6,-6 s2.69,-6 6,-6 c1.66,0 3.14,0.69 4.22,1.78 L13,11 h7 V4 l-2.35,2.35 z" />
+          </Button>
+          <Button x:Name="SettingsButton" Classes="ghost" ToolTip.Tip="서버 연결">
+            <PathIcon Width="16" Height="16"
+                      Data="M19.14,12.94 c0.04,-0.3 0.06,-0.61 0.06,-0.94 c0,-0.32 -0.02,-0.64 -0.07,-0.94 l2.03,-1.58 c0.18,-0.14 0.23,-0.41 0.12,-0.61 l-1.92,-3.32 c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22 l-2.39,0.96 c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94 L14.4,2.81 c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41 h-3.84 c-0.24,0 -0.43,0.17 -0.47,0.41 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 c-0.22,-0.08 -0.47,0 -0.59,0.22 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 l2.03,1.58 C4.84,11.36 4.8,11.69 4.8,12 s0.02,0.64 0.07,0.94 l-2.03,1.58 c-0.18,0.14 -0.23,0.41 -0.12,0.61 l1.92,3.32 c0.12,0.22 0.37,0.29 0.59,0.22 l2.39,-0.96 c0.5,0.38 1.03,0.7 1.62,0.94 l0.36,2.54 c0.05,0.24 0.24,0.41 0.48,0.41 h3.84 c0.24,0 0.44,-0.17 0.47,-0.41 l0.36,-2.54 c0.59,-0.24 1.13,-0.56 1.62,-0.94 l2.39,0.96 c0.22,0.08 0.47,0 0.59,-0.22 l1.92,-3.32 c0.12,-0.22 0.07,-0.47 -0.12,-0.61 L19.14,12.94 z M12,15.6 c-1.98,0 -3.6,-1.62 -3.6,-3.6 s1.62,-3.6 3.6,-3.6 s3.6,1.62 3.6,3.6 S13.98,15.6 12,15.6 z" />
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Width="340" Spacing="10" Margin="4">
+                  <TextBlock Text="서버 연결" FontWeight="SemiBold" FontSize="15" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="서버 주소" Classes="muted" FontSize="12" />
+                    <TextBox x:Name="UrlBox" PlaceholderText="http://127.0.0.1:8080" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="토큰" Classes="muted" FontSize="12" />
+                    <TextBox x:Name="TokenBox" PasswordChar="●" />
+                  </StackPanel>
+                  <Button Classes="primary" Content="연결" HorizontalAlignment="Right" Click="OnConnect" IsDefault="True" />
+                  <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
+                  <TextBlock Text="배경" FontWeight="SemiBold" FontSize="15" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="날씨 위치 (wttr.in)" Classes="muted" FontSize="12" />
+                    <TextBox x:Name="CityBox" PlaceholderText="Seoul" LostFocus="OnCityChanged" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="장면" Classes="muted" FontSize="12" />
+                    <ComboBox x:Name="SceneBox" HorizontalAlignment="Stretch" SelectionChanged="OnSceneChanged" />
+                  </StackPanel>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Status line -->
+    <Border DockPanel.Dock="Bottom" Padding="16,5" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
+            Background="{DynamicResource HeaderBg}">
+      <TextBlock x:Name="Status" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+    </Border>
+
+    <Grid ColumnDefinitions="250,Auto,420,Auto,*">
+      <!-- Sidebar: feeds -->
+      <DockPanel Grid.Column="0" Background="{DynamicResource SidebarBg}">
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="피드" Margin="18,16,0,4" />
+        <ListBox x:Name="FeedList" Classes="feeds" SelectionChanged="OnFeedSelected">
           <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="local:EntryItem">
-              <StackPanel>
-                <TextBlock TextWrapping="Wrap" FontWeight="{Binding Weight}">
-                  <Run Text="{Binding Star}" Foreground="Goldenrod" />
-                  <Run Text="{Binding Title}" />
-                </TextBlock>
-                <TextBlock Text="{Binding Meta}" FontSize="11" Foreground="Gray" />
-              </StackPanel>
+            <DataTemplate x:DataType="local:FeedItem">
+              <Grid ColumnDefinitions="*,Auto,Auto" ToolTip.Tip="{Binding Error}">
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           FontWeight="{Binding Weight}" />
+                <TextBlock Grid.Column="1" Text="⚠" Foreground="{DynamicResource Danger}" Margin="6,0,0,0"
+                           VerticalAlignment="Center" IsVisible="{Binding HasError}" />
+                <Border Grid.Column="2" Classes="badge" Margin="8,0,0,0" IsVisible="{Binding HasUnread}">
+                  <TextBlock Text="{Binding Unread}" />
+                </Border>
+              </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <!-- Entry list -->
+      <DockPanel Grid.Column="2" Background="{DynamicResource ListBg}">
+        <DockPanel DockPanel.Dock="Top" Margin="18,12,12,6">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <ToggleButton x:Name="UnreadOnly" Classes="pill" Content="안 읽은 글만" IsChecked="True" IsCheckedChanged="OnFilterChanged" />
+            <Button Classes="pill" Content="✓ 모두 읽음" Click="OnReadAll" />
+          </StackPanel>
+          <TextBlock x:Name="ListTitle" Text="전체" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <Button x:Name="MoreButton" DockPanel.Dock="Bottom" Classes="ghost" Content="더 보기" Margin="6"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" Click="OnMore" />
+        <Panel>
+          <ListBox x:Name="EntryList" Classes="entries" SelectionChanged="OnEntrySelected">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:EntryItem">
+                <Grid ColumnDefinitions="14,*">
+                  <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,7,0,0"
+                           IsVisible="{Binding !Read}" />
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               FontSize="14" FontWeight="{Binding Weight}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="★" Foreground="{DynamicResource Accent}" FontSize="12" IsVisible="{Binding Starred}" />
+                      <TextBlock Text="{Binding Meta}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock x:Name="ListEmpty" Classes="muted" Text="표시할 글이 없습니다" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" IsVisible="False" />
+        </Panel>
+      </DockPanel>
       <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
 
-      <DockPanel Grid.Column="4" Margin="12,8">
-        <StackPanel DockPanel.Dock="Top" Spacing="4">
-          <SelectableTextBlock x:Name="EntryTitle" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock x:Name="EntryMeta" Foreground="Gray" />
-          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,8">
-            <Button x:Name="OpenButton" Content="원문 열기" IsEnabled="False" Click="OnOpen" />
-            <Button x:Name="StarButton" Content="☆ 즐겨찾기" IsEnabled="False" Click="OnStar" />
-            <Button x:Name="UnreadButton" Content="안 읽음으로" IsEnabled="False" Click="OnMarkUnread" />
-          </StackPanel>
+      <!-- Reader -->
+      <Panel Grid.Column="4" Background="{DynamicResource SurfaceBg}">
+        <StackPanel x:Name="ReaderEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+          <TextBlock Text="글을 선택하세요" FontSize="16" HorizontalAlignment="Center" />
+          <TextBlock x:Name="ReaderHint" Classes="muted" Text="왼쪽 목록에서 글을 고르면 여기에 본문이 열립니다" HorizontalAlignment="Center" />
         </StackPanel>
-        <ScrollViewer>
-          <SelectableTextBlock x:Name="EntryBody" TextWrapping="Wrap" LineHeight="22" />
+        <ScrollViewer x:Name="Reader" IsVisible="False">
+          <StackPanel MaxWidth="760" Margin="40,32,40,48" Spacing="14">
+            <TextBlock x:Name="EntryFeed" Classes="section" />
+            <SelectableTextBlock x:Name="EntryTitle" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" LineHeight="34" />
+            <TextBlock x:Name="EntryMeta" Classes="muted" FontSize="13" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button x:Name="OpenButton" Classes="pill" Content="↗ 원문 열기" Click="OnOpen" />
+              <Button x:Name="StarButton" Classes="pill" Content="☆ 즐겨찾기" Click="OnStar" />
+              <Button Classes="pill" Content="안 읽음으로" Click="OnMarkUnread" />
+            </StackPanel>
+            <Border Height="1" Background="{DynamicResource Line}" Margin="0,6" />
+            <SelectableTextBlock x:Name="EntryBody" TextWrapping="Wrap" FontSize="15" LineHeight="26" />
+          </StackPanel>
         </ScrollViewer>
-      </DockPanel>
+      </Panel>
     </Grid>
   </DockPanel>
+  </Panel>
 </Window>

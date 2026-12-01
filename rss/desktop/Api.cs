@@ -78,10 +78,10 @@ public sealed class EntryItem(EntryDto dto, string feedTitle) : INotifyPropertyC
     public bool Read { get => _read; set { _read = value; Changed(); Changed(nameof(Weight)); } }
 
     bool _starred = dto.Starred;
-    public bool Starred { get => _starred; set { _starred = value; Changed(); Changed(nameof(Star)); } }
+    public bool Starred { get => _starred; set { _starred = value; Changed(); } }
 
-    public Avalonia.Media.FontWeight Weight => Read ? Avalonia.Media.FontWeight.Normal : Avalonia.Media.FontWeight.Bold;
-    public string Star => Starred ? "★" : "";
+    public Avalonia.Media.FontWeight Weight => Read ? Avalonia.Media.FontWeight.Normal : Avalonia.Media.FontWeight.SemiBold;
+    public string FeedTitle => feedTitle;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -89,7 +89,9 @@ public sealed class EntryItem(EntryDto dto, string feedTitle) : INotifyPropertyC
 
 public sealed record FeedItem(long? Id, string Title, int Unread, string Error)
 {
-    public string Label => Unread > 0 ? $"{Title} ({Unread})" : Title;
+    public bool HasUnread => Unread > 0;
+    public bool HasError => Error != "";
+    public Avalonia.Media.FontWeight Weight => HasUnread ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
 }
 
 public static partial class Html
