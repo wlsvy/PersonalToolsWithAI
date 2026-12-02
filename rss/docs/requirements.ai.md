@@ -35,14 +35,6 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 | 35 | Claude summary per article like mytools (side tab) | done | reader right side tab ✦ 요약 opens a 380px panel beside the article (splitter; stays open across entries; opening summarizes the current entry, switching entries only shows a cached summary or a 만들기 button); `desktop/Summarizer.cs` runs `claude -p --model sonnet --system-prompt <native-host/prompts/summary.md or sites/<host label>.md> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config` in temp cwd, text on stdin; cached in `%LOCALAPPDATA%/rss-desktop/summaries/<id>.md`; markdown shown as plain text; prompts found by walking up from the app dir |
 | 15 | Grouping (categories) | done | nested folder paths, `FeedTree` (`FeedNode.Build`) |
 | 16 | Top-level class; `Pictures` feeds as image grid (Folo-like) | done | `FeedNode.IsPictures`, `ListBox.entries.grid` style (WrapPanel cards), `Thumbs` loader, entry `image` |
-| 36 | Per-site reader overrides; Hacker News: split reader, article on top, comments below | done | `desktop/Sites.cs` `SiteOverride(Name, Matches, IgnoreFeedBody, NoArticle, Comments)` list; HN matched by `news.ycombinator.com/item?id=` in the feed body, comments from `https://hn.algolia.com/api/v1/items/<id>` as indented text, Ask/Show HN (link = HN) skip the article fetch. Reader `BodyView` rows `*,Auto,*` with `GridSplitter.rows`. No WebView in Avalonia 12, so "원문" = extracted text |
-
-#### Detail
-| # | Requirement (user's words, condensed) | Status | Where |
-|---|---|---|---|
-| 14 | Apply Feeder OPML export | done | imported via `POST /api/v1/opml`, re-exported to `feeds.opml` (71 feeds, 8 folders) |
-| 4 | Add HN RSS + commit | done | `feeds.opml` |
-| 27 | Move YouTube feeds to the Videos view | done | 35 feeds → `Videos/<old folder>` via `PATCH /feeds/{id}` |
 
 #### Dropped / open
 | # | Requirement (user's words, condensed) | Status | Where |
@@ -52,7 +44,12 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 | 1 | deskcat page `https://deskcat.io/MM-기술/DB마이그레이션/` as RSS | dropped by user (2026-12-02) after research: no RSS/webhook/REST, robots `Disallow: /`; would need a client_credentials bridge to the MCP `list_tasks` (fields unverified) | – |
 | 18 | Poll non-RSS sites like feeds; sample Reddit r/dotnet | dropped by user — Reddit API needs app approval; implementation reverted, not in history | – |
 
-### 3. Frontend — desktop UI and input
+### 3. Per-site overrides
+| # | Requirement (user's words, condensed) | Status | Where |
+|---|---|---|---|
+| 36 | Per-site reader overrides; Hacker News: split reader, article on top, comments below | done | `desktop/Sites.cs` `SiteOverride(Name, Matches, IgnoreFeedBody, NoArticle, Comments)` list; HN matched by `news.ycombinator.com/item?id=` in the feed body, comments from `https://hn.algolia.com/api/v1/items/<id>` as indented text, Ask/Show HN (link = HN) skip the article fetch. Reader `BodyView` rows `*,Auto,*` with `GridSplitter.rows`. No WebView in Avalonia 12, so "원문" = extracted text |
+
+### 4. Frontend — desktop UI and input
 #### Core
 | # | Requirement (user's words, condensed) | Status | Where |
 |---|---|---|---|
@@ -87,7 +84,7 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 | 44 | Desktop: lower the saturation of the text selection color | done | `SelectableTextBlock` style in `MainWindow.axaml`: `SelectionBrush` = theme resource `Selection` (light `#CCD5E1`, dark `#3A4553`), `SelectionForegroundBrush` = `Ink` |
 | 45 | Desktop: a drag that starts on blank space (between paragraphs, past line ends) didn't select text | done | Avalonia hit-tests only painted pixels; the same style sets `Background=Transparent` on `SelectableTextBlock`. Drags starting in the reader margin outside the text block still don't select |
 
-### 4. Working rules
+### 5. Working rules
 | # | Requirement (user's words, condensed) | Status | Where |
 |---|---|---|---|
 | 13 | Claude must not be able to push | done | `~/.claude/settings.json` deny `Bash(git push:*)`, `Bash(git * push:*)` |
