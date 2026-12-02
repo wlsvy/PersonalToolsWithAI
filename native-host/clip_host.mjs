@@ -1,4 +1,4 @@
-// Chrome Native Messaging 호스트. 확장이 보낸 본문을 claude -p로 요약·번역해 돌려준다.
+// Chrome Native Messaging 호스트. 확장이 보낸 본문을 claude -p로 요약·번역하거나 본문에 대한 질문에 답해 돌려준다.
 // Chrome이 Dock에서 실행되면 PATH가 /usr/bin:/bin 뿐이라 install.sh(Windows는 install.ps1)가 만든 wrapper가 node 절대 경로로 실행한다.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -70,8 +70,27 @@ export function summaryPrompt(url) {
   return key ? join('sites', `${key}.md`) : 'summary.md';
 }
 
+// 매 턴 원문·요약·이전 문답을 통째로 보낸다 (세션을 이어가지 않음).
+// ponytail: 긴 글·긴 대화면 토큰이 매번 다시 든다. 부담되면 첫 턴 session id로 --resume.
+export function chatInput({ markdown, summary = '', history = [], question }) {
+  const turns = history.map(({ q, a }) => `<q>${q}</q>\n<a>${a}</a>`).join('\n');
+  return `<document>
+${markdown}
+</document>
+<summary>
+${summary}
+</summary>
+<history>
+${turns}
+</history>
+<question>
+${question}
+</question>`;
+}
+
 function handle(msg) {
   if (msg.action === 'summary') return { ok: true, text: ask('sonnet', summaryPrompt(msg.url), msg.markdown) };
+  if (msg.action === 'chat') return { ok: true, text: ask('sonnet', 'chat.md', chatInput(msg)) };
   if (msg.action === 'translate') return { ok: true, text: ask('sonnet', 'translate.md', msg.markdown) };
   return { ok: false, error: `unknown action: ${JSON.stringify(msg.action)}` };
 }

@@ -73,6 +73,14 @@
     }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+    #chat-log > .q { margin: 1em 0 .4em; font-weight: 600; white-space: pre-wrap; }
+    #chat-log > .q:first-child { margin-top: 0; }
+    #chat-form { display: flex; gap: 8px; margin-top: 16px; }
+    #chat-form textarea {
+      flex: 1; min-height: 40px; resize: vertical; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px;
+    }
+    #chat-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     details { margin-top: 16px; color: var(--muted); }
     details pre { margin-top: 8px; font-size: 13px; color: var(--text); }
   </style>
@@ -93,6 +101,12 @@
   <div class="actions">
     <button id="copy-translation" type="button" disabled>번역 Markdown 복사</button>
   </div>
+
+  <section><h2>질문</h2><div id="chat-log" class="md"></div></section>
+  <form id="chat-form">
+    <textarea id="chat-input" rows="2" placeholder="이 글에 대해 질문 (Enter 전송, Shift+Enter 줄바꿈)" aria-label="질문" disabled></textarea>
+    <button id="chat-send" type="submit" disabled>보내기</button>
+  </form>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <details><summary>원문 Markdown</summary><pre id="source"></pre></details>

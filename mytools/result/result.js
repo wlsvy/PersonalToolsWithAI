@@ -98,6 +98,8 @@ if (!doc) {
   }
   if (doc.translation) await showTranslation();
   else $('translate').disabled = false;
+  for (const turn of doc.chat ?? []) await appendTurn(turn);
+  $('chat-input').disabled = $('chat-send').disabled = false;
 }
 
 // 링크는 저장하지 않고 표시·복사 때 붙인다 — 이미 저장된 요약에도 붙도록
@@ -142,4 +144,39 @@ $('translate').addEventListener('click', async () => {
   doc.translation = r.text;
   await chrome.storage.session.set({ [key]: doc });
   await showTranslation();
+});
+
+// 질문은 textContent로, 답은 요약처럼 Markdown으로 렌더링한다
+async function appendTurn({ q, a }) {
+  const qEl = Object.assign(document.createElement('p'), { className: 'q', textContent: q });
+  const aEl = document.createElement('div');
+  $('chat-log').append(qEl, aEl);
+  await render(aEl, a);
+  aEl.scrollIntoView({ block: 'nearest' });
+}
+
+$('chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $('chat-form').requestSubmit();
+  }
+});
+
+$('chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const question = $('chat-input').value.trim();
+  if (!question || $('chat-send').disabled) return;
+  $('chat-input').disabled = $('chat-send').disabled = true;
+  setStatus('답변 중… (sonnet)', true);
+  const history = doc.chat ?? [];
+  const r = await ask({ action: 'chat', markdown: doc.markdown, summary: doc.summary, history, question });
+  $('chat-input').disabled = $('chat-send').disabled = false;
+  $('chat-input').focus();
+  if (!r.ok) return setStatus(`답변 실패: ${r.error}`);
+  setStatus('');
+  $('chat-input').value = '';
+  // 새로고침해도 대화가 남도록 같은 키에 붙여 둔다
+  doc.chat = [...history, { q: question, a: r.text }];
+  await chrome.storage.session.set({ [key]: doc });
+  await appendTurn({ q: question, a: r.text });
 });

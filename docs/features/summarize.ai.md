@@ -11,11 +11,11 @@
 | `mytools/background.js` | `MENUS.summary` → `openSummary(tab)`, `MENUS['summary-panel']` → `openSummaryPanel` + `fillSummary`, `onMessage('summary-panel')` → `fillSummary` |
 | `mytools/popup/popup.js` | [사이드 패널에 요약] → `openSummaryPanel(activeTab)` + `sendMessage({ type: 'summary-panel', key, tab })` 후 `window.close()` |
 | `mytools/popup/popup.js` | 탭 목록의 [요약] 버튼 → `openSummary(tab, { active: false })` (뒤에서 열기, popup 유지) ([tab-list.ai.md](tab-list.ai.md)) |
-| `mytools/result/result.{html,js}` | 결과 탭: 요약 요청·표시, [요약 Markdown 복사], [마저 번역], [번역 Markdown 복사] |
+| `mytools/result/result.{html,js}` | 결과 탭: 요약 요청·표시, [요약 Markdown 복사], [마저 번역], [번역 Markdown 복사], 질문 입력창 |
 | `mytools/result/vendor/marked.esm.js` | marked 18.1.1 (ESM) |
 | `mytools/result/vendor/mermaid.min.js` | mermaid 12.2.0 (UMD, `globalThis.mermaid`, 5.5MB) |
 | `native-host/clip_host.mjs` | Native Messaging 호스트: `claude -p` 호출 |
-| `native-host/prompts/summary.md`, `translate.md` | 시스템 프롬프트 |
+| `native-host/prompts/summary.md`, `translate.md`, `chat.md` | 시스템 프롬프트 |
 | `native-host/prompts/sites/<키워드>.md` | 사이트별 요약 프롬프트 (`summary.md`를 통째로 대체) |
 | `native-host/install.sh` | macOS용 호스트 등록 JSON + node wrapper(`.sh`) 생성 |
 | `native-host/install.ps1` | Windows용 호스트 등록 JSON + node wrapper(`.cmd`) 생성 + 레지스트리 등록 |
@@ -38,9 +38,13 @@
   [요약 Markdown 복사] → navigator.clipboard.writeText(링크 + doc.summary)
   [마저 번역] → sendNativeMessage({ action: 'translate', markdown }) → doc.translation 저장 → render(#translation)
   [번역 Markdown 복사] → navigator.clipboard.writeText(doc.translation)   (번역이 있을 때만 보임)
+  [질문 입력] → sendNativeMessage({ action: 'chat', markdown, summary, history: doc.chat, question })
+              → doc.chat에 { q, a } 추가 저장 → 답은 render, 질문은 textContent
 [clip_host.mjs]
   summary: ask('sonnet', 'summary.md', markdown) → { ok, text }
   translate: ask('sonnet', 'translate.md', markdown) → { ok, text }
+  chat:    ask('sonnet', 'chat.md', chatInput(msg)) → { ok, text }
+           매 턴 <document>·<summary>·<history>·<question>을 통째로 보낸다 (세션 이어가지 않음, 스트리밍 없음)
   실패:    { ok: false, error }
 ```
 
