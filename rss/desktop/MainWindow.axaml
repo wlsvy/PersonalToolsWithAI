@@ -268,21 +268,6 @@
         </ControlTemplate>
       </Setter>
     </Style>
-    <!-- Reader side tabs (본문 / 요약). -->
-    <Style Selector="ToggleButton.sidetab">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="2,10" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-    </Style>
-    <Style Selector="ToggleButton.sidetab:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
-      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
-    </Style>
     <Style Selector="GridSplitter:pointerover">
       <Setter Property="Background" Value="{DynamicResource HoverBg}" />
     </Style>
@@ -472,8 +457,8 @@
         <DockPanel DockPanel.Dock="Top" Margin="18,12,12,6">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <ToggleButton x:Name="UnreadOnly" Classes="pill" Content="안 읽은 글만" IsChecked="True" IsCheckedChanged="OnFilterChanged" />
-            <!-- Date sort only: unchecked = newest first, checked = oldest first. -->
-            <Button x:Name="SortButton" Classes="pill" Content="↓ 최신순" Click="OnSortClicked" ToolTip.Tip="날짜 정렬 바꾸기" />
+            <!-- Date sort only: oldest first (default) or newest first. -->
+            <Button x:Name="SortButton" Classes="pill" Content="↑ 오래된순" Click="OnSortClicked" ToolTip.Tip="날짜 정렬 바꾸기" />
             <Button Classes="pill" Content="✓ 모두 읽음" Click="OnReadAll" />
           </StackPanel>
           <TextBlock x:Name="ListTitle" Text="전체" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
@@ -509,13 +494,6 @@
           <TextBlock x:Name="ReaderHint" Classes="muted" Text="왼쪽 목록에서 글을 고르면 여기에 본문이 열립니다" HorizontalAlignment="Center" />
         </StackPanel>
         <DockPanel x:Name="Reader" IsVisible="False">
-          <!-- Right side tab: opens the Claude summary next to the article. -->
-          <Border DockPanel.Dock="Right" Width="58" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
-            <StackPanel Margin="6,24" Spacing="6">
-              <ToggleButton x:Name="SummaryTab" Classes="sidetab" Content="✦ 요약" Click="OnSummaryTab"
-                            ToolTip.Tip="본문 옆에 Claude 요약 열기 (claude -p, sonnet). 만든 요약은 저장해 둡니다" />
-            </StackPanel>
-          </Border>
           <Grid x:Name="ReaderSplit" ColumnDefinitions="*,Auto,0">
           <!-- Sites with comments (Sites.cs) split this vertically: article on top, comments below. -->
           <Grid x:Name="BodyView" RowDefinitions="*,Auto,0">
@@ -544,11 +522,18 @@
           </ScrollViewer>
           </Grid>
           <GridSplitter x:Name="SummarySplitter" Grid.Column="1" ResizeDirection="Columns" IsVisible="False" />
+          <!-- Claude panel (keyboard only): S summary, t translation, ys/yt copy, Esc close. -->
           <ScrollViewer x:Name="SummaryView" Grid.Column="2" IsVisible="False">
-            <StackPanel Margin="24,32,24,48" Spacing="12">
-              <TextBlock Classes="section" Text="CLAUDE 요약" />
-              <Button x:Name="SummarizeButton" Classes="primary" Content="✦ 요약 만들기" Click="OnSummarize" IsVisible="False" />
-              <SelectableTextBlock x:Name="SummaryText" TextWrapping="Wrap" FontSize="14" LineHeight="24" />
+            <StackPanel Margin="24,28,24,48" Spacing="18">
+              <TextBlock Classes="muted" FontSize="12" Text="S 요약 · t 번역 · ys/yt 복사 · Esc 닫기" />
+              <StackPanel x:Name="SummarySection" Spacing="8" IsVisible="False">
+                <TextBlock Classes="section" Text="CLAUDE 요약" />
+                <SelectableTextBlock x:Name="SummaryText" TextWrapping="Wrap" FontSize="14" LineHeight="24" />
+              </StackPanel>
+              <StackPanel x:Name="TranslationSection" Spacing="8" IsVisible="False">
+                <TextBlock Classes="section" Text="번역" />
+                <SelectableTextBlock x:Name="TranslationText" TextWrapping="Wrap" FontSize="14" LineHeight="24" />
+              </StackPanel>
             </StackPanel>
           </ScrollViewer>
           </Grid>

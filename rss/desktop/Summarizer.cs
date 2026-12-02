@@ -1,5 +1,6 @@
-// Claude summaries, done the way the mytools extension does them (native-host/clip_host.mjs): `claude -p` with
-// native-host/prompts/summary.md, or prompts/sites/<host label>.md when one matches the link's host.
+// Claude summaries and translations, done the way the mytools extension does them (native-host/clip_host.mjs):
+// `claude -p` with native-host/prompts/summary.md (or prompts/sites/<host label>.md when one matches the link's host)
+// or prompts/translate.md.
 using System.Diagnostics;
 using System.Text;
 
@@ -10,9 +11,12 @@ public static class Summarizer
     static readonly string CacheDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "rss-desktop", "summaries");
 
-    static string CachePath(long id) => Path.Combine(CacheDir, id + ".md");
+    public const string Summary = "summary", Translation = "translation";
+    public static readonly string[] Kinds = [Summary, Translation];
 
-    public static string? Cached(long id) => File.Exists(CachePath(id)) ? File.ReadAllText(CachePath(id)) : null;
+    static string CachePath(long id, string kind) => Path.Combine(CacheDir, kind == Summary ? $"{id}.md" : $"{id}.ko.md");
+
+    public static string? Cached(long id, string kind) => File.Exists(CachePath(id, kind)) ? File.ReadAllText(CachePath(id, kind)) : null;
 
     /// The repo's native-host/prompts, found by walking up from the app (it runs from rss/desktop/bin/...).
     // ponytail: assumes the app runs inside this repo checkout; add a setting if it's ever installed elsewhere.
@@ -38,7 +42,7 @@ public static class Summarizer
         return key != null ? Path.Combine(sites, key + ".md") : Path.Combine(dir, "summary.md");
     }
 
-    public static async Task<string> Summarize(long id, string url, string text)
+    public static async Task<string> Run(string kind, long id, string url, string text)
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
         var psi = new ProcessStartInfo("claude")
@@ -49,7 +53,7 @@ public static class Summarizer
             CreateNoWindow = true,
         };
         // No tools (the input is untrusted web text); default login, but no global CLAUDE.md, plugins, hooks or MCP.
-        foreach (var a in new[] { "-p", "--model", "sonnet", "--system-prompt", await File.ReadAllTextAsync(PromptFile(dir, url)),
+        foreach (var a in new[] { "-p", "--model", "sonnet", "--system-prompt", await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")),
                      "--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config" })
             psi.ArgumentList.Add(a);
 
@@ -64,7 +68,7 @@ public static class Summarizer
 
         var summary = (await stdout).Trim();
         Directory.CreateDirectory(CacheDir);
-        await File.WriteAllTextAsync(CachePath(id), summary);
+        await File.WriteAllTextAsync(CachePath(id, kind), summary);
         return summary;
     }
 }

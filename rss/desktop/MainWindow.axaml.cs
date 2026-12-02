@@ -322,7 +322,7 @@ public partial class MainWindow : Window
 
     async void OnFilterChanged(object? sender, RoutedEventArgs e) => await Run(() => LoadEntries(reset: true));
 
-    bool _oldestFirst;
+    bool _oldestFirst = true; // default: oldest first
 
     async void OnSortClicked(object? sender, RoutedEventArgs e)
     {
@@ -369,7 +369,7 @@ public partial class MainWindow : Window
             CommentsScroll.Offset = default;
             // Picking several (to open them together) shouldn't mark each one read on the way.
             if (SelectedEntries.Count == 1) await SetRead([item], true);
-            ShowCachedSummary(item);
+            ShowCachedAi(item);
             await Task.WhenAll(AppendArticle(item, full, site, body), LoadComments(item, full, site));
         });
     }
@@ -415,54 +415,69 @@ public partial class MainWindow : Window
         if (_current == item) CommentsText.Text = text;
     }
 
-    bool SummaryOpen => SummaryTab.IsChecked == true;
-
-    /// Summary panel on the right of the article; stays open across entries.
-    async void OnSummaryTab(object? sender, RoutedEventArgs e)
+    /// Claude panel on the right of the article: summary and translation. Opened by S / t, closed by Esc.
+    void ShowAiPanel(bool on)
     {
-        ReaderSplit.ColumnDefinitions[2].Width = SummaryOpen ? new GridLength(380) : new GridLength(0);
-        SummarySplitter.IsVisible = SummaryView.IsVisible = SummaryOpen;
-        // Opening the panel is an explicit ask: summarize the current entry right away.
-        if (SummaryOpen && _current is { } item && !ShowCachedSummary(item)) await Summarize(item);
+        ReaderSplit.ColumnDefinitions[2].Width = on ? new GridLength(380) : new GridLength(0);
+        SummarySplitter.IsVisible = SummaryView.IsVisible = on;
     }
 
-    /// Shows a saved summary, or the "만들기" button. Switching entries never starts claude by itself.
-    bool ShowCachedSummary(EntryItem item)
+    readonly Dictionary<string, EntryItem> _aiRunning = [];
+
+    static string Working(string kind) =>
+        kind == Summarizer.Summary ? "Claude가 요약하는 중… (보통 10~30초)" : "Claude가 번역하는 중… (글이 길면 몇 분 걸립니다)";
+
+    void SetAiText(string kind, string text)
     {
-        var cached = Summarizer.Cached(item.Dto.Id);
-        SummaryText.Text = cached ?? (_summarizing == item ? "Claude가 요약하는 중…" : "");
-        SummarizeButton.IsVisible = cached == null && _summarizing != item;
-        return cached != null;
+        var (block, section) = kind == Summarizer.Summary ? (SummaryText, SummarySection) : (TranslationText, TranslationSection);
+        block.Text = text;
+        section.IsVisible = text != "";
     }
 
-    async void OnSummarize(object? sender, RoutedEventArgs e)
+    /// Fills the panel for a newly shown entry from saved results; switching entries never starts claude by itself.
+    void ShowCachedAi(EntryItem item)
     {
-        if (_current is { } item) await Summarize(item);
+        foreach (var kind in Summarizer.Kinds)
+            SetAiText(kind, Summarizer.Cached(item.Dto.Id, kind) ?? (_aiRunning.GetValueOrDefault(kind) == item ? Working(kind) : ""));
     }
 
-    EntryItem? _summarizing;
-
-    async Task Summarize(EntryItem item)
+    async Task RunAi(string kind)
     {
-        if (_summarizing == item) return;
-        SummarizeButton.IsVisible = false;
-        _summarizing = item;
-        SummaryText.Text = "Claude가 요약하는 중… (보통 10~30초)";
+        if (_current is not { } item) return;
+        ShowAiPanel(true);
+        if (_aiRunning.GetValueOrDefault(kind) == item) return;
+        if (Summarizer.Cached(item.Dto.Id, kind) is { } cached)
+        {
+            SetAiText(kind, cached);
+            return;
+        }
+        _aiRunning[kind] = item;
+        SetAiText(kind, Working(kind));
         try
         {
             // ponytail: markdown shown as plain text; render it if headings/bold get noisy.
-            var text = await Summarizer.Summarize(item.Dto.Id, item.Dto.Url, $"# {item.Title}\n\n{item.Dto.Url}\n\n{_readerText}");
-            if (_current == item) SummaryText.Text = text;
+            var text = await Summarizer.Run(kind, item.Dto.Id, item.Dto.Url, $"# {item.Title}\n\n{item.Dto.Url}\n\n{_readerText}");
+            if (_current == item) SetAiText(kind, text);
         }
         catch (Exception ex)
         {
-            if (_current == item) SummaryText.Text = "요약하지 못했습니다: " + ex.Message;
+            if (_current == item) SetAiText(kind, (kind == Summarizer.Summary ? "요약" : "번역") + "하지 못했습니다: " + ex.Message);
         }
         finally
         {
-            if (_summarizing == item) _summarizing = null;
-            if (_current == item && SummaryText.Text?.StartsWith("요약하지 못했습니다") == true) SummarizeButton.IsVisible = true;
+            if (_aiRunning.GetValueOrDefault(kind) == item) _aiRunning.Remove(kind);
         }
+    }
+
+    async Task CopyText(string? text, string what)
+    {
+        if (string.IsNullOrEmpty(text) || Clipboard is not { } cb)
+        {
+            Status.Text = $"복사할 {what}이 없습니다.";
+            return;
+        }
+        await cb.SetTextAsync(text);
+        Status.Text = $"{what}을 복사했습니다.";
     }
 
     List<EntryItem> SelectedEntries => EntryList.SelectedItems?.OfType<EntryItem>().ToList() ?? [];
@@ -543,18 +558,25 @@ public partial class MainWindow : Window
     }
 
     // Same keys as the rss_sample nvim plugin (keymaps.entries), plus vim-style j/k/y.
-    const string ShortcutHelp = "s 즐겨찾기 · m 읽음 전환 · gx 링크 열기 · y 링크 복사 · j/k 아래/위 · ]p 더 보기 · r 새로고침 · ? 도움말";
+    const string ShortcutHelp = "s 즐겨찾기 · m 읽음 전환 · gx 링크 열기 · j/k 아래/위 · ]p 더 보기 · r 새로고침 · S 요약 · t 번역 · "
+        + "yy 링크 · yb 본문 · ys 요약문 · yt 번역문 복사 · Esc 요약 칸 닫기 · ? 도움말";
     string? _keyPrefix;
 
-    /// Single-key shortcuts (and the two-key gx / ]p), ignored while typing in a text box.
+    /// Single-key shortcuts (and the two-key gx / ]p / y*), ignored while typing in a text box.
     async void OnShortcut(object? sender, KeyEventArgs e)
     {
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return;
+        if (e.Key == Key.Escape && SummaryView.IsVisible)
+        {
+            ShowAiPanel(false);
+            e.Handled = true;
+            return;
+        }
         var key = _keyPrefix + e.KeySymbol;
         _keyPrefix = null;
         switch (key)
         {
-            case "g" or "]":
+            case "g" or "]" or "y":
                 _keyPrefix = key;
                 break;
             case "s": OnStarSelected(null, e); break;
@@ -563,7 +585,12 @@ public partial class MainWindow : Window
                 if (items.Count > 0) await Run(() => SetRead(items, !items.All(i => i.Read)));
                 break;
             case "gx": OnOpenSelected(null, e); break;
-            case "y": OnCopyLinks(null, e); break;
+            case "yy": OnCopyLinks(null, e); break;
+            case "yb": await CopyText(_current == null ? null : _readerText, "본문"); break;
+            case "ys": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Summary), "요약문"); break;
+            case "yt": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Translation), "번역문"); break;
+            case "S": await RunAi(Summarizer.Summary); break;
+            case "t": await RunAi(Summarizer.Translation); break;
             case "j": MoveSelection(1); break;
             case "k": MoveSelection(-1); break;
             case "]p" when MoreButton.IsVisible: OnMore(null, e); break;
