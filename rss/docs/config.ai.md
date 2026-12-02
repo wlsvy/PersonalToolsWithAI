@@ -23,7 +23,7 @@ Single source of truth for every tunable. Code reads config only through `Config
 | `RSS_READ_HEADER_TIMEOUT` | duration | `10s` | Kestrel `RequestHeadersTimeout` |
 | `RSS_SHUTDOWN_TIMEOUT` | duration | `10s` | graceful shutdown wait |
 | `RSS_ALLOW_PRIVATE_FETCH` | bool | `false` | allow feed fetches to loopback/private/link-local/CGNAT (incl. Tailscale 100.64/10) IPs; needed for local RSSHub etc. When false, HTTP(S)_PROXY env is ignored for feed fetches |
-| `RSS_SYNC_DIR` | path | empty | folder inside the normal repo checkout (e.g. `.../PersonalToolsWithAI/rss`); empty = sync off. Server never runs git — user commits/pulls/pushes by hand. Writes `state/<machine>.json` (own snapshot; reads all) and `feeds.opml` (merged output, never read back) |
+| `RSS_SYNC_DIR` | path | empty | folder inside the normal repo checkout (e.g. `.../PersonalToolsWithAI/rss`); empty = sync off. Server never runs git — user commits/pulls/pushes by hand. Writes `state/<machine>.json` (own snapshot; reads all). No OPML is written — export via `GET /api/v1/opml` |
 | `RSS_SYNC_INTERVAL` | duration | `10m` | merge + write period; also runs once on shutdown |
 | `RSS_SYNC_MACHINE` | string | OS machine name | names this machine's state file; lowercased, chars outside `[a-z0-9_-]` → `-` |
 | `RSS_SYNC_READ_TTL` | duration | `72h` | read records dropped from the file this long after being read (DB keeps the flag); stars never expire |

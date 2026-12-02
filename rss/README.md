@@ -12,7 +12,7 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 
 - 브라우저에서 http://127.0.0.1:8080 을 열고 설정 화면에 토큰을 입력합니다.
 - 설정 항목은 [docs/config.md](docs/config.md)에 있습니다.
-- 구독 목록은 [feeds.opml](feeds.opml)에 둡니다. 가져오기: `curl -H "Authorization: Bearer <토큰>" --data-binary @rss/feeds.opml http://127.0.0.1:8080/api/v1/opml` (이미 있는 피드는 건너뜁니다)
+- 구독 목록 OPML이 필요하면 서버에서 내보냅니다: `curl -H "Authorization: Bearer <토큰>" http://127.0.0.1:8080/api/v1/opml -o subscriptions.opml`. 가져오기는 같은 주소에 `--data-binary @파일.opml`로 POST 합니다(이미 있는 피드는 건너뜁니다).
 
 ## PC 간 동기화 (GitHub)
 
@@ -20,11 +20,11 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 
 ```bash
 RSS_SYNC_DIR=C:/Workspace/PersonalToolsWithAI/rss RSS_TOKEN=<토큰> dotnet run --project server/src
-git add rss/state rss/feeds.opml && git commit -m "Sync RSS state" && git push
+git add rss/state && git commit -m "Sync RSS state" && git push
 # 다른 PC: git pull → 서버가 다음 주기 안에 합칩니다
 ```
 
-- 파일: `state/<머신>.json`은 이 PC의 스냅샷입니다. PC마다 자기 파일만 쓰므로 pull이 충돌하지 않습니다. `feeds.opml`은 합쳐진 구독 목록으로, 출력만 하고 다시 읽지 않습니다.
+- 파일: `state/<머신>.json`은 이 PC의 스냅샷입니다. PC마다 자기 파일만 쓰므로 pull이 충돌하지 않습니다. 다른 리더로 옮길 OPML은 위의 내보내기로 받습니다.
 - 머신 이름은 `RSS_SYNC_MACHINE`(기본: OS 머신 이름을 소문자로, `[a-z0-9_-]` 밖의 문자는 `-`로)입니다.
 - 10분(`RSS_SYNC_INTERVAL`)마다, 그리고 서버 종료 시 한 번 더 합치고 파일을 씁니다. 커밋 전에 서버를 끄면 파일이 최신입니다.
 - 구독·폴더 변경, 삭제, 읽음·즐겨찾기마다 변경 시각이 있고 가장 최근 변경이 이깁니다. 삭제·폴더 이동·안 읽음·즐겨찾기 해제도 다른 PC로 퍼지며, 삭제보다 나중에 다시 구독하면 구독이 이깁니다.

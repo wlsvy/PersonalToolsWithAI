@@ -37,7 +37,8 @@ public class SyncTests
         a.UpdateEntry(Get(a, "One").Id, read: true, starred: true);
         await syncA.RunOnce(ct, fetchNew: false);
         Assert.True(File.Exists(tmp.File("state/a-pc.json")));
-        Assert.Contains(Url, File.ReadAllText(tmp.File("feeds.opml")));
+        Assert.Contains(Url, File.ReadAllText(tmp.File("state/a-pc.json")));
+        Assert.False(File.Exists(tmp.File("feeds.opml")));
 
         await syncB.RunOnce(ct, fetchNew: false);
         var fb = Assert.Single(b.ListFeeds());

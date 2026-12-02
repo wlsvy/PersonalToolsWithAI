@@ -1,7 +1,7 @@
 // Syncs subscriptions and read/starred state between machines through files in RSS_SYNC_DIR (a folder in a git
 // checkout the user commits/pulls/pushes by hand; the server never runs git).
 //   state/<machine>.json  this machine's snapshot — each machine writes only its own file, so pulls never conflict
-//   feeds.opml            merged subscriptions, for people and other readers (derived, never read back)
+// An OPML copy for other readers comes from GET /api/v1/opml when needed; sync doesn't keep one.
 // Every feed, deletion and read/starred flag carries a change time; the newest change wins.
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -43,7 +43,7 @@ public sealed partial class Sync(IStore store, Config cfg, Fetcher fetcher, ILog
         catch (Exception e) { log.LogError("sync on shutdown: {Message}", e.Message); }
     }
 
-    /// Merge every other machine's file into the DB, then rewrite this machine's file and feeds.opml.
+    /// Merge every other machine's file into the DB, then rewrite this machine's file.
     public async Task RunOnce(CancellationToken ct, bool fetchNew = true)
     {
         var stateDir = Path.Combine(cfg.SyncDir, "state");
@@ -68,13 +68,6 @@ public sealed partial class Sync(IStore store, Config cfg, Fetcher fetcher, ILog
         store.PruneTombstones((now - cfg.SyncDeleteTtl).ToUnixTimeMilliseconds());
         var snapshot = store.Export((now - cfg.SyncReadTtl).ToUnixTimeMilliseconds(), (now - cfg.SyncDeleteTtl).ToUnixTimeMilliseconds());
         await WriteIfChanged(own, JsonSerializer.Serialize(snapshot, Json) + "\n", ct);
-
-        // Ordered by folder then url so every machine writes the same bytes for the same subscriptions.
-        var buf = new MemoryStream();
-        Opml.Write(buf, "rss subscriptions", store.ListFeeds()
-            .OrderBy(f => f.Category, StringComparer.Ordinal).ThenBy(f => f.Url, StringComparer.Ordinal)
-            .Select(f => new OpmlItem(f.Url, f.Title, f.SiteUrl, f.Category)));
-        await WriteIfChanged(Path.Combine(cfg.SyncDir, "feeds.opml"), System.Text.Encoding.UTF8.GetString(buf.ToArray()), ct);
         if (added > 0) log.LogInformation("sync: added {Added} feeds from other machines", added);
     }
 
