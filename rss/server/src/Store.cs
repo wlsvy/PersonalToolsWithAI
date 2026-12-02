@@ -59,7 +59,14 @@ public interface IStore
 /// Sync snapshot of one machine: subscriptions, deletions and recent read/starred changes, each with its change time (Unix ms).
 /// ReadUntil = newest published time (Unix s) among this feed's read entries; other machines mark older untouched entries read.
 public sealed record SyncFeed(string Url, string Title, string SiteUrl, string Category, long Updated, long ReadUntil = 0);
-public sealed record SyncMark(string FeedUrl, string Guid, bool Read, long ReadAt, bool Starred, long StarredAt);
+/// Starred marks also carry the entry itself (url, title, author, published, image), so a machine that never saw the
+/// entry (it left the feed before that machine fetched it) can still create it. Empty on other marks and in old files.
+public sealed record SyncMark(string FeedUrl, string Guid, bool Read, long ReadAt, bool Starred, long StarredAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] string Url = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] string Title = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] string Author = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long Published = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] string Image = "");
 public sealed record SyncSnapshot(List<SyncFeed> Feeds, SortedDictionary<string, long> Deleted, List<SyncMark> Marks);
 
 public sealed class SqliteStore : IStore
@@ -323,7 +330,8 @@ public sealed class SqliteStore : IStore
             while (r.Read()) deleted[r.GetString(0)] = r.GetInt64(1);
         var marks = new List<SyncMark>();
         using (var r = Cmd(c, """
-            SELECT f.url, e.guid, e.read, e.read_at, e.starred, e.starred_at FROM entries e JOIN feeds f ON f.id = e.feed_id
+            SELECT f.url, e.guid, e.read, e.read_at, e.starred, e.starred_at, e.url, e.title, e.author, e.published, e.image
+            FROM entries e JOIN feeds f ON f.id = e.feed_id
             WHERE e.read_at >= $0 OR e.starred = 1 OR e.starred_at >= $0
             ORDER BY f.url, e.guid
             """, changedSince).ExecuteReader())
@@ -331,7 +339,9 @@ public sealed class SqliteStore : IStore
             while (r.Read())
             {
                 var (read, readAt) = r.GetInt64(3) >= changedSince ? (r.GetBoolean(2), r.GetInt64(3)) : (false, 0L); // expired read record
-                marks.Add(new SyncMark(r.GetString(0), r.GetString(1), read, readAt, r.GetBoolean(4), r.GetInt64(5)));
+                var mark = new SyncMark(r.GetString(0), r.GetString(1), read, readAt, r.GetBoolean(4), r.GetInt64(5));
+                if (mark.Starred) mark = mark with { Url = r.GetString(6), Title = r.GetString(7), Author = r.GetString(8), Published = r.GetInt64(9), Image = r.GetString(10) };
+                marks.Add(mark);
             }
         }
         return new SyncSnapshot(feeds, deleted, marks);
@@ -380,6 +390,16 @@ public sealed class SqliteStore : IStore
         }
         foreach (var m in remote.Marks)
         {
+            // A starred entry this machine never saw: create it (only under a feed subscribed here). Body comes later
+            // from GET /entries/{id}/article; a later fetch of the same item just refreshes the text fields.
+            if (m.Starred && (m.Url != "" || m.Title != ""))
+            {
+                Exec(c, """
+                    INSERT INTO entries (feed_id, guid, url, title, author, published, image, read, read_at, starred, starred_at)
+                    SELECT id, $1, $2, $3, $4, $5, $6, $7, $8, 1, $9 FROM feeds WHERE url = $0
+                    ON CONFLICT (feed_id, guid) DO NOTHING
+                    """, m.FeedUrl, m.Guid, m.Url, m.Title, m.Author, m.Published, m.Image, m.Read, m.ReadAt, m.StarredAt);
+            }
             const string entry = "guid = $2 AND feed_id = (SELECT id FROM feeds WHERE url = $3)";
             if (m.ReadAt > 0) Exec(c, $"UPDATE entries SET read = $0, read_at = $1 WHERE {entry} AND read_at < $1", m.Read, m.ReadAt, m.Guid, m.FeedUrl);
             if (m.StarredAt > 0) Exec(c, $"UPDATE entries SET starred = $0, starred_at = $1 WHERE {entry} AND starred_at < $1", m.Starred, m.StarredAt, m.Guid, m.FeedUrl);

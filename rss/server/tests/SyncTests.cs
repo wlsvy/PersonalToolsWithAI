@@ -97,6 +97,25 @@ public class SyncTests
     }
 
     [Fact]
+    public async Task StarredEntryReachesMachineThatNeverSawIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var tmp = new TempDir();
+        var (syncA, a) = Machine(tmp, "a");
+        var (syncB, b) = Machine(tmp, "b");
+        var fa = a.AddFeed(Url, "");
+        a.UpsertEntries(fa.Id, [new Entry(0, fa.Id, "old", "https://example.com/old", "Old post", "Kim", 5, false, false, null, "https://example.com/i.png")]);
+        a.UpdateEntry(Get(a, "Old post").Id, read: true, starred: true);
+        await syncA.RunOnce(ct, fetchNew: false);
+
+        // B subscribes through sync but its own fetch never returns "old" (it left the feed): it still gets the starred entry.
+        await syncB.RunOnce(ct, fetchNew: false);
+        await syncB.RunOnce(ct, fetchNew: false);
+        var e = Get(b, "Old post");
+        Assert.True(e is { Starred: true, Read: true, Url: "https://example.com/old", Author: "Kim", Published: 5, Image: "https://example.com/i.png" });
+    }
+
+    [Fact]
     public async Task ReadWatermarkCoversExpiredRecords()
     {
         var ct = TestContext.Current.CancellationToken;
