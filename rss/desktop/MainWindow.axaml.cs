@@ -16,8 +16,14 @@ public partial class MainWindow : Window
 {
     /// Scene = "auto" (follow weather), "off" (OS acrylic/mica) or a Scene name (fixed, for preview).
     /// Browser = "default" | "edge" | "chrome"; BrowserProfile = profile folder name ("Profile 1"), "" = browser's last used.
+    /// ServerUrl/Token = the active profile's connection. Profiles: named server + token pairs (one server per profile).
     sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto",
-        string Browser = "default", string BrowserProfile = "", string View = "all");
+        string Browser = "default", string BrowserProfile = "", string View = "all",
+        List<Profile>? Profiles = null, string ActiveProfile = DefaultProfile);
+
+    sealed record Profile(string Name, string ServerUrl, string Token);
+
+    const string DefaultProfile = "기본";
 
     static readonly string[] SceneModes = ["auto", "off", .. Enum.GetNames<Scene>()];
 
@@ -46,6 +52,11 @@ public partial class MainWindow : Window
         EntryList.ItemsSource = _entries;
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         var s = _settings = LoadSettings();
+        // First run with profiles: the current connection becomes "기본", plus a ready-made "work" profile on 8081
+        // (server: RSS_PROFILE=work RSS_ADDR=127.0.0.1:8081).
+        if (s.Profiles is not { Count: > 0 })
+            s = _settings = s with { Profiles = [new(DefaultProfile, s.ServerUrl, s.Token), new("work", "http://127.0.0.1:8081", s.Token)] };
+        FillServerProfiles(s.ActiveProfile);
         UrlBox.Text = s.ServerUrl;
         TokenBox.Text = s.Token;
         if (s.ServerUrl != "" && s.Token != "") Opened += (_, _) => OnConnect(null, new RoutedEventArgs());
@@ -212,14 +223,53 @@ public partial class MainWindow : Window
         }
     }
 
+    void FillServerProfiles(string active)
+    {
+        var names = _settings.Profiles!.Select(p => p.Name).ToList();
+        ServerProfileBox.ItemsSource = names;
+        ServerProfileBox.SelectedIndex = Math.Max(0, names.IndexOf(active));
+    }
+
+    /// Connects to the profile picked in the box (its saved address and token).
+    void OnSwitchProfile(object? sender, RoutedEventArgs e)
+    {
+        if (_settings.Profiles!.FirstOrDefault(p => p.Name == ServerProfileBox.SelectedItem as string) is not { } p) return;
+        _settings = _settings with { ActiveProfile = p.Name };
+        UrlBox.Text = p.ServerUrl;
+        TokenBox.Text = p.Token;
+        OnConnect(null, e);
+    }
+
+    /// New profile from the name box and the address/token fields below it; switch to it with 프로필 변경.
+    void OnAddProfile(object? sender, RoutedEventArgs e)
+    {
+        var name = (NewProfileBox.Text ?? "").Trim();
+        if (name == "" || _settings.Profiles!.Any(p => p.Name == name))
+        {
+            Status.Text = name == "" ? "새 프로필 이름을 입력하세요." : $"'{name}' 프로필이 이미 있습니다.";
+            return;
+        }
+        _settings = _settings with { Profiles = [.. _settings.Profiles!, new(name, (UrlBox.Text ?? "").Trim(), (TokenBox.Text ?? "").Trim())] };
+        SaveSettings();
+        NewProfileBox.Text = "";
+        FillServerProfiles(name);
+        Status.Text = $"'{name}' 프로필을 만들었습니다. 프로필 변경을 누르면 연결합니다.";
+    }
+
     async void OnConnect(object? sender, RoutedEventArgs e) => await Run(async () =>
     {
-        var s = _settings = _settings with { ServerUrl = (UrlBox.Text ?? "").Trim(), Token = (TokenBox.Text ?? "").Trim() };
+        var (url, token) = ((UrlBox.Text ?? "").Trim(), (TokenBox.Text ?? "").Trim());
+        // The active profile remembers whatever address/token it last connected with.
+        var s = _settings = _settings with
+        {
+            ServerUrl = url, Token = token,
+            Profiles = [.. _settings.Profiles!.Select(p => p.Name == _settings.ActiveProfile ? p with { ServerUrl = url, Token = token } : p)],
+        };
         _api = new ApiClient(s.ServerUrl, s.Token);
         await LoadFeeds();
         SaveSettings();
         SettingsButton.Flyout?.Hide();
-        ServerLabel.Text = Uri.TryCreate(s.ServerUrl, UriKind.Absolute, out var u) ? u.Authority : s.ServerUrl;
+        ServerLabel.Text = s.ActiveProfile + " · " + (Uri.TryCreate(s.ServerUrl, UriKind.Absolute, out var u) ? u.Authority : s.ServerUrl);
         await LoadEntries(reset: true);
     }, "연결했습니다.");
 

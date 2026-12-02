@@ -16,8 +16,15 @@ if (args.Contains("--sync"))
 {
     if (cfg.SyncDir == "")
     {
-        Console.Error.WriteLine("--sync needs RSS_SYNC_DIR");
-        return 1;
+        // Default: this repo's rss/ folder (the one holding sync.sh), found by walking up from the build output.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "sync.sh"))) dir = dir.Parent;
+        if (dir == null)
+        {
+            Console.Error.WriteLine("--sync needs RSS_SYNC_DIR (no rss/sync.sh found above the app to default to)");
+            return 1;
+        }
+        cfg = cfg with { SyncDir = dir.FullName };
     }
     using var logs = LoggerFactory.Create(b => b.AddSimpleConsole(o => o.SingleLine = true));
     var store = new SqliteStore(cfg.DbPath);

@@ -25,7 +25,7 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 git push        # 다른 PC로 넘길 때 직접
 ```
 
-- `dotnet run --project server/src -- --sync`는 웹 서버를 띄우지 않고 동기화만 한 번 하고 끝냅니다(`RSS_SYNC_DIR` 필요). 서버가 떠 있는 중에도 됩니다.
+- `dotnet run --project server/src -- --sync`는 웹 서버를 띄우지 않고 동기화만 한 번 하고 끝냅니다. `RSS_SYNC_DIR`가 없으면 이 저장소의 `rss/` 폴더를 씁니다. 서버가 떠 있으면 빌드 출력이 잠겨 있으니 `--no-build`를 붙입니다(`sync.sh`는 자동).
 - 토큰과 DB 경로는 `sync.sh` 안에 적혀 있습니다(개인용이라 일부러 저장소에 둡니다). 환경 변수로 덮어쓸 수 있습니다.
 - 프로필: `./rss/sync.sh work`처럼 이름을 주면 그 프로필만 동기화합니다(DB `server/src/rss-work.db`, 파일 `state/work/`). 서버도 `RSS_PROFILE=work`로 띄우면 같은 DB를 씁니다. 이름 없이 실행하면 기본 프로필(`rss.db`, `state/`)입니다. 프로필끼리는 서로의 파일을 합치지 않습니다.
 - PowerShell에서는 그냥 `bash`가 WSL일 수 있으니 Git Bash를 직접 지정합니다: `& "C:/Program Files/Git/bin/bash.exe" rss/sync.sh [프로필]`
@@ -59,6 +59,7 @@ cd rss/desktop && dotnet run
 ```
 
 - 위쪽 칸에 서버 주소와 토큰을 넣고 연결합니다. 처음 실행할 때는 환경 변수 `RSS_URL`·`RSS_TOKEN`을 기본값으로 씁니다.
+- 프로필: ⚙ → 프로필에서 고르고 "프로필 변경"을 누르면 그 프로필의 서버 주소·토큰으로 다시 연결합니다. 처음에는 "기본"(지금 연결)과 "work"(`http://127.0.0.1:8081`)가 있습니다. "+ 추가"는 아래 서버 주소·토큰으로 새 프로필을 만듭니다. 프로필마다 서버를 따로 띄웁니다: `RSS_PROFILE=work RSS_ADDR=127.0.0.1:8081 RSS_TOKEN=<토큰> dotnet run --project server/src`
 - 연결 정보는 `%APPDATA%/rss-desktop/settings.json`(macOS는 `~/.config/rss-desktop/`)에 평문으로 저장합니다.
 - 본문은 HTML을 일반 텍스트로 바꿔 보여 줍니다. 이미지나 표는 원문 열기로 봅니다.
 - 단축키(nvim 샘플과 같은 키, 글 목록의 선택 항목 기준): `s` 즐겨찾기, `m` 읽음 전환, `gx` 링크 열기, `j`/`k` 아래/위, `]p` 더 보기, `r` 새로고침, `?` 도움말. 입력칸에 커서가 있을 때는 동작하지 않습니다.

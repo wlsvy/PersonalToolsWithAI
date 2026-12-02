@@ -326,6 +326,19 @@
               <Flyout Placement="BottomEdgeAlignedRight">
                 <StackPanel Width="340" Spacing="10" Margin="4">
                   <TextBlock Text="서버 연결" FontWeight="SemiBold" FontSize="15" />
+                  <!-- Profile = a named server address + token (each profile runs its own server, see README). -->
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="프로필" Classes="muted" FontSize="12" />
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="pill" Content="프로필 변경" Margin="6,0,0,0" Click="OnSwitchProfile" />
+                      <ComboBox x:Name="ServerProfileBox" HorizontalAlignment="Stretch" />
+                    </DockPanel>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="pill" Content="+ 추가" Margin="6,0,0,0" Click="OnAddProfile"
+                              ToolTip.Tip="아래 서버 주소·토큰으로 새 프로필을 만듭니다" />
+                      <TextBox x:Name="NewProfileBox" PlaceholderText="새 프로필 이름" />
+                    </DockPanel>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="서버 주소" Classes="muted" FontSize="12" />
                     <TextBox x:Name="UrlBox" PlaceholderText="http://127.0.0.1:8080" />
