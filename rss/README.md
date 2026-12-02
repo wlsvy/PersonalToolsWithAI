@@ -21,7 +21,8 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 수동 동기화 한 번(각 PC에서, Git Bash 또는 macOS 셸):
 
 ```bash
-./rss/sync.sh   # git pull → server --sync(다른 PC 파일을 DB에 합치고 내 파일을 다시 씀) → rss/state 커밋 → git push
+./rss/sync.sh   # git pull → server --sync(다른 PC 파일을 DB에 합치고 내 파일을 다시 씀) → rss/state 커밋
+git push        # 다른 PC로 넘길 때 직접
 ```
 
 - `dotnet run --project server/src -- --sync`는 웹 서버를 띄우지 않고 동기화만 한 번 하고 끝냅니다(`RSS_SYNC_DIR` 필요). 서버가 떠 있는 중에도 됩니다.
