@@ -95,4 +95,31 @@ public class SyncTests
         Assert.Contains("\"g2\"", json);       // starred → kept
         Assert.True(Get(st, "One").Read);      // the DB itself keeps the read flag
     }
+
+    [Fact]
+    public async Task ReadWatermarkCoversExpiredRecords()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var tmp = new TempDir();
+        var ttl = new Dictionary<string, string> { ["RSS_SYNC_READ_TTL"] = "1ms" };
+        var (syncA, a) = Machine(tmp, "a", ttl);
+        var (syncB, b) = Machine(tmp, "b", new(ttl));
+        var fa = a.AddFeed(Url, "");
+        var fb = b.AddFeed(Url, "");
+        foreach (var (st, id) in new[] { (a, fa.Id), (b, fb.Id) })
+            st.UpsertEntries(id, [new Entry(0, id, "g1", "", "One", "", 1, false, false, null), new Entry(0, id, "g2", "", "Two", "", 2, false, false, null),
+                new Entry(0, id, "g3", "", "Three", "", 3, false, false, null)]);
+
+        // B explicitly marks One unread; A reads Two (published 2). Both records expire before A writes its file.
+        b.UpdateEntry(Get(b, "One").Id, read: false, starred: null);
+        a.UpdateEntry(Get(a, "Two").Id, read: true, starred: null);
+        await Task.Delay(20, ct);
+        await syncA.RunOnce(ct, fetchNew: false);
+        Assert.DoesNotContain("\"g2\"", File.ReadAllText(tmp.File("state/a.json")));
+
+        await syncB.RunOnce(ct, fetchNew: false);
+        Assert.True(Get(b, "Two").Read);    // the watermark itself
+        Assert.False(Get(b, "One").Read);   // older, but B touched it → kept
+        Assert.False(Get(b, "Three").Read); // newer than the watermark
+    }
 }

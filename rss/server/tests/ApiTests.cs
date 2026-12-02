@@ -65,6 +65,13 @@ public class ApiTests
         var (_, p2) = await Do(c, "GET", "/entries?limit=1&before=" + next);
         Assert.Equal("One", p2.GetProperty("entries")[0].GetProperty("title").GetString());
         Assert.Equal(JsonValueKind.Null, p2.GetProperty("next").ValueKind);
+        // Oldest first; the cursor keeps going in that direction.
+        var (_, a1) = await Do(c, "GET", "/entries?limit=1&order=asc");
+        Assert.Equal("One", a1.GetProperty("entries")[0].GetProperty("title").GetString());
+        var (_, a2) = await Do(c, "GET", "/entries?limit=1&order=asc&before=" + a1.GetProperty("next").GetString());
+        Assert.Equal("Two", a2.GetProperty("entries")[0].GetProperty("title").GetString());
+        Assert.Equal(JsonValueKind.Null, a2.GetProperty("next").ValueKind);
+        Assert.Equal(400, (await Do(c, "GET", "/entries?order=up")).Item1);
         Assert.Equal(400, (await Do(c, "GET", "/entries?before=x")).Item1);
         Assert.Equal(400, (await Do(c, "GET", "/entries?limit=0")).Item1);
 

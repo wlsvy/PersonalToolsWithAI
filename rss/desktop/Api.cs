@@ -52,6 +52,9 @@ public sealed class ApiClient
     public async Task DeleteFeed(long id) => (await Send(HttpMethod.Delete, $"feeds/{id}")).Dispose();
     public Task<Feed> RefreshFeed(long id) => Get<Feed>(HttpMethod.Post, $"feeds/{id}/refresh");
     public Task<EntryDto> Entry(long id) => Get<EntryDto>(HttpMethod.Get, $"entries/{id}");
+    /// Main content of the entry's own page (server fetches once and caches); throws ApiException (502) when it can't.
+    public async Task<string> Article(long id) =>
+        (await Get<JsonElement>(HttpMethod.Get, $"entries/{id}/article")).GetProperty("content").GetString() ?? "";
 
     public Task<Feed> SetCategory(long id, string category) => Get<Feed>(HttpMethod.Patch, $"feeds/{id}", new { category });
 
@@ -59,13 +62,15 @@ public sealed class ApiClient
         (await Send(HttpMethod.Post, "categories/rename", new { from, to })).Dispose();
 
     /// feed or category (folder incl. subfolders) narrows the list; neither = everything.
-    public Task<Page> Entries(long? feed, string? category, IReadOnlyList<string>? exclude, bool unread, string? before)
+    public Task<Page> Entries(long? feed, string? category, IReadOnlyList<string>? exclude, bool unread, string? before, bool oldest = false, bool starred = false)
     {
         var q = new List<string>();
         if (feed != null) q.Add($"feed={feed}");
         if (category != null) q.Add("category=" + Uri.EscapeDataString(category));
         foreach (var x in exclude ?? []) q.Add("exclude=" + Uri.EscapeDataString(x));
         if (unread) q.Add("unread=1");
+        if (oldest) q.Add("order=asc");
+        if (starred) q.Add("starred=1");
         if (before != null) q.Add("before=" + Uri.EscapeDataString(before));
         return Get<Page>(HttpMethod.Get, "entries" + (q.Count > 0 ? "?" + string.Join("&", q) : ""));
     }
@@ -212,7 +217,9 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
     public List<FeedNode> Children { get; } = [];
     public bool IsExpanded { get; set; }
 
-    public string Key => FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
+    /// The "Starred" row: starred entries of the current view.
+    public bool IsStarred { get; init; }
+    public string Key => IsStarred ? "starred" : FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
     public bool IsGroup => Group != null;
     public bool IsPictures => ViewOf(Category) == "pictures";
     public bool IsVideos => ViewOf(Category) == "videos";
@@ -227,10 +234,10 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
 
     public IEnumerable<FeedNode> Descendants() => Children.SelectMany(c => c.Descendants().Prepend(c));
 
-    /// "전체", then folders (nested by "/"), then feeds without a folder. Expanded folders stay expanded across reloads.
+    /// "전체", "Starred", then folders (nested by "/"), then feeds without a folder. Expanded folders stay expanded across reloads.
     public static List<FeedNode> Build(List<Feed> feeds, IReadOnlyDictionary<long, string> titles, ISet<string> expanded)
     {
-        List<FeedNode> roots = [new("전체", null, null, "", feeds.Sum(f => f.Unread), "")], loose = [];
+        List<FeedNode> roots = [new("전체", null, null, "", feeds.Sum(f => f.Unread), ""), new("Starred", null, null, "", 0, "") { IsStarred = true }], loose = [];
         var groups = new Dictionary<string, FeedNode>();
         FeedNode Folder(string path)
         {
@@ -247,7 +254,7 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
             (f.Category == "" ? loose : Folder(f.Category).Children).Add(node);
         }
         static int Sum(FeedNode n) => n.IsGroup ? n.Unread = n.Children.Sum(Sum) : n.Unread;
-        foreach (var r in roots.Skip(1)) Sum(r);
+        foreach (var r in roots.Skip(2)) Sum(r);
         roots.AddRange(loose);
         return roots;
     }

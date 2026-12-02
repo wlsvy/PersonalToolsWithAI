@@ -44,6 +44,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         EntryList.ItemsSource = _entries;
+        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         var s = _settings = LoadSettings();
         UrlBox.Text = s.ServerUrl;
         TokenBox.Text = s.Token;
@@ -243,8 +244,11 @@ public partial class MainWindow : Window
         if (_api == null) return;
         var node = SelectedNode;
         var (category, exclude) = Scope(node);
-        if (reset) SetGridMode(node is { Key: "all" } ? _view is "pictures" or "videos" : node?.IsMedia == true);
-        var page = await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true, reset ? null : _next);
+        var starred = node?.IsStarred == true;
+        if (reset) SetGridMode(node is { Key: "all" } || starred ? _view is "pictures" or "videos" : node?.IsMedia == true);
+        // Starred lists read entries too: the unread-only filter doesn't apply there.
+        var page = await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true && !starred, reset ? null : _next,
+            _oldestFirst, starred);
         if (reset) _entries.Clear();
         foreach (var dto in page.Entries)
         {
@@ -258,7 +262,7 @@ public partial class MainWindow : Window
         ListTitle.Text = node is null or { Key: "all" } ? ViewTitle.Text : node.Title;
     }
 
-    /// What a tree node lists: a folder, or for the view's "전체" row the view's top folder (Articles = all minus Pictures/Videos).
+    /// What a tree node lists: a folder, or for the view's "전체" / "Starred" rows the view's top folder (Articles = all minus Pictures/Videos).
     (string? Category, IReadOnlyList<string>? Exclude) Scope(FeedNode? node) => node switch
     {
         { Group: { } g } => (g, null),
@@ -318,6 +322,15 @@ public partial class MainWindow : Window
 
     async void OnFilterChanged(object? sender, RoutedEventArgs e) => await Run(() => LoadEntries(reset: true));
 
+    bool _oldestFirst;
+
+    async void OnSortClicked(object? sender, RoutedEventArgs e)
+    {
+        _oldestFirst = !_oldestFirst;
+        SortButton.Content = _oldestFirst ? "↑ 오래된순" : "↓ 최신순";
+        await Run(() => LoadEntries(reset: true));
+    }
+
     async void OnMore(object? sender, RoutedEventArgs e) => await Run(() => LoadEntries(reset: false));
 
     async void OnEntrySelected(object? sender, SelectionChangedEventArgs e)
@@ -336,8 +349,10 @@ public partial class MainWindow : Window
             EntryFeed.Text = item.FeedTitle.ToUpperInvariant();
             EntryTitle.Text = item.Title;
             EntryMeta.Text = string.Join(" · ", new[] { full.Author, item.Meta.Split(" · ")[^1] }.Where(s => s != ""));
-            var body = Html.ToText(full.Content ?? "");
-            EntryBody.Text = body == "" && item.Dto.Image == "" ? "(본문 없음 — 링크 열기로 확인하세요)" : body;
+            var site = Sites.For(full);
+            var body = site?.IgnoreFeedBody == true ? "" : Html.ToText(full.Content ?? "");
+            EntryBody.Text = _readerText = body;
+            ShowComments(site?.Comments != null);
             // Representative image above the text, decoded larger than the list thumbnail.
             EntryImage.Source = null;
             EntryImage.IsVisible = item.Dto.Image != "";
@@ -350,10 +365,104 @@ public partial class MainWindow : Window
             UpdateStarButton();
             ReaderEmpty.IsVisible = false;
             Reader.IsVisible = true;
-            Reader.Offset = default;
+            BodyScroll.Offset = default;
+            CommentsScroll.Offset = default;
             // Picking several (to open them together) shouldn't mark each one read on the way.
             if (SelectedEntries.Count == 1) await SetRead([item], true);
+            ShowCachedSummary(item);
+            await Task.WhenAll(AppendArticle(item, full, site, body), LoadComments(item, full, site));
         });
+    }
+
+    // Feed bodies shorter than this (text chars) get the linked page's text below them (folo.nvim thin_chars).
+    const int ThinChars = 200;
+    /// Reader text (feed body + fetched article) handed to the summary.
+    string _readerText = "";
+
+    async Task AppendArticle(EntryItem item, EntryDto full, SiteOverride? site, string body)
+    {
+        if (body.Length >= ThinChars || full.Url == "" || site?.NoArticle?.Invoke(full) == true)
+        {
+            if (body == "" && item.Dto.Image == "" && site?.Comments == null) EntryBody.Text = "(본문 없음 — 링크 열기로 확인하세요)";
+            return;
+        }
+        EntryBody.Text = Join(body, "원문을 불러오는 중…");
+        string article;
+        try { article = Html.ToText(await _api!.Article(item.Dto.Id)); }
+        catch (Exception e) { article = "(원문을 가져오지 못했습니다: " + e.Message + ")"; }
+        if (_current != item) return;
+        _readerText = Join(body, article == "" ? "(원문에서 본문을 찾지 못했습니다)" : article);
+        EntryBody.Text = _readerText;
+    }
+
+    static string Join(string a, string b) => a == "" ? b : a + "\n\n" + b;
+
+    void ShowComments(bool on)
+    {
+        BodyView.RowDefinitions[2].Height = on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        CommentsSplitter.IsVisible = CommentsScroll.IsVisible = on;
+        CommentsText.Text = "";
+    }
+
+    async Task LoadComments(EntryItem item, EntryDto full, SiteOverride? site)
+    {
+        if (site?.Comments == null) return;
+        CommentsTitle.Text = site.Name.ToUpperInvariant() + " 댓글";
+        CommentsText.Text = "댓글을 불러오는 중…";
+        string text;
+        try { text = await site.Comments(full); }
+        catch (Exception e) { text = "(댓글을 가져오지 못했습니다: " + e.Message + ")"; }
+        if (_current == item) CommentsText.Text = text;
+    }
+
+    bool SummaryOpen => SummaryTab.IsChecked == true;
+
+    /// Summary panel on the right of the article; stays open across entries.
+    async void OnSummaryTab(object? sender, RoutedEventArgs e)
+    {
+        ReaderSplit.ColumnDefinitions[2].Width = SummaryOpen ? new GridLength(380) : new GridLength(0);
+        SummarySplitter.IsVisible = SummaryView.IsVisible = SummaryOpen;
+        // Opening the panel is an explicit ask: summarize the current entry right away.
+        if (SummaryOpen && _current is { } item && !ShowCachedSummary(item)) await Summarize(item);
+    }
+
+    /// Shows a saved summary, or the "만들기" button. Switching entries never starts claude by itself.
+    bool ShowCachedSummary(EntryItem item)
+    {
+        var cached = Summarizer.Cached(item.Dto.Id);
+        SummaryText.Text = cached ?? (_summarizing == item ? "Claude가 요약하는 중…" : "");
+        SummarizeButton.IsVisible = cached == null && _summarizing != item;
+        return cached != null;
+    }
+
+    async void OnSummarize(object? sender, RoutedEventArgs e)
+    {
+        if (_current is { } item) await Summarize(item);
+    }
+
+    EntryItem? _summarizing;
+
+    async Task Summarize(EntryItem item)
+    {
+        if (_summarizing == item) return;
+        SummarizeButton.IsVisible = false;
+        _summarizing = item;
+        SummaryText.Text = "Claude가 요약하는 중… (보통 10~30초)";
+        try
+        {
+            // ponytail: markdown shown as plain text; render it if headings/bold get noisy.
+            var text = await Summarizer.Summarize(item.Dto.Id, item.Dto.Url, $"# {item.Title}\n\n{item.Dto.Url}\n\n{_readerText}");
+            if (_current == item) SummaryText.Text = text;
+        }
+        catch (Exception ex)
+        {
+            if (_current == item) SummaryText.Text = "요약하지 못했습니다: " + ex.Message;
+        }
+        finally
+        {
+            if (_summarizing == item) _summarizing = null;
+            if (_current == item && SummaryText.Text?.StartsWith("요약하지 못했습니다") == true) SummarizeButton.IsVisible = true;
+        }
     }
 
     List<EntryItem> SelectedEntries => EntryList.SelectedItems?.OfType<EntryItem>().ToList() ?? [];
@@ -433,6 +542,46 @@ public partial class MainWindow : Window
         });
     }
 
+    // Same keys as the rss_sample nvim plugin (keymaps.entries), plus vim-style j/k/y.
+    const string ShortcutHelp = "s 즐겨찾기 · m 읽음 전환 · gx 링크 열기 · y 링크 복사 · j/k 아래/위 · ]p 더 보기 · r 새로고침 · ? 도움말";
+    string? _keyPrefix;
+
+    /// Single-key shortcuts (and the two-key gx / ]p), ignored while typing in a text box.
+    async void OnShortcut(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return;
+        var key = _keyPrefix + e.KeySymbol;
+        _keyPrefix = null;
+        switch (key)
+        {
+            case "g" or "]":
+                _keyPrefix = key;
+                break;
+            case "s": OnStarSelected(null, e); break;
+            case "m":
+                var items = SelectedEntries;
+                if (items.Count > 0) await Run(() => SetRead(items, !items.All(i => i.Read)));
+                break;
+            case "gx": OnOpenSelected(null, e); break;
+            case "y": OnCopyLinks(null, e); break;
+            case "j": MoveSelection(1); break;
+            case "k": MoveSelection(-1); break;
+            case "]p" when MoreButton.IsVisible: OnMore(null, e); break;
+            case "r": OnRefresh(null, e); break;
+            case "?": Status.Text = ShortcutHelp; break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    void MoveSelection(int delta)
+    {
+        if (_entries.Count == 0) return;
+        EntryList.SelectedIndex = Math.Clamp(EntryList.SelectedIndex < 0 ? 0 : EntryList.SelectedIndex + delta, 0, _entries.Count - 1);
+        EntryList.ScrollIntoView(EntryList.SelectedIndex);
+        EntryList.ContainerFromIndex(EntryList.SelectedIndex)?.Focus();
+    }
+
     void UpdateStarButton() => StarButton.Content = _current?.Starred == true ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기";
 
     async void OnOpen(object? sender, RoutedEventArgs e)
@@ -460,7 +609,8 @@ public partial class MainWindow : Window
 
     async void OnReadAll(object? sender, RoutedEventArgs e)
     {
-        if (_api == null) return;
+        // Starred's scope is the whole view; "모두 읽음" there would mark everything read.
+        if (_api == null || SelectedNode?.IsStarred == true) return;
         await Run(async () =>
         {
             var (category, exclude) = Scope(SelectedNode);

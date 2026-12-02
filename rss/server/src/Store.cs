@@ -23,7 +23,7 @@ public sealed record Entry(
 public readonly record struct Cursor(long Published, long Id);
 
 /// Category matches that folder and everything nested below it ("a" matches "a" and "a/b", not "ab").
-public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before, string? Category = null, IReadOnlyList<string>? Exclude = null);
+public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before, string? Category = null, IReadOnlyList<string>? Exclude = null, bool Oldest = false);
 
 public sealed record UnreadCount(long FeedId, int Count);
 
@@ -37,6 +37,9 @@ public interface IStore
     void UpsertEntries(long feedId, IEnumerable<Entry> entries);
     List<Entry> ListEntries(EntryFilter f);
     Entry GetEntry(long id);
+    /// Cached article content for an entry ("" = not fetched yet); throws NotFoundException for unknown ids.
+    string GetArticle(long id);
+    void SetArticle(long id, string html);
     void UpdateEntry(long id, bool? read, bool? starred);
     void MarkAllRead(long? feedId, string? category = null, IReadOnlyList<string>? exclude = null);
     void SetCategory(long feedId, string category);
@@ -54,7 +57,8 @@ public interface IStore
 }
 
 /// Sync snapshot of one machine: subscriptions, deletions and recent read/starred changes, each with its change time (Unix ms).
-public sealed record SyncFeed(string Url, string Title, string SiteUrl, string Category, long Updated);
+/// ReadUntil = newest published time (Unix s) among this feed's read entries; other machines mark older untouched entries read.
+public sealed record SyncFeed(string Url, string Title, string SiteUrl, string Category, long Updated, long ReadUntil = 0);
 public sealed record SyncMark(string FeedUrl, string Guid, bool Read, long ReadAt, bool Starred, long StarredAt);
 public sealed record SyncSnapshot(List<SyncFeed> Feeds, SortedDictionary<string, long> Deleted, List<SyncMark> Marks);
 
@@ -197,10 +201,12 @@ public sealed class SqliteStore : IStore
         foreach (var x in f.Exclude ?? []) where.Add($"feed_id NOT IN (SELECT id FROM feeds WHERE {InCategory(Arg(x))})");
         if (f.Unread) where.Add("read = 0");
         if (f.Starred) where.Add("starred = 1");
-        if (f.Before is { } b) where.Add($"(published < {Arg(b.Published)} OR (published = {Arg(b.Published)} AND id < {Arg(b.Id)}))");
+        // Before = the page cursor; it points past the last row in the current sort direction.
+        var (cmp, dir) = f.Oldest ? (">", "ASC") : ("<", "DESC");
+        if (f.Before is { } b) where.Add($"(published {cmp} {Arg(b.Published)} OR (published = {Arg(b.Published)} AND id {cmp} {Arg(b.Id)}))");
         var sql = "SELECT id, feed_id, url, title, author, published, read, starred, image FROM entries";
         if (where.Count > 0) sql += " WHERE " + string.Join(" AND ", where);
-        sql += $" ORDER BY published DESC, id DESC LIMIT {Arg(f.Limit)}";
+        sql += $" ORDER BY published {dir}, id {dir} LIMIT {Arg(f.Limit)}";
 
         using var c = Open();
         using var r = Cmd(c, sql, [.. args]).ExecuteReader();
@@ -211,6 +217,18 @@ public sealed class SqliteStore : IStore
                 r.GetBoolean(6), r.GetBoolean(7), null, r.GetString(8)));
         }
         return entries;
+    }
+
+    public string GetArticle(long id)
+    {
+        using var c = Open();
+        return Cmd(c, "SELECT article FROM entries WHERE id = $0", id).ExecuteScalar() as string ?? throw new NotFoundException();
+    }
+
+    public void SetArticle(long id, string html)
+    {
+        using var c = Open();
+        ExpectRow(Exec(c, "UPDATE entries SET article = $0 WHERE id = $1", html, id));
     }
 
     public Entry GetEntry(long id)
@@ -294,8 +312,12 @@ public sealed class SqliteStore : IStore
     {
         using var c = Open();
         var feeds = new List<SyncFeed>();
-        using (var r = Cmd(c, "SELECT url, title, site_url, category, updated_at FROM feeds ORDER BY url").ExecuteReader())
-            while (r.Read()) feeds.Add(new SyncFeed(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt64(4)));
+        using (var r = Cmd(c, """
+            SELECT url, title, site_url, category, updated_at,
+                (SELECT COALESCE(MAX(e.published), 0) FROM entries e WHERE e.feed_id = f.id AND e.read = 1)
+            FROM feeds f ORDER BY url
+            """).ExecuteReader())
+            while (r.Read()) feeds.Add(new SyncFeed(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetInt64(5)));
         var deleted = new SortedDictionary<string, long>(StringComparer.Ordinal);
         using (var r = Cmd(c, "SELECT url, deleted_at FROM feed_tombstones WHERE deleted_at >= $0", deletedSince).ExecuteReader())
             while (r.Read()) deleted[r.GetString(0)] = r.GetInt64(1);
@@ -346,6 +368,15 @@ public sealed class SqliteStore : IStore
                 INSERT INTO feed_tombstones (url, deleted_at) SELECT $0, $1 WHERE NOT EXISTS (SELECT 1 FROM feeds WHERE url = $0)
                 ON CONFLICT (url) DO UPDATE SET deleted_at = max(deleted_at, excluded.deleted_at)
                 """, url, at);
+        }
+        // Read watermark: covers reads whose per-entry record already expired (read TTL). Only entries nobody has
+        // touched here (read_at = 0) follow it, so an explicit "mark unread" on this machine is never undone.
+        foreach (var f in remote.Feeds.Where(f => f.ReadUntil > 0))
+        {
+            Exec(c, """
+                UPDATE entries SET read = 1
+                WHERE read = 0 AND read_at = 0 AND published <= $1 AND feed_id = (SELECT id FROM feeds WHERE url = $0)
+                """, f.Url, f.ReadUntil);
         }
         foreach (var m in remote.Marks)
         {

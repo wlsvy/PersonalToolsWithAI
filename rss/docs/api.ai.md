@@ -27,8 +27,9 @@ Page  = { entries: Entry[], next: string | null }   // next = opaque cursor "<pu
 | PATCH | /feeds/{id} | `{category?}` | `200 Feed` |
 | POST | /categories/rename | `{from, to}` | `200 {moved}` (folder and its subfolders; to="" lifts feeds to top level) |
 | POST | /feeds/{id}/refresh | – | `200 Feed` |
-| GET | /entries | query `feed?`, `category?` (folder incl. subfolders), `exclude?` (repeatable folder path; drops that folder incl. subfolders), `unread=1?`, `starred=1?`, `limit?` (default 50, max 200), `before?` (cursor) | `200 Page` sorted published DESC, id DESC |
+| GET | /entries | query `feed?`, `category?` (folder incl. subfolders), `exclude?` (repeatable folder path; drops that folder incl. subfolders), `unread=1?`, `starred=1?`, `limit?` (default 50, max 200), `order?` (`desc` default \| `asc` oldest first), `before?` (cursor = `next` of the previous page; continues in the same order) | `200 Page` sorted published, id in `order` |
 | GET | /entries/{id} | – | `200 Entry` with sanitized `content` |
+| GET | /entries/{id}/article | – | `200 {content}`: main content of the entry's own page (HTML, sanitized); fetched once then cached; `502 {error}` when the page can't be fetched |
 | PATCH | /entries/{id} | `{read?: bool, starred?: bool}` | `204` |
 | POST | /entries/read-all | query `feed?` or `category?` (omit both = all, minus repeatable `exclude?` folders) | `204` |
 | GET | /unread | – | `200 {feeds: [{feedId, count}], total}` |

@@ -98,7 +98,13 @@ public static class Api
 
             // One extra row tells whether a next page exists.
             string? category = q["category"] is { Count: > 0 } cv && cv[0] != "" ? Category(cv[0]!) : null;
-            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before, category, Excludes(q)));
+            var oldest = q["order"].ToString() switch
+            {
+                "" or "desc" => false,
+                "asc" => true,
+                _ => throw new ApiException(400, "invalid order"),
+            };
+            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before, category, Excludes(q), oldest));
             string? next = null;
             if (entries.Count > limit)
             {
@@ -110,6 +116,17 @@ public static class Api
         });
 
         api.MapGet("/entries/{id}", (string id, IStore st) => st.GetEntry(ParseId(id, "invalid id")));
+
+        api.MapGet("/entries/{id}/article", async (string id, Fetcher f, HttpContext ctx) =>
+        {
+            var n = ParseId(id, "invalid id");
+            try { return new { content = await f.Article(n, ctx.RequestAborted) }; }
+            catch (Exception e) when (e is HttpRequestException or InvalidDataException
+                                      || (e is TaskCanceledException && !ctx.RequestAborted.IsCancellationRequested))
+            {
+                throw new ApiException(502, "article: " + e.Message);
+            }
+        });
 
         api.MapMethods("/entries/{id}", ["PATCH"], async (string id, HttpContext ctx, IStore st) =>
         {

@@ -73,19 +73,7 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
         if (resp.StatusCode == HttpStatusCode.NotModified) return (null, meta);
         if (resp.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"http status {(int)resp.StatusCode}");
 
-        var body = new MemoryStream();
-        await using (var s = await resp.Content.ReadAsStreamAsync(ct))
-        {
-            var buf = new byte[81920];
-            int n;
-            while ((n = await s.ReadAsync(buf, ct)) > 0)
-            {
-                body.Write(buf, 0, n);
-                if (body.Length > cfg.MaxFeedBytes) throw new InvalidDataException("feed exceeds size limit");
-            }
-        }
-        body.Position = 0;
-        var parsed = Parse(body);
+        var parsed = Parse(await ReadLimited(resp, ct));
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         meta = meta with
@@ -96,6 +84,42 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
             LastModified = resp.Content.Headers.TryGetValues("Last-Modified", out var lm) ? lm.First() : "",
         };
         return ([.. parsed.Items.Select(it => ToEntry(it, now))], meta);
+    }
+
+    /// Response body, capped at RSS_MAX_FEED_BYTES.
+    async Task<MemoryStream> ReadLimited(HttpResponseMessage resp, CancellationToken ct)
+    {
+        var body = new MemoryStream();
+        await using (var s = await resp.Content.ReadAsStreamAsync(ct))
+        {
+            var buf = new byte[81920];
+            int n;
+            while ((n = await s.ReadAsync(buf, ct)) > 0)
+            {
+                body.Write(buf, 0, n);
+                if (body.Length > cfg.MaxFeedBytes) throw new InvalidDataException("response exceeds size limit");
+            }
+        }
+        body.Position = 0;
+        return body;
+    }
+
+    /// The entry's own page, reduced to its main content and sanitized; fetched once, then served from the DB.
+    /// Uses the same SSRF-guarded client as feeds. Throws HttpRequestException / InvalidDataException on fetch problems.
+    public async Task<string> Article(long id, CancellationToken ct)
+    {
+        var cached = store.GetArticle(id);
+        if (cached != "") return cached;
+        var url = store.GetEntry(id).Url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+            throw new InvalidDataException("entry has no http(s) link");
+        using var resp = await _http.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (resp.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"http status {(int)resp.StatusCode}");
+        if (resp.Content.Headers.ContentType?.MediaType is not ("text/html" or "application/xhtml+xml"))
+            throw new InvalidDataException($"not an HTML page ({resp.Content.Headers.ContentType?.MediaType})");
+        var html = _sanitizer.Sanitize(RssServer.Article.Extract(await ReadLimited(resp, ct)));
+        if (html != "") store.SetArticle(id, html);
+        return html;
     }
 
     static readonly XmlReaderSettings XmlSettings = new() { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
