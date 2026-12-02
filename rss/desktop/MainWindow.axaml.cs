@@ -15,7 +15,9 @@ namespace RssDesktop;
 public partial class MainWindow : Window
 {
     /// Scene = "auto" (follow weather), "off" (OS acrylic/mica) or a Scene name (fixed, for preview).
-    sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto");
+    /// Browser = "default" | "edge" | "chrome"; BrowserProfile = profile folder name ("Profile 1"), "" = browser's last used.
+    sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto",
+        string Browser = "default", string BrowserProfile = "", string View = "all");
 
     static readonly string[] SceneModes = ["auto", "off", .. Enum.GetNames<Scene>()];
 
@@ -30,6 +32,10 @@ public partial class MainWindow : Window
     EntryItem? _current;
     bool _suppressFeedSelection;
     List<FeedNode> _feedRoots = [];
+    /// "all" | "articles" | "pictures" | "videos" — filters the tree by top-level folder.
+    string _view = "all";
+    static readonly string[] MediaTops = [FeedNode.Pictures, FeedNode.Videos];
+    Dictionary<long, string> _feedIcons = [];
     Settings _settings;
     bool _backgroundReady;
     readonly DispatcherTimer _weatherTimer = new() { Interval = TimeSpan.FromMinutes(30) };
@@ -52,6 +58,10 @@ public partial class MainWindow : Window
             _ => SceneLook.Of(Enum.Parse<Scene>(m)).Label + " (고정)",
         }).ToList();
         SceneBox.SelectedIndex = Math.Max(0, Array.IndexOf(SceneModes, s.Scene));
+        BrowserBox.ItemsSource = Browsers.Kinds.Select(Browsers.Label).ToList();
+        BrowserBox.SelectedIndex = Math.Max(0, Array.IndexOf(Browsers.Kinds, s.Browser));
+        FillProfiles();
+        _view = s.View;
         _backgroundReady = true;
         _weatherTimer.Tick += async (_, _) => await ApplyBackground();
         _weatherTimer.Start();
@@ -131,6 +141,38 @@ public partial class MainWindow : Window
         await ApplyBackground();
     }
 
+    /// Opens a link in the browser/profile chosen in settings, or the OS default browser.
+    async Task OpenLink(Uri uri)
+    {
+        if (!Browsers.TryOpen(_settings.Browser, _settings.BrowserProfile, uri)) await Launcher.LaunchUriAsync(uri);
+    }
+
+    void FillProfiles()
+    {
+        var profiles = Browsers.Profiles(_settings.Browser);
+        ProfilePanel.IsVisible = _settings.Browser != "default";
+        ProfileBox.ItemsSource = profiles;
+        ProfileBox.SelectedItem = profiles.FirstOrDefault(p => p.Dir == _settings.BrowserProfile);
+    }
+
+    void OnBrowserChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_backgroundReady || BrowserBox.SelectedIndex < 0) return;
+        var kind = Browsers.Kinds[BrowserBox.SelectedIndex];
+        if (kind == _settings.Browser) return;
+        // Profile folders differ per browser, so switching browsers clears the profile.
+        _settings = _settings with { Browser = kind, BrowserProfile = "" };
+        SaveSettings();
+        FillProfiles();
+    }
+
+    void OnProfileChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_backgroundReady || ProfileBox.SelectedItem is not BrowserProfile p || p.Dir == _settings.BrowserProfile) return;
+        _settings = _settings with { BrowserProfile = p.Dir };
+        SaveSettings();
+    }
+
     async void OnCityChanged(object? sender, RoutedEventArgs e)
     {
         var city = (CityBox.Text ?? "").Trim();
@@ -185,9 +227,11 @@ public partial class MainWindow : Window
         if (_api == null) throw new InvalidOperationException("먼저 연결하세요.");
         var feeds = await _api.Feeds();
         _feedTitles = feeds.ToDictionary(f => f.Id, f => f.Title == "" ? f.Url : f.Title);
+        _feedIcons = feeds.ToDictionary(f => f.Id, FeedNode.IconUrl);
         var keep = SelectedNode?.Key ?? "all";
         var expanded = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.IsExpanded).Select(n => n.Key).ToHashSet();
-        _feedRoots = FeedNode.Build(feeds, _feedTitles, expanded);
+        UpdateViewBar(feeds);
+        _feedRoots = FeedNode.Build([.. feeds.Where(f => _view == "all" || FeedNode.ViewOf(f.Category) == _view)], _feedTitles, expanded);
         _suppressFeedSelection = true;
         FeedTree.ItemsSource = _feedRoots;
         FeedTree.SelectedItem = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).FirstOrDefault(n => n.Key == keep) ?? _feedRoots[0];
@@ -198,19 +242,63 @@ public partial class MainWindow : Window
     {
         if (_api == null) return;
         var node = SelectedNode;
-        if (reset) SetGridMode(node?.IsPictures == true);
-        var page = await _api.Entries(node?.FeedId, node?.Group, UnreadOnly.IsChecked == true, reset ? null : _next);
+        var (category, exclude) = Scope(node);
+        if (reset) SetGridMode(node is { Key: "all" } ? _view is "pictures" or "videos" : node?.IsMedia == true);
+        var page = await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true, reset ? null : _next);
         if (reset) _entries.Clear();
         foreach (var dto in page.Entries)
         {
             var item = new EntryItem(dto, _feedTitles.GetValueOrDefault(dto.FeedId, ""));
-            if (GridMode) item.LoadThumb();
+            item.LoadImages(_feedIcons.GetValueOrDefault(dto.FeedId, ""));
             _entries.Add(item);
         }
         _next = page.Next;
         MoreButton.IsVisible = _next != null;
         ListEmpty.IsVisible = _entries.Count == 0;
-        ListTitle.Text = node?.Title ?? "전체";
+        ListTitle.Text = node is null or { Key: "all" } ? ViewTitle.Text : node.Title;
+    }
+
+    /// What a tree node lists: a folder, or for the view's "전체" row the view's top folder (Articles = all minus Pictures/Videos).
+    (string? Category, IReadOnlyList<string>? Exclude) Scope(FeedNode? node) => node switch
+    {
+        { Group: { } g } => (g, null),
+        { FeedId: not null } => (null, null),
+        _ => _view switch
+        {
+            "pictures" => (FeedNode.Pictures, null),
+            "videos" => (FeedNode.Videos, null),
+            "articles" => (null, MediaTops),
+            _ => (null, null),
+        },
+    };
+
+    static readonly Dictionary<string, string> ViewNames = new() { ["all"] = "전체", ["articles"] = "Articles", ["pictures"] = "Pictures", ["videos"] = "Videos" };
+
+    void UpdateViewBar(List<Feed> feeds)
+    {
+        int Unread(string v) => feeds.Where(f => v == "all" || FeedNode.ViewOf(f.Category) == v).Sum(f => f.Unread);
+        foreach (var (v, button, count) in new[] { ("all", ViewAll, ViewAllCount), ("articles", ViewArticles, ViewArticlesCount),
+                     ("pictures", ViewPictures, ViewPicturesCount), ("videos", ViewVideos, ViewVideosCount) })
+        {
+            button.Classes.Set("selected", v == _view);
+            var n = Unread(v);
+            count.Text = n == 0 ? "" : n > 999 ? "999+" : n.ToString();
+        }
+        ViewTitle.Text = ViewNames[_view];
+    }
+
+    async void OnViewClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string v } || v == _view) return;
+        _view = v;
+        _settings = _settings with { View = v };
+        SaveSettings();
+        await Run(async () =>
+        {
+            await LoadFeeds();
+            FeedTree.SelectedItem = _feedRoots[0];
+            await LoadEntries(reset: true);
+        });
     }
 
     /// Pictures: the entry column takes the reader's space and shows image cards; double-click opens the link.
@@ -249,7 +337,15 @@ public partial class MainWindow : Window
             EntryTitle.Text = item.Title;
             EntryMeta.Text = string.Join(" · ", new[] { full.Author, item.Meta.Split(" · ")[^1] }.Where(s => s != ""));
             var body = Html.ToText(full.Content ?? "");
-            EntryBody.Text = body == "" ? "(본문 없음 — 링크 열기로 확인하세요)" : body;
+            EntryBody.Text = body == "" && item.Dto.Image == "" ? "(본문 없음 — 링크 열기로 확인하세요)" : body;
+            // Representative image above the text, decoded larger than the list thumbnail.
+            EntryImage.Source = null;
+            EntryImage.IsVisible = item.Dto.Image != "";
+            if (item.Dto.Image != "")
+            {
+                var bmp = await Thumbs.Get(item.Dto.Image, 1400);
+                if (_current == item) EntryImage.Source = bmp;
+            }
             OpenButton.IsEnabled = CopyButton.IsEnabled = full.Url != "";
             UpdateStarButton();
             ReaderEmpty.IsVisible = false;
@@ -288,7 +384,7 @@ public partial class MainWindow : Window
         var items = SelectedEntries.Where(i => Uri.TryCreate(i.Dto.Url, UriKind.Absolute, out _)).ToList();
         await Run(async () =>
         {
-            foreach (var i in items) await Launcher.LaunchUriAsync(new Uri(i.Dto.Url));
+            foreach (var i in items) await OpenLink(new Uri(i.Dto.Url));
             await SetRead(items, true);
         }, $"{items.Count}개를 열었습니다.");
     }
@@ -312,7 +408,7 @@ public partial class MainWindow : Window
         if ((e.Source as StyledElement)?.DataContext is EntryItem { Dto.Url: var url } item && Uri.TryCreate(url, UriKind.Absolute, out var uri))
             await Run(async () =>
             {
-                await Launcher.LaunchUriAsync(uri);
+                await OpenLink(uri);
                 await SetRead([item], true);
             });
     }
@@ -342,7 +438,7 @@ public partial class MainWindow : Window
     async void OnOpen(object? sender, RoutedEventArgs e)
     {
         if (_current is { Dto.Url: var url } && Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            await Run(() => Launcher.LaunchUriAsync(uri));
+            await Run(() => OpenLink(uri));
     }
 
     async void OnStar(object? sender, RoutedEventArgs e)
@@ -367,7 +463,8 @@ public partial class MainWindow : Window
         if (_api == null) return;
         await Run(async () =>
         {
-            await _api.ReadAll(SelectedNode?.FeedId, SelectedNode?.Group);
+            var (category, exclude) = Scope(SelectedNode);
+            await _api.ReadAll(SelectedNode?.FeedId, category, exclude);
             await LoadFeeds();
             await LoadEntries(reset: true);
         });
@@ -396,18 +493,23 @@ public partial class MainWindow : Window
     {
         var n = SelectedNode;
         var movable = n is { IsGroup: true } || n is { FeedId: not null };
-        ToPicturesItem.IsVisible = movable && !n!.IsPictures;
-        // The Pictures folder itself stays; its subfolders and feeds can leave it.
-        FromPicturesItem.IsVisible = movable && n!.IsPictures && n.Group != FeedNode.Pictures;
+        ToPicturesItem.IsVisible = movable && !n!.IsPictures && n.Group != FeedNode.Videos;
+        ToVideosItem.IsVisible = movable && !n!.IsVideos && n.Group != FeedNode.Pictures;
+        // The Pictures/Videos folders themselves stay; their subfolders and feeds can leave.
+        FromPicturesItem.IsVisible = movable && n!.IsMedia && n.Group is not (FeedNode.Pictures or FeedNode.Videos);
         RenameGroupItem.IsVisible = n is { IsGroup: true };
         ChangeCategoryItem.IsVisible = n is { FeedId: not null };
     }
 
     /// Moves the selected folder or feed under (or out of) Pictures, which switches it to the picture grid.
-    async void OnMoveToPictures(object? sender, RoutedEventArgs e) => await MoveNode(c => c == "" ? FeedNode.Pictures : FeedNode.Pictures + "/" + c);
+    async void OnMoveToPictures(object? sender, RoutedEventArgs e) => await MoveNode(c => Under(FeedNode.Pictures, c));
 
-    async void OnMoveFromPictures(object? sender, RoutedEventArgs e) =>
-        await MoveNode(c => c == FeedNode.Pictures ? "" : c[(FeedNode.Pictures.Length + 1)..]);
+    async void OnMoveToVideos(object? sender, RoutedEventArgs e) => await MoveNode(c => Under(FeedNode.Videos, c));
+
+    async void OnMoveFromPictures(object? sender, RoutedEventArgs e) => await MoveNode(FeedNode.WithoutView);
+
+    /// "space" or "Pictures/space" → "Videos/space": swaps the view folder, keeps the rest of the path.
+    static string Under(string top, string category) => FeedNode.WithoutView(category) is { Length: > 0 } rest ? top + "/" + rest : top;
 
     async Task MoveNode(Func<string, string> to)
     {

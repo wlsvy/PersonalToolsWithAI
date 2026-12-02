@@ -31,6 +31,9 @@ public sealed record Config
     public required bool AllowPrivateFetch { get; init; }
     public required string SyncDir { get; init; }
     public required TimeSpan SyncInterval { get; init; }
+    public required string SyncMachine { get; init; }
+    public required TimeSpan SyncReadTtl { get; init; }
+    public required TimeSpan SyncDeleteTtl { get; init; }
 
     /// Reads config through getenv (Environment.GetEnvironmentVariable in production) and validates it.
     public static Config Load(Func<string, string?> getenv)
@@ -90,6 +93,9 @@ public sealed record Config
             AllowPrivateFetch = Flag("RSS_ALLOW_PRIVATE_FETCH", false),
             SyncDir = Str("RSS_SYNC_DIR", ""),
             SyncInterval = Dur("RSS_SYNC_INTERVAL", TimeSpan.FromMinutes(10)),
+            SyncMachine = Str("RSS_SYNC_MACHINE", Environment.MachineName),
+            SyncReadTtl = Dur("RSS_SYNC_READ_TTL", TimeSpan.FromDays(3)),
+            SyncDeleteTtl = Dur("RSS_SYNC_DELETE_TTL", TimeSpan.FromDays(30)),
         };
         if (c.Token == "") errs.Add("RSS_TOKEN is required");
         if (c.SyncDir != "" && !Directory.Exists(c.SyncDir)) errs.Add($"RSS_SYNC_DIR: directory not found \"{c.SyncDir}\"");

@@ -16,16 +16,20 @@ RSS_TOKEN=<토큰> RSS_WEB_DIR=../web/dist ./out/rss-server
 
 ## PC 간 동기화 (GitHub)
 
-구독 목록(`feeds.opml`)과 읽음·즐겨찾기(`state.json`, 피드 URL별 guid 목록)를 이 저장소로 주고받습니다. 글 본문은 각 서버가 피드에서 다시 받습니다.
+구독 목록과 읽음·즐겨찾기를 이 저장소의 파일로 주고받습니다. 서버는 git을 실행하지 않습니다. 평소 작업하는 checkout 안의 폴더를 `RSS_SYNC_DIR`로 지정하고, 커밋·pull·push는 원할 때 직접 `main`에서 합니다. 글 본문은 각 서버가 피드에서 다시 받습니다.
 
 ```bash
-git clone https://github.com/wlsvy/PersonalToolsWithAI.git ~/rss-sync   # 동기화 전용 clone (평소 작업하는 사본 말고)
-RSS_SYNC_DIR=~/rss-sync/rss RSS_TOKEN=<토큰> dotnet run --project server/src
+RSS_SYNC_DIR=C:/Workspace/PersonalToolsWithAI/rss RSS_TOKEN=<토큰> dotnet run --project server/src
+git add rss/state rss/feeds.opml && git commit -m "Sync RSS state" && git push
+# 다른 PC: git pull → 서버가 다음 주기 안에 합칩니다
 ```
 
-- 10분(`RSS_SYNC_INTERVAL`)마다 fetch → 원격 상태로 맞춘 뒤 DB와 합치고 → 바뀐 게 있으면 `Sync RSS state`로 커밋·push 합니다.
-- 합집합 병합: 구독 추가·읽음·즐겨찾기만 다른 PC로 퍼집니다. 피드 삭제, 안 읽음으로 되돌리기, 즐겨찾기 해제는 그 PC에만 남습니다.
-- 동기화 폴더에 sync가 만들지 않은 변경·커밋이 있으면 건드리지 않고 오류를 남깁니다.
+- 파일: `state/<머신>.json`은 이 PC의 스냅샷입니다. PC마다 자기 파일만 쓰므로 pull이 충돌하지 않습니다. `feeds.opml`은 합쳐진 구독 목록으로, 출력만 하고 다시 읽지 않습니다.
+- 머신 이름은 `RSS_SYNC_MACHINE`(기본: OS 머신 이름을 소문자로, `[a-z0-9_-]` 밖의 문자는 `-`로)입니다.
+- 10분(`RSS_SYNC_INTERVAL`)마다, 그리고 서버 종료 시 한 번 더 합치고 파일을 씁니다. 커밋 전에 서버를 끄면 파일이 최신입니다.
+- 구독·폴더 변경, 삭제, 읽음·즐겨찾기마다 변경 시각이 있고 가장 최근 변경이 이깁니다. 삭제·폴더 이동·안 읽음·즐겨찾기 해제도 다른 PC로 퍼지며, 삭제보다 나중에 다시 구독하면 구독이 이깁니다.
+- 읽음 기록은 읽은 지 3일(`RSS_SYNC_READ_TTL`, 기본 72h) 뒤 파일에서 빠집니다(DB의 읽음 표시는 남습니다). 즐겨찾기는 만료되지 않습니다. 삭제 기록은 30일(`RSS_SYNC_DELETE_TTL`, 기본 720h) 동안 보관합니다.
+- 각 PC의 벽시계로 판정하므로 PC 간 시계가 크게 어긋나면 엉뚱한 쪽이 이길 수 있습니다.
 
 ## 폰에서 접속 (Tailscale)
 

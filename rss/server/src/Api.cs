@@ -98,7 +98,7 @@ public static class Api
 
             // One extra row tells whether a next page exists.
             string? category = q["category"] is { Count: > 0 } cv && cv[0] != "" ? Category(cv[0]!) : null;
-            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before, category));
+            var entries = st.ListEntries(new EntryFilter(feed, q["unread"] == "1", q["starred"] == "1", limit + 1, before, category, Excludes(q)));
             string? next = null;
             if (entries.Count > limit)
             {
@@ -123,7 +123,7 @@ public static class Api
         {
             long? feed = req.Query["feed"] is { Count: > 0 } fv && fv[0] != "" ? ParseId(fv[0], "invalid feed") : null;
             string? category = req.Query["category"] is { Count: > 0 } cv && cv[0] != "" ? Category(cv[0]!) : null;
-            st.MarkAllRead(feed, category);
+            st.MarkAllRead(feed, category, Excludes(req.Query));
             return Results.NoContent();
         });
 
@@ -186,6 +186,9 @@ public static class Api
     sealed record RenameCategoryInput(string? From, string? To);
 
     /// Folder path "a/b": segments trimmed, empty ones dropped ("" = no folder).
+    // Repeatable ?exclude=<folder>; each hides that folder and its subfolders.
+    static List<string> Excludes(IQueryCollection q) => [.. q["exclude"].Select(v => Category(v ?? "")).Where(v => v != "")];
+
     public static string Category(string raw) =>
         string.Join('/', raw.Split('/').Select(s => s.Trim()).Where(s => s != ""));
 

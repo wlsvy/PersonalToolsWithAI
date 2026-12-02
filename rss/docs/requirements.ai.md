@@ -23,8 +23,18 @@ User requests from one session, with where each landed. Append new rows; keep th
 | 13 | Claude must not be able to push | done | `~/.claude/settings.json` deny `Bash(git push:*)`, `Bash(git * push:*)` |
 | 14 | Apply Feeder OPML export | done | imported via `POST /api/v1/opml`, re-exported to `feeds.opml` (71 feeds, 8 folders) |
 | 15 | Grouping (categories) | done | nested folder paths, `FeedTree` (`FeedNode.Build`) |
-| 18 | Poll non-RSS sites like feeds; sample Reddit r/dotnet | dropped by user — Reddit API needs app approval; implementation reverted, not in history | – |
 | 17 | Feed link management page | done | `ManagePage` in `MainWindow.axaml` (search, copy links, refresh, set group, delete with confirm flyout), `FeedRow`, `ApiClient.DeleteFeed` |
+| 18 | Poll non-RSS sites like feeds; sample Reddit r/dotnet | dropped by user — Reddit API needs app approval; implementation reverted, not in history | – |
+| 19 | Wider splitter grab area | done | `GridSplitter` style: 13px transparent hit area, -6 margin, 1px line |
+| 20 | Open links in a chosen browser profile; Edge and Chrome; user's personal profile | done | `desktop/Browsers.cs` (`--profile-directory`, profiles from `User Data/Local State` `profile.info_cache`), settings `Browser`/`BrowserProfile`, `OpenLink`. User's profile: Edge `Profile 1`, Chrome `Profile 2`. Open review items: no way back to "" profile; missing profile dir silently creates a new one (check `Profiles(kind)` before launch) |
+| 21 | Use herdr split panes running Claude as sub-agents (Sonnet for light work) | in use | panes `w7:p3` `helper`, `w7:p4` `helper2`; `herdr agent prompt <name> ... --wait`, `herdr agent read <name> --source recent-unwrapped`; never let two agents edit the same file |
+| 22 | Feed favicons like Feeder | done | `FeedNode.IconUrl` (`<site host>/favicon.ico`), `Thumbs.Get(url, 32)`; shown in tree, entry meta, cards |
+| 23 | Thumbnails in list + large image in reader | done | list template right-side 72x54 `Thumb`, reader `EntryImage` (`Thumbs.Get(image, 1400)`), `Thumbs` cache keyed by width+url |
+| 24 | Add Folo Pictures list feeds (APOD, 1x.com, Magnum) | open | apod.nasa.gov/apod.rss → 301 HTML; 1x.com no feed; magnumphotos.com/feed/ works but no images; Folo uses RSSHub routes (`rsshub://nasa/apod`-style, `rsshub://1x/latest/awarded`, `rsshub://magnumphotos/magazine`), rsshub.app public → 403. Needs self-hosted RSSHub (`RSS_ALLOW_PRIVATE_FETCH=1`) or og:image extraction |
+| 25 | Show full article fetched from the original page (Folo-like) | open | proposal: server fetches entry url via the SSRF-guarded client, extracts `og:image` + main content, caches on the entry |
+| 26 | View bar All/Articles/Pictures/Videos above the feed tree | done | `MainWindow` `_view` (settings `View`), `UpdateViewBar`, `Scope(node)`; view = top folder (`FeedNode.ViewOf`): `Pictures`/`Videos` → grid, rest = Articles; server `exclude=` param (repeatable, folder+subfolders) on `GET /entries` and `POST /entries/read-all` so Articles' "전체" = all minus Pictures/Videos; context menu Pictures/Videos/빼기 via `FeedNode.WithoutView` |
+| 27 | Move YouTube feeds to the Videos view | done | 35 feeds → `Videos/<old folder>` via `PATCH /feeds/{id}` |
+| 28 | Sync rules: deletes propagate; folder, read, starred = last writer wins; read records TTL 3 days; this public repo, `main`, user pushes manually; no app-settings sync | done | migration `0003_sync_clock.sql` (`feeds.updated_at`, `entries.read_at`/`starred_at` in Unix ms, `feed_tombstones`); `IStore.Export/Merge/PruneTombstones`; `Sync.cs` has no git — writes `state/<machine>.json` (own file only) + derived `feeds.opml` in `RSS_SYNC_DIR`, merges all other machines' files every `RSS_SYNC_INTERVAL` and on shutdown; env `RSS_SYNC_MACHINE`, `RSS_SYNC_READ_TTL` (72h), `RSS_SYNC_DELETE_TTL` (720h); tests `SyncTests` |
 | 16 | Top-level class; `Pictures` feeds as image grid (Folo-like) | done | `FeedNode.IsPictures`, `ListBox.entries.grid` style (WrapPanel cards), `Thumbs` loader, entry `image` |
 
 ## Contracts introduced this session
@@ -33,12 +43,11 @@ User requests from one session, with where each landed. Append new rows; keep th
 - `PATCH /feeds/{id} {category}`, `POST /categories/rename {from,to}` (`to=""` lifts contents one level).
 - `Entry.image`: migration `0002_entry_image.sql`; picked by `Fetcher.Image`: `media:thumbnail` / image `media:content` (incl. inside `media:group`) → image `enclosure` → first absolute `<img src>`; http(s) only. Migration clears `etag`/`last_modified` once so existing entries get images on next fetch.
 - Picture grid trigger: node category is `Pictures` or starts with `Pictures/` (`FeedNode.Pictures`). Grid hides the reader column; double-click opens the link; single click marks read.
-- Sync files in `RSS_SYNC_DIR`: `feeds.opml` + `state.json` (`{feedUrl: {read: [guid], starred: [guid]}}`, sorted, LF). Cycle: fetch → refuse if foreign changes/commits → `reset --hard @{u}` → import (add feeds, OR marks) → write union → commit `Sync RSS state` → push. Git runs with `-c core.autocrlf=false` except the dedicated-clone check.
+- Sync (rev. 2): `RSS_SYNC_DIR` holds `state/<machine>.json` (`{feeds:[{url,title,siteUrl,category,updated}], deleted:{url:ts}, marks:[{feedUrl,guid,read,readAt,starred,starredAt}]}`, ts = Unix ms) and derived `feeds.opml`. Merge per item: feed added unless a newer tombstone; folder if remote `updated` newer; delete if local `updated_at` older; flags if remote `*At` newer. Export: all feeds, tombstones within delete TTL, marks with `read_at`/`starred_at` within read TTL or `starred=1`. Server never runs git.
 
 ## Known limits / not done
 - RSS 1.0 (RDF) unsupported → 5 Feeder feeds error (science.org ×3 incl. scirobot, nature.com nmat). Declined for now.
 - Other import errors: organism.earth (parser error), substack homepage (not a feed; use `/feed`), blogs.oracle.com 403, reddit r/Trickcal 404.
-- Sync is union-only: deletes, unread, unstar and category changes stay local. A deleted feed is re-added on the next sync from `feeds.opml` (needs tombstones, e.g. `state.json` `removed: {url: deletedAt}` + local deleted log).
 - Thumbnail cache is unbounded per session (`ponytail:` note in `Thumbs`).
 - Masonry (variable-height) layout not done; fixed 240×160 cards.
 

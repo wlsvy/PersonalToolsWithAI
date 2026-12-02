@@ -1,22 +1,22 @@
-// Syncs subscriptions and read/starred marks between machines through a git checkout (RSS_SYNC_DIR).
-// Files: feeds.opml (subscriptions) and state.json (feed url → read/starred guids). Entries themselves are re-fetched.
-using System.Diagnostics;
+// Syncs subscriptions and read/starred state between machines through files in RSS_SYNC_DIR (a folder in a git
+// checkout the user commits/pulls/pushes by hand; the server never runs git).
+//   state/<machine>.json  this machine's snapshot — each machine writes only its own file, so pulls never conflict
+//   feeds.opml            merged subscriptions, for people and other readers (derived, never read back)
+// Every feed, deletion and read/starred flag carries a change time; the newest change wins.
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace RssServer;
 
-public sealed class Sync(IStore store, Config cfg, Fetcher fetcher, ILogger<Sync> log) : BackgroundService
+public sealed partial class Sync(IStore store, Config cfg, Fetcher fetcher, ILogger<Sync> log) : BackgroundService
 {
-    public const string Message = "Sync RSS state";
-    const string OpmlFile = "feeds.opml", StateFile = "state.json";
-
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
 
-    public sealed class FeedMarks
-    {
-        public SortedSet<string> Read { get; init; } = new(StringComparer.Ordinal);
-        public SortedSet<string> Starred { get; init; } = new(StringComparer.Ordinal);
-    }
+    [GeneratedRegex("[^a-z0-9_-]+")]
+    private static partial Regex Unsafe();
+
+    /// File name for this machine ("My-PC" → "my-pc").
+    string Machine => Unsafe().Replace(cfg.SyncMachine.ToLowerInvariant(), "-").Trim('-') is { Length: > 0 } m ? m : "machine";
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -34,87 +34,54 @@ public sealed class Sync(IStore store, Config cfg, Fetcher fetcher, ILogger<Sync
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
-    /// Pull → merge files into the DB → write the union back → commit and push if anything changed.
-    // ponytail: union merge — subscriptions and read/starred only ever get added across machines; deleting a feed,
-    // marking unread or unstarring stays local. Needs per-mark timestamps if that ever matters.
-    public async Task RunOnce(CancellationToken ct)
+    /// One last write on shutdown, so the files are current before the user commits.
+    public override async Task StopAsync(CancellationToken ct)
     {
-        var dir = cfg.SyncDir;
-        await Git(dir, ct, "fetch", "--quiet");
-        await EnsureDedicated(dir, ct);
-        // Safe: only our own files/commits can differ (checked above), and the DB still holds everything they had.
-        await Git(dir, ct, "reset", "--hard", "--quiet", "@{u}");
+        await base.StopAsync(ct);
+        if (cfg.SyncDir == "") return;
+        try { await RunOnce(CancellationToken.None, fetchNew: false); }
+        catch (Exception e) { log.LogError("sync on shutdown: {Message}", e.Message); }
+    }
 
-        var (opmlPath, statePath) = (Path.Combine(dir, OpmlFile), Path.Combine(dir, StateFile));
-        var added = 0;
-        if (File.Exists(opmlPath))
+    /// Merge every other machine's file into the DB, then rewrite this machine's file and feeds.opml.
+    public async Task RunOnce(CancellationToken ct, bool fetchNew = true)
+    {
+        var stateDir = Path.Combine(cfg.SyncDir, "state");
+        Directory.CreateDirectory(stateDir);
+        var own = Path.GetFullPath(Path.Combine(stateDir, Machine + ".json"));
+
+        var others = new List<SyncSnapshot>();
+        foreach (var file in Directory.EnumerateFiles(stateDir, "*.json"))
         {
-            await using var s = File.OpenRead(opmlPath);
-            foreach (var it in Opml.Parse(s).Where(it => Api.ValidFeedUrl(it.Url)))
-            {
-                try { store.AddFeed(it.Url, it.Category); added++; }
-                catch (DuplicateException) { }
-            }
+            if (Path.GetFullPath(file).Equals(own, StringComparison.OrdinalIgnoreCase)) continue;
+            try { others.Add(JsonSerializer.Deserialize<SyncSnapshot>(await File.ReadAllTextAsync(file, ct), Json)!); }
+            catch (JsonException e) { log.LogWarning("sync: skipping {File}: {Message}", Path.GetFileName(file), e.Message); } // e.g. conflict markers
         }
-        var marks = File.Exists(statePath)
-            ? JsonSerializer.Deserialize<SortedDictionary<string, FeedMarks>>(await File.ReadAllTextAsync(statePath, ct), Json)!
-            : [];
-        store.ApplyMarks(ToMarks(marks));
-        if (added > 0)
+        var added = others.Sum(store.Merge);
+        if (added > 0 && fetchNew)
         {
             await fetcher.RefreshAll(ct);
-            store.ApplyMarks(ToMarks(marks)); // entries of new feeds exist only now
+            foreach (var o in others) store.Merge(o); // marks for entries that only exist now
         }
 
-        foreach (var m in store.ListMarks())
-        {
-            if (!marks.TryGetValue(m.FeedUrl, out var fm)) marks[m.FeedUrl] = fm = new FeedMarks();
-            if (m.Read) fm.Read.Add(m.Guid);
-            if (m.Starred) fm.Starred.Add(m.Guid);
-        }
-        await File.WriteAllTextAsync(statePath, JsonSerializer.Serialize(marks, Json) + "\n", ct);
-        await using (var s = File.Create(opmlPath))
-        {
-            // Ordered by url so both machines write identical files.
-            var feeds = store.ListFeeds().OrderBy(f => f.Category, StringComparer.Ordinal).ThenBy(f => f.Url, StringComparer.Ordinal);
-            Opml.Write(s, "rss subscriptions", feeds.Select(f => new OpmlItem(f.Url, f.Title, f.SiteUrl, f.Category)));
-        }
+        var now = DateTimeOffset.UtcNow;
+        store.PruneTombstones((now - cfg.SyncDeleteTtl).ToUnixTimeMilliseconds());
+        var snapshot = store.Export((now - cfg.SyncReadTtl).ToUnixTimeMilliseconds(), (now - cfg.SyncDeleteTtl).ToUnixTimeMilliseconds());
+        await WriteIfChanged(own, JsonSerializer.Serialize(snapshot, Json) + "\n", ct);
 
-        if ((await Git(dir, ct, "status", "--porcelain", "--", OpmlFile, StateFile)).Trim() == "") return;
-        await Git(dir, ct, "add", "--", OpmlFile, StateFile);
-        await Git(dir, ct, "commit", "--quiet", "-m", Message, "--", OpmlFile, StateFile);
-        await Git(dir, ct, "push", "--quiet");
-        log.LogInformation("sync: pushed (added {Added} feeds from remote)", added);
+        // Ordered by folder then url so every machine writes the same bytes for the same subscriptions.
+        var buf = new MemoryStream();
+        Opml.Write(buf, "rss subscriptions", store.ListFeeds()
+            .OrderBy(f => f.Category, StringComparer.Ordinal).ThenBy(f => f.Url, StringComparer.Ordinal)
+            .Select(f => new OpmlItem(f.Url, f.Title, f.SiteUrl, f.Category)));
+        await WriteIfChanged(Path.Combine(cfg.SyncDir, "feeds.opml"), System.Text.Encoding.UTF8.GetString(buf.ToArray()), ct);
+        if (added > 0) log.LogInformation("sync: added {Added} feeds from other machines", added);
     }
 
-    static IEnumerable<EntryMark> ToMarks(SortedDictionary<string, FeedMarks> marks) =>
-        marks.SelectMany(kv => kv.Value.Read.Union(kv.Value.Starred).Select(g =>
-            new EntryMark(kv.Key, g, kv.Value.Read.Contains(g), kv.Value.Starred.Contains(g))));
-
-    /// Refuses to touch a checkout that has anyone else's work in it (the reset above would discard it).
-    static async Task EnsureDedicated(string dir, CancellationToken ct)
+    // Unchanged content keeps the file untouched, so git shows no diff.
+    static async Task WriteIfChanged(string path, string text, CancellationToken ct)
     {
-        // As configured (no autocrlf override), matching how the clone was checked out; otherwise every file looks modified.
-        var dirty = await Run(dir, ct, ["status", "--porcelain", "--untracked-files=no", "--", ":/", ":!" + OpmlFile, ":!" + StateFile]);
-        var foreign = (await Git(dir, ct, "log", "--format=%s", "@{u}..HEAD")).Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Any(subject => subject != Message);
-        if (dirty.Trim() != "" || foreign)
-            throw new InvalidOperationException("RSS_SYNC_DIR has changes or commits not made by sync; point it at a dedicated clone");
-    }
-
-    // Files are written with LF on every OS; autocrlf would make git see phantom changes on Windows.
-    static Task<string> Git(string dir, CancellationToken ct, params string[] args) => Run(dir, ct, ["-c", "core.autocrlf=false", .. args]);
-
-    static async Task<string> Run(string dir, CancellationToken ct, string[] args)
-    {
-        var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        psi.Environment["GIT_TERMINAL_PROMPT"] = "0"; // fail instead of waiting for a password nobody can type
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEndAsync(ct);
-        var stderr = p.StandardError.ReadToEndAsync(ct);
-        await p.WaitForExitAsync(ct);
-        if (p.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', args)}: {(await stderr).Trim()}");
-        return await stdout;
+        if (File.Exists(path) && await File.ReadAllTextAsync(path, ct) == text) return;
+        await File.WriteAllTextAsync(path, text, ct);
     }
 }

@@ -1,0 +1,498 @@
+{
+  "feeds": [
+    {
+      "url": "http://feeds.feedburner.com/blogspot/gJZg",
+      "title": "Google AI Blog",
+      "siteUrl": "http://blog.research.google/",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "http://feeds.feedburner.com/inven/sclass/26",
+      "title": "\uC778\uBCA4 \uAC8C\uC784 \uB274\uC2A4 - \uC2E0\uC791\uD22C\uD45C",
+      "siteUrl": "https://www.inven.co.kr/webzine/news/?sclass=26",
+      "category": "game",
+      "updated": 0
+    },
+    {
+      "url": "http://www.openculture.com/feed",
+      "title": "Open Culture",
+      "siteUrl": "https://www.openculture.com/",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "http://www.theverge.com/rss/index.xml",
+      "title": "The Verge",
+      "siteUrl": "https://www.theverge.com",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://arpitbhayani.me/rss.xml",
+      "title": "Arpit Bhayani",
+      "siteUrl": "https://arpitbhayani.me",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://blogs.oracle.com/feed",
+      "title": "",
+      "siteUrl": "",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126380",
+      "title": "DART : (\uC720\uAC00)\uC0BC\uC131\uC804\uC790\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566",
+      "title": "DART : (\uC720\uAC00)\uD55C\uD654\uC5D0\uC5B4\uB85C\uC2A4\uD398\uC774\uC2A4\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616",
+      "title": "DART : (\uC720\uAC00)\uB450\uC0B0\uC5D0\uB108\uBE4C\uB9AC\uD2F0\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645",
+      "title": "DART : (\uC720\uAC00)HMM\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164779",
+      "title": "DART : (\uC720\uAC00)SK\uD558\uC774\uB2C9\uC2A4\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046",
+      "title": "DART : (\uC720\uAC00)\uC140\uD2B8\uB9AC\uC628\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413523",
+      "title": "DART : (\uC720\uAC00)\uD55C\uBBF8\uAE00\uB85C\uBC8C\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
+      "title": "DART : (\uCF54\uC2A4\uB2E5)\uB125\uC2A8\uAC8C\uC784\uC988\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01384787",
+      "title": "DART : (\uC720\uAC00)\uC2DC\uD504\uD2B8\uC5C5\uC758 \uACF5\uC2DC",
+      "siteUrl": "https://dart.fss.or.kr",
+      "category": "dart",
+      "updated": 0
+    },
+    {
+      "url": "https://daverupert.com/atom.xml",
+      "title": "daverupert.com",
+      "siteUrl": "https://daverupert.com",
+      "category": "",
+      "updated": 0
+    },
+    {
+      "url": "https://developersvoice.com/rss.xml",
+      "title": "Developers Voice | The Software Architects Hub",
+      "siteUrl": "https://developersvoice.com/",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://feeds.feedburner.com/OTN_TechCasts",
+      "title": "Duke\u0027s Corner",
+      "siteUrl": "http://dukescorner.libsyn.com/site",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://feeds.feedburner.com/geeknews-feed",
+      "title": "GeekNews - \uAC1C\uBC1C/\uAE30\uC220/\uC2A4\uD0C0\uD2B8\uC5C5 \uB274\uC2A4 \uC11C\uBE44\uC2A4",
+      "siteUrl": "https://news.hada.io",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://feeds.science.org/rss/science-aop.xml",
+      "title": "Science First Release",
+      "siteUrl": "https://www.science.org/journal/science",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://news.ycombinator.com/rss",
+      "title": "Hacker News",
+      "siteUrl": "https://news.ycombinator.com/",
+      "category": "",
+      "updated": 0
+    },
+    {
+      "url": "https://reddit.com/r/Trickcal/.rss",
+      "title": "",
+      "siteUrl": "",
+      "category": "game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.hankyung.com/feed/finance",
+      "title": "\uD55C\uAD6D\uACBD\uC81C | \uB274\uC2A4 | \uC99D\uAD8C",
+      "siteUrl": "https://www.hankyung.com/all-news-finance",
+      "category": "hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.hankyung.com/feed/international",
+      "title": "\uD55C\uAD6D\uACBD\uC81C | \uB274\uC2A4 | \uAD6D\uC81C",
+      "siteUrl": "https://www.hankyung.com/all-news-international",
+      "category": "hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.hankyung.com/feed/it",
+      "title": "\uD55C\uAD6D\uACBD\uC81C | \uB274\uC2A4 | IT\u00B7\uACFC\uD559",
+      "siteUrl": "https://www.hankyung.com/all-news-it",
+      "category": "hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.hankyung.com/feed/realestate",
+      "title": "\uD55C\uAD6D\uACBD\uC81C | \uB274\uC2A4 | \uBD80\uB3D9\uC0B0",
+      "siteUrl": "https://www.hankyung.com/all-news-realestate",
+      "category": "hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/research/feed/",
+      "title": "Microsoft Research",
+      "siteUrl": "https://www.microsoft.com/en-us/research/",
+      "category": "tech",
+      "updated": 0
+    },
+    {
+      "url": "https://www.nature.com/nmat.rss",
+      "title": "",
+      "siteUrl": "",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.organism.earth/library/rss.xml",
+      "title": "",
+      "siteUrl": "",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.science.org/action/showFeed?type=etoc\u0026feed=rss\u0026jc=scirobotics",
+      "title": "",
+      "siteUrl": "",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.science.org/blogs/pipeline/feed",
+      "title": "",
+      "siteUrl": "",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.science.org/rss/news_current.xml",
+      "title": "",
+      "siteUrl": "",
+      "category": "science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.yna.co.kr/rss/culture.xml",
+      "title": "\uC5F0\uD569\uB274\uC2A4 \uBB38\uD654 \uCD5C\uC2E0\uAE30\uC0AC",
+      "siteUrl": "https://www.yna.co.kr/culture/all",
+      "category": "yna",
+      "updated": 0
+    },
+    {
+      "url": "https://www.yna.co.kr/rss/local.xml",
+      "title": "\uC5F0\uD569\uB274\uC2A4 \uC804\uAD6D \uCD5C\uC2E0\uAE30\uC0AC",
+      "siteUrl": "https://www.yna.co.kr/local/all",
+      "category": "yna",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ",
+      "title": "GDC Festival of Gaming",
+      "siteUrl": "https://www.youtube.com/channel/UC0JB7TSe49lg56u6qH8y_MQ",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC0LGfuBiVmPZLo5pUW0bshA",
+      "title": "\uC77C\uB2F9\uBC31 : \uC77C\uC0DD\uB3D9\uC548 \uC77D\uC5B4\uC57C \uD560 \uBC31\uAD8C\uC758 \uCC45",
+      "siteUrl": "https://www.youtube.com/channel/UC0LGfuBiVmPZLo5pUW0bshA",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2C_jShtL725hvbm1arSV9w",
+      "title": "CGP Grey",
+      "siteUrl": "https://www.youtube.com/channel/UC2C_jShtL725hvbm1arSV9w",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2QeHNJFfuQWB4cy3M-745g",
+      "title": "\uBD80\uC77D\uB0A8TV_\uB0B4\uC9D1\uB9C8\uB828\uBD80\uD130\uAC74\uBB3C\uC8FC\uAE4C\uC9C0",
+      "siteUrl": "https://www.youtube.com/channel/UC2QeHNJFfuQWB4cy3M-745g",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2xkO7XCiStWfR3fKbzkbqw",
+      "title": "1\uBD84\uBBF8\uB9CC",
+      "siteUrl": "https://www.youtube.com/channel/UC2xkO7XCiStWfR3fKbzkbqw",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC4jSyOT7XWg_pREjkiFqswQ",
+      "title": "\uC774\uD074\uB9AC\uD53C\uC544 2\uD638\uC810 - \uD480\uC601\uC0C1 \uCC44\uB110",
+      "siteUrl": "https://www.youtube.com/channel/UC4jSyOT7XWg_pREjkiFqswQ",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC63J0Q5huHSlbNT3KxvAaHQ",
+      "title": "\uD3EC\uD504TV",
+      "siteUrl": "https://www.youtube.com/channel/UC63J0Q5huHSlbNT3KxvAaHQ",
+      "category": "Videos/tech",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9aUIOFL_OeARVA6MtBTZAQ",
+      "title": "\uB3CC\uBE44\uACF5\uD3EC\uB77C\uB514\uC624",
+      "siteUrl": "https://www.youtube.com/channel/UC9aUIOFL_OeARVA6MtBTZAQ",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hgsFzmynpv1zkvA5A7jA",
+      "title": "\uC9C0\uC2DD\uC778\uC0AC\uC774\uB4DC",
+      "siteUrl": "https://www.youtube.com/channel/UCA_hgsFzmynpv1zkvA5A7jA",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCAuUUnT6oDeKwE6v1NGQxug",
+      "title": "TED",
+      "siteUrl": "https://www.youtube.com/channel/UCAuUUnT6oDeKwE6v1NGQxug",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCC-9vzQwBjnFsck8XhteGeQ",
+      "title": "\uAC1C\uBC1C\uBC29",
+      "siteUrl": "https://www.youtube.com/channel/UCC-9vzQwBjnFsck8XhteGeQ",
+      "category": "Videos/tech",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGCGxsbmG_9nincyI7xypow",
+      "title": "\uD55C\uACBD \uCF54\uB9AC\uC544\uB9C8\uCF13",
+      "siteUrl": "https://www.youtube.com/channel/UCGCGxsbmG_9nincyI7xypow",
+      "category": "Videos/hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGKEMK3s-ZPbjVOIuAV8clQ",
+      "title": "Core Dumped",
+      "siteUrl": "https://www.youtube.com/channel/UCGKEMK3s-ZPbjVOIuAV8clQ",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCI37oS0O5OlmQNeiyIywEAQ",
+      "title": "EPIDGames",
+      "siteUrl": "https://www.youtube.com/channel/UCI37oS0O5OlmQNeiyIywEAQ",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCL44YGs2BXxtM4GZRH-wnrQ",
+      "title": "EBS \uC9C0\uC2DD\uCC44\uB110e",
+      "siteUrl": "https://www.youtube.com/channel/UCL44YGs2BXxtM4GZRH-wnrQ",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLJNGmEfcuugzEjLyZ6mKKw",
+      "title": "\uD504\uC751TV Honeybeefather",
+      "siteUrl": "https://www.youtube.com/channel/UCLJNGmEfcuugzEjLyZ6mKKw",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCRQqdcMWDdBaz6lAat82oZg",
+      "title": "\uAD34\uB2F4\uC2E4\uB85D [\uC870\uC120\u00B7\uB3D9\uC544\uC2DC\uC544 \uC57C\uC0AC\u00B7\uAD34\uB2F4]",
+      "siteUrl": "https://www.youtube.com/channel/UCRQqdcMWDdBaz6lAat82oZg",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSLrpBAzr-ROVGHQ5EmxnUg",
+      "title": "\uCF54\uB529\uC560\uD50C",
+      "siteUrl": "https://www.youtube.com/channel/UCSLrpBAzr-ROVGHQ5EmxnUg",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCT0ofHfS0aoHV7L7ytyfF4w",
+      "title": "\uBAA8\uD5D8\uB7EC\uC758 \uC5B4\uB4DC\uBCA4\uCC98",
+      "siteUrl": "https://www.youtube.com/channel/UCT0ofHfS0aoHV7L7ytyfF4w",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ",
+      "title": "\uCE68\uCC29\uB9E8",
+      "siteUrl": "https://www.youtube.com/channel/UCUj6rrhMTR9pipbAWBAMvUQ",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ",
+      "title": "The PrimeTime",
+      "siteUrl": "https://www.youtube.com/channel/UCUyeluBRhGPCW4rPe_UvBZQ",
+      "category": "Videos/tech",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWskYkV4c4S9D__rsfOl2JA",
+      "title": "\uD55C\uACBD \uAE00\uB85C\uBC8C\uB9C8\uCF13",
+      "siteUrl": "https://www.youtube.com/channel/UCWskYkV4c4S9D__rsfOl2JA",
+      "category": "Videos/hankyung",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCZB6V9fUov0Mx_us3MWWILg",
+      "title": "People Make Games",
+      "siteUrl": "https://www.youtube.com/channel/UCZB6V9fUov0Mx_us3MWWILg",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_XR-igVnkqf2A3lEpye-mQ",
+      "title": "\uC5EC\uBC30\uC6B0\uC758 \uCC45\uBC29 One woman\u0027s play",
+      "siteUrl": "https://www.youtube.com/channel/UC_XR-igVnkqf2A3lEpye-mQ",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCaD8OLzBdLMVGFd8cFHNFAA",
+      "title": "\uAE5D\uC9C0\uC758 \uBBF8\uC220\uAC15\uC758 I \uB9CC\uD654\u0026\uC560\uB2C8 \uC785\uC2DC \uB300\uD45C\uCC44\uB110",
+      "siteUrl": "https://www.youtube.com/channel/UCaD8OLzBdLMVGFd8cFHNFAA",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCiVs2pnGW5mLIc1jS2nxhjg",
+      "title": "\uAE40\uD504\uB85CKIMPRO",
+      "siteUrl": "https://www.youtube.com/channel/UCiVs2pnGW5mLIc1jS2nxhjg",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCiXaAl9AALhxzXpJTVDe8Mw",
+      "title": "\uB2E4\uC774\uBC14\uC774TV",
+      "siteUrl": "https://www.youtube.com/channel/UCiXaAl9AALhxzXpJTVDe8Mw",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UClZbmi9JzfnB2CEb0fG8iew",
+      "title": "Primal Space",
+      "siteUrl": "https://www.youtube.com/channel/UClZbmi9JzfnB2CEb0fG8iew",
+      "category": "Videos/science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UColmpOnnzakw7yWD8d22Gqg",
+      "title": "\uC704\uBC84\uBA58\uC26C \uB108\uAD6C\uB9AC",
+      "siteUrl": "https://www.youtube.com/channel/UColmpOnnzakw7yWD8d22Gqg",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCqZQJ4600a9wIfMPbYc60OQ",
+      "title": "Sabin Civil Engineering",
+      "siteUrl": "https://www.youtube.com/channel/UCqZQJ4600a9wIfMPbYc60OQ",
+      "category": "Videos/science_history",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q",
+      "title": "Kurzgesagt \u2013 In a Nutshell",
+      "siteUrl": "https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q",
+      "category": "Videos/youtube",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCwhGV1cal7VTbg2GQHt1MCw",
+      "title": "\uBAA8\uD5D8\uB7EC\uC758 \uC0C8\uB85C\uC6B4 \uBAA8\uD5D8",
+      "siteUrl": "https://www.youtube.com/channel/UCwhGV1cal7VTbg2GQHt1MCw",
+      "category": "Videos/game",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCxX9wt5FWQUAAz4UrysqK9A",
+      "title": "CS Dojo",
+      "siteUrl": "https://www.youtube.com/channel/UCxX9wt5FWQUAAz4UrysqK9A",
+      "category": "Videos/tech",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCz1Gc37nWsdF_jbJ_SvMl4g",
+      "title": "\uBC94\uC11DTV",
+      "siteUrl": "https://www.youtube.com/channel/UCz1Gc37nWsdF_jbJ_SvMl4g",
+      "category": "Videos/youtube_thumbnailonly",
+      "updated": 0
+    },
+    {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ",
+      "title": "\uC804\uC778\uAD6C\uACBD\uC81C\uC5F0\uAD6C\uC18C",
+      "siteUrl": "https://www.youtube.com/channel/UCznImSIaxZR7fdLCICLdgaQ",
+      "category": "Videos/youtube",
+      "updated": 0
+    }
+  ],
+  "deleted": {},
+  "marks": [
+    {
+      "feedUrl": "https://www.hankyung.com/feed/it",
+      "guid": "https://www.hankyung.com/article/202612023927i",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1796188819000
+    }
+  ]
+}

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using static RssServer.Tests.Helpers;
 
@@ -6,76 +5,93 @@ namespace RssServer.Tests;
 
 public class SyncTests
 {
-    static string Git(string dir, params string[] args)
-    {
-        var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        var output = p.StandardOutput.ReadToEnd();
-        var err = p.StandardError.ReadToEnd();
-        p.WaitForExit();
-        Assert.True(p.ExitCode == 0, $"git {string.Join(' ', args)}: {err}");
-        return output;
-    }
+    const string Url = "https://feeds.invalid/rss";
 
-    static (Sync, IStore) Machine(TempDir tmp, string name, string remote)
+    /// Two machines sharing one sync folder (as after a git pull), each with its own DB.
+    static (Sync, IStore) Machine(TempDir tmp, string name, Dictionary<string, string>? env = null)
     {
-        Git(tmp.Path, "clone", "--quiet", remote, name);
-        var dir = tmp.File(name);
-        Git(dir, "config", "user.email", "test@example.com");
-        Git(dir, "config", "user.name", "test");
-        var cfg = Cfg(new() { ["RSS_SYNC_DIR"] = dir });
+        env ??= [];
+        env["RSS_SYNC_DIR"] = tmp.Path;
+        env["RSS_SYNC_MACHINE"] = name;
+        var cfg = Cfg(env);
         var st = new SqliteStore(tmp.File(name + ".db"));
         return (new Sync(st, cfg, new Fetcher(st, cfg, NullLogger<Fetcher>.Instance), NullLogger<Sync>.Instance), st);
     }
 
+    static void Entries(IStore st, long feedId) =>
+        st.UpsertEntries(feedId, [new Entry(0, feedId, "g1", "", "One", "", 1, false, false, null), new Entry(0, feedId, "g2", "", "Two", "", 2, false, false, null)]);
+
+    static Entry Get(IStore st, string title) => st.ListEntries(new EntryFilter(null, false, false, 10, null)).Single(e => e.Title == title);
+
     [Fact]
-    public async Task FeedsAndMarksTravelBetweenMachines()
+    public async Task NewestChangeWinsAcrossMachines()
     {
         var ct = TestContext.Current.CancellationToken;
         using var tmp = new TempDir();
-        var remote = tmp.File("remote.git");
-        Git(tmp.Path, "init", "--quiet", "--bare", "-b", "main", remote);
-        Git(tmp.Path, "clone", "--quiet", remote, "seed");
-        var seed = tmp.File("seed");
-        Git(seed, "-c", "user.email=t@e", "-c", "user.name=t", "commit", "--quiet", "--allow-empty", "-m", "init");
-        Git(seed, "push", "--quiet", "origin", "HEAD:main");
+        var (syncA, a) = Machine(tmp, "A-PC");
+        var (syncB, b) = Machine(tmp, "b-pc");
 
-        var (syncA, a) = Machine(tmp, "a", remote);
-        var (syncB, b) = Machine(tmp, "b", remote);
-        const string url = "https://feeds.invalid/rss";
+        // A subscribes, reads and stars; B picks up the feed, then (once entries exist) the marks.
+        var fa = a.AddFeed(Url, "tech");
+        Entries(a, fa.Id);
+        a.UpdateEntry(Get(a, "One").Id, read: true, starred: true);
+        await syncA.RunOnce(ct, fetchNew: false);
+        Assert.True(File.Exists(tmp.File("state/a-pc.json")));
+        Assert.Contains(Url, File.ReadAllText(tmp.File("feeds.opml")));
 
-        // A reads and stars an entry, then syncs.
-        var fa = a.AddFeed(url, "");
-        a.UpsertEntries(fa.Id, [new Entry(0, fa.Id, "g1", "", "One", "", 1, false, false, null), new Entry(0, fa.Id, "g2", "", "Two", "", 2, false, false, null)]);
-        var e1 = a.ListEntries(new EntryFilter(fa.Id, false, false, 10, null)).Single(e => e.Title == "One");
-        a.UpdateEntry(e1.Id, read: true, starred: true);
-        await syncA.RunOnce(ct);
-
-        // B has the same entries but no subscription yet; after syncing it gets the feed, then the marks.
-        await syncB.RunOnce(ct);
+        await syncB.RunOnce(ct, fetchNew: false);
         var fb = Assert.Single(b.ListFeeds());
-        Assert.Equal(url, fb.Url);
-        b.UpsertEntries(fb.Id, [new Entry(0, fb.Id, "g1", "", "One", "", 1, false, false, null), new Entry(0, fb.Id, "g2", "", "Two", "", 2, false, false, null)]);
-        await syncB.RunOnce(ct);
-        var mark = Assert.Single(b.ListMarks());
-        Assert.Equal(new EntryMark(url, "g1", true, true), mark);
+        Assert.Equal("tech", fb.Category);
+        Entries(b, fb.Id);
+        await syncB.RunOnce(ct, fetchNew: false);
+        Assert.True(Get(b, "One") is { Read: true, Starred: true });
 
-        // B reads g2; A picks it up. Nothing changes on a second run → no new commit.
-        var e2 = b.ListEntries(new EntryFilter(fb.Id, false, false, 10, null)).Single(e => e.Title == "Two");
-        b.UpdateEntry(e2.Id, read: true, starred: null);
-        await syncB.RunOnce(ct);
-        await syncA.RunOnce(ct);
-        Assert.Equal(2, a.ListMarks().Count);
-        var commits = Git(remote, "rev-list", "--count", "main");
-        await syncA.RunOnce(ct);
-        await syncB.RunOnce(ct);
-        Assert.Equal(commits, Git(remote, "rev-list", "--count", "main"));
+        // B unstars and moves the feed later: both win on A.
+        await Task.Delay(5, ct);
+        b.UpdateEntry(Get(b, "One").Id, read: null, starred: false);
+        b.SetCategory(fb.Id, "Videos/tech");
+        await syncB.RunOnce(ct, fetchNew: false);
+        await syncA.RunOnce(ct, fetchNew: false);
+        Assert.False(Get(a, "One").Starred);
+        Assert.Equal("Videos/tech", a.ListFeeds().Single().Category);
 
-        // A checkout with someone else's work is refused rather than reset.
-        File.WriteAllText(tmp.File("a/other.txt"), "x");
-        Git(tmp.File("a"), "add", "other.txt");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => syncA.RunOnce(ct));
-        Assert.True(File.Exists(tmp.File("a/other.txt")));
+        // A's older state doesn't undo B's newer change on the next round.
+        await syncB.RunOnce(ct, fetchNew: false);
+        Assert.False(Get(b, "One").Starred);
+
+        // A deletes the feed: B deletes it too, and it doesn't come back from B's file.
+        await Task.Delay(5, ct);
+        a.DeleteFeed(a.ListFeeds().Single().Id);
+        await syncA.RunOnce(ct, fetchNew: false);
+        await syncB.RunOnce(ct, fetchNew: false);
+        await syncA.RunOnce(ct, fetchNew: false);
+        Assert.Empty(b.ListFeeds());
+        Assert.Empty(a.ListFeeds());
+
+        // Re-subscribing later beats the old delete.
+        await Task.Delay(5, ct);
+        b.AddFeed(Url, "");
+        await syncB.RunOnce(ct, fetchNew: false);
+        await syncA.RunOnce(ct, fetchNew: false);
+        Assert.Single(a.ListFeeds());
+    }
+
+    [Fact]
+    public async Task ReadRecordsExpireButStarsStay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var tmp = new TempDir();
+        var (sync, st) = Machine(tmp, "a", new() { ["RSS_SYNC_READ_TTL"] = "1ms" });
+        var f = st.AddFeed(Url, "");
+        Entries(st, f.Id);
+        st.UpdateEntry(Get(st, "One").Id, read: true, starred: null);
+        st.UpdateEntry(Get(st, "Two").Id, read: null, starred: true);
+        await Task.Delay(20, ct);
+        await sync.RunOnce(ct, fetchNew: false);
+
+        var json = File.ReadAllText(tmp.File("state/a.json"));
+        Assert.DoesNotContain("\"g1\"", json); // read 20ms ago, TTL 1ms → dropped from the file
+        Assert.Contains("\"g2\"", json);       // starred → kept
+        Assert.True(Get(st, "One").Read);      // the DB itself keeps the read flag
     }
 }

@@ -4,92 +4,100 @@
     <title>rss subscriptions</title>
   </head>
   <body>
-    <outline text="" type="rss" xmlUrl="https://feeder.co/get-started-feed/2025-1" />
-    <outline text="" type="rss" xmlUrl="https://karunpal.substack.com/" />
-    <outline text="" type="rss" xmlUrl="https://daverupert.com/atom.xml" />
+    <outline text="daverupert.com" title="daverupert.com" type="rss" xmlUrl="https://daverupert.com/atom.xml" htmlUrl="https://daverupert.com" />
     <outline text="Hacker News" title="Hacker News" type="rss" xmlUrl="https://news.ycombinator.com/rss" htmlUrl="https://news.ycombinator.com/" />
+    <outline text="Videos" title="Videos">
+      <outline text="game" title="game">
+        <outline text="이클리피아 2호점 - 풀영상 채널" title="이클리피아 2호점 - 풀영상 채널" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC4jSyOT7XWg_pREjkiFqswQ" htmlUrl="https://www.youtube.com/channel/UC4jSyOT7XWg_pREjkiFqswQ" />
+        <outline text="EPIDGames" title="EPIDGames" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCI37oS0O5OlmQNeiyIywEAQ" htmlUrl="https://www.youtube.com/channel/UCI37oS0O5OlmQNeiyIywEAQ" />
+        <outline text="모험러의 어드벤처" title="모험러의 어드벤처" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCT0ofHfS0aoHV7L7ytyfF4w" htmlUrl="https://www.youtube.com/channel/UCT0ofHfS0aoHV7L7ytyfF4w" />
+        <outline text="People Make Games" title="People Make Games" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCZB6V9fUov0Mx_us3MWWILg" htmlUrl="https://www.youtube.com/channel/UCZB6V9fUov0Mx_us3MWWILg" />
+        <outline text="위버멘쉬 너구리" title="위버멘쉬 너구리" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UColmpOnnzakw7yWD8d22Gqg" htmlUrl="https://www.youtube.com/channel/UColmpOnnzakw7yWD8d22Gqg" />
+        <outline text="모험러의 새로운 모험" title="모험러의 새로운 모험" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCwhGV1cal7VTbg2GQHt1MCw" htmlUrl="https://www.youtube.com/channel/UCwhGV1cal7VTbg2GQHt1MCw" />
+      </outline>
+      <outline text="hankyung" title="hankyung">
+        <outline text="한경 코리아마켓" title="한경 코리아마켓" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGCGxsbmG_9nincyI7xypow" htmlUrl="https://www.youtube.com/channel/UCGCGxsbmG_9nincyI7xypow" />
+        <outline text="한경 글로벌마켓" title="한경 글로벌마켓" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCWskYkV4c4S9D__rsfOl2JA" htmlUrl="https://www.youtube.com/channel/UCWskYkV4c4S9D__rsfOl2JA" />
+      </outline>
+      <outline text="science_history" title="science_history">
+        <outline text="Primal Space" title="Primal Space" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UClZbmi9JzfnB2CEb0fG8iew" htmlUrl="https://www.youtube.com/channel/UClZbmi9JzfnB2CEb0fG8iew" />
+        <outline text="Sabin Civil Engineering" title="Sabin Civil Engineering" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCqZQJ4600a9wIfMPbYc60OQ" htmlUrl="https://www.youtube.com/channel/UCqZQJ4600a9wIfMPbYc60OQ" />
+      </outline>
+      <outline text="tech" title="tech">
+        <outline text="포프TV" title="포프TV" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC63J0Q5huHSlbNT3KxvAaHQ" htmlUrl="https://www.youtube.com/channel/UC63J0Q5huHSlbNT3KxvAaHQ" />
+        <outline text="개발방" title="개발방" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCC-9vzQwBjnFsck8XhteGeQ" htmlUrl="https://www.youtube.com/channel/UCC-9vzQwBjnFsck8XhteGeQ" />
+        <outline text="The PrimeTime" title="The PrimeTime" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ" htmlUrl="https://www.youtube.com/channel/UCUyeluBRhGPCW4rPe_UvBZQ" />
+        <outline text="CS Dojo" title="CS Dojo" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCxX9wt5FWQUAAz4UrysqK9A" htmlUrl="https://www.youtube.com/channel/UCxX9wt5FWQUAAz4UrysqK9A" />
+      </outline>
+      <outline text="youtube" title="youtube">
+        <outline text="GDC Festival of Gaming" title="GDC Festival of Gaming" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ" htmlUrl="https://www.youtube.com/channel/UC0JB7TSe49lg56u6qH8y_MQ" />
+        <outline text="CGP Grey" title="CGP Grey" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2C_jShtL725hvbm1arSV9w" htmlUrl="https://www.youtube.com/channel/UC2C_jShtL725hvbm1arSV9w" />
+        <outline text="부읽남TV_내집마련부터건물주까지" title="부읽남TV_내집마련부터건물주까지" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2QeHNJFfuQWB4cy3M-745g" htmlUrl="https://www.youtube.com/channel/UC2QeHNJFfuQWB4cy3M-745g" />
+        <outline text="지식인사이드" title="지식인사이드" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hgsFzmynpv1zkvA5A7jA" htmlUrl="https://www.youtube.com/channel/UCA_hgsFzmynpv1zkvA5A7jA" />
+        <outline text="TED" title="TED" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCAuUUnT6oDeKwE6v1NGQxug" htmlUrl="https://www.youtube.com/channel/UCAuUUnT6oDeKwE6v1NGQxug" />
+        <outline text="Core Dumped" title="Core Dumped" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGKEMK3s-ZPbjVOIuAV8clQ" htmlUrl="https://www.youtube.com/channel/UCGKEMK3s-ZPbjVOIuAV8clQ" />
+        <outline text="EBS 지식채널e" title="EBS 지식채널e" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCL44YGs2BXxtM4GZRH-wnrQ" htmlUrl="https://www.youtube.com/channel/UCL44YGs2BXxtM4GZRH-wnrQ" />
+        <outline text="프응TV Honeybeefather" title="프응TV Honeybeefather" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCLJNGmEfcuugzEjLyZ6mKKw" htmlUrl="https://www.youtube.com/channel/UCLJNGmEfcuugzEjLyZ6mKKw" />
+        <outline text="괴담실록 [조선·동아시아 야사·괴담]" title="괴담실록 [조선·동아시아 야사·괴담]" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCRQqdcMWDdBaz6lAat82oZg" htmlUrl="https://www.youtube.com/channel/UCRQqdcMWDdBaz6lAat82oZg" />
+        <outline text="코딩애플" title="코딩애플" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCSLrpBAzr-ROVGHQ5EmxnUg" htmlUrl="https://www.youtube.com/channel/UCSLrpBAzr-ROVGHQ5EmxnUg" />
+        <outline text="침착맨" title="침착맨" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ" htmlUrl="https://www.youtube.com/channel/UCUj6rrhMTR9pipbAWBAMvUQ" />
+        <outline text="깝지의 미술강의 I 만화&amp;애니 입시 대표채널" title="깝지의 미술강의 I 만화&amp;애니 입시 대표채널" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaD8OLzBdLMVGFd8cFHNFAA" htmlUrl="https://www.youtube.com/channel/UCaD8OLzBdLMVGFd8cFHNFAA" />
+        <outline text="김프로KIMPRO" title="김프로KIMPRO" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiVs2pnGW5mLIc1jS2nxhjg" htmlUrl="https://www.youtube.com/channel/UCiVs2pnGW5mLIc1jS2nxhjg" />
+        <outline text="Kurzgesagt – In a Nutshell" title="Kurzgesagt – In a Nutshell" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q" htmlUrl="https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q" />
+        <outline text="전인구경제연구소" title="전인구경제연구소" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ" htmlUrl="https://www.youtube.com/channel/UCznImSIaxZR7fdLCICLdgaQ" />
+      </outline>
+      <outline text="youtube_thumbnailonly" title="youtube_thumbnailonly">
+        <outline text="일당백 : 일생동안 읽어야 할 백권의 책" title="일당백 : 일생동안 읽어야 할 백권의 책" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0LGfuBiVmPZLo5pUW0bshA" htmlUrl="https://www.youtube.com/channel/UC0LGfuBiVmPZLo5pUW0bshA" />
+        <outline text="1분미만" title="1분미만" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2xkO7XCiStWfR3fKbzkbqw" htmlUrl="https://www.youtube.com/channel/UC2xkO7XCiStWfR3fKbzkbqw" />
+        <outline text="돌비공포라디오" title="돌비공포라디오" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC9aUIOFL_OeARVA6MtBTZAQ" htmlUrl="https://www.youtube.com/channel/UC9aUIOFL_OeARVA6MtBTZAQ" />
+        <outline text="여배우의 책방 One woman's play" title="여배우의 책방 One woman's play" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC_XR-igVnkqf2A3lEpye-mQ" htmlUrl="https://www.youtube.com/channel/UC_XR-igVnkqf2A3lEpye-mQ" />
+        <outline text="다이바이TV" title="다이바이TV" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiXaAl9AALhxzXpJTVDe8Mw" htmlUrl="https://www.youtube.com/channel/UCiXaAl9AALhxzXpJTVDe8Mw" />
+        <outline text="범석TV" title="범석TV" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCz1Gc37nWsdF_jbJ_SvMl4g" htmlUrl="https://www.youtube.com/channel/UCz1Gc37nWsdF_jbJ_SvMl4g" />
+      </outline>
+    </outline>
     <outline text="dart" title="dart">
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126380" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164779" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01384787" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616" />
-      <outline text="" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413523" />
+      <outline text="DART : (유가)삼성전자의 공시" title="DART : (유가)삼성전자의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126380" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)한화에어로스페이스의 공시" title="DART : (유가)한화에어로스페이스의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)두산에너빌리티의 공시" title="DART : (유가)두산에너빌리티의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)HMM의 공시" title="DART : (유가)HMM의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)SK하이닉스의 공시" title="DART : (유가)SK하이닉스의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164779" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)셀트리온의 공시" title="DART : (유가)셀트리온의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)한미글로벌의 공시" title="DART : (유가)한미글로벌의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413523" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (코스닥)넥슨게임즈의 공시" title="DART : (코스닥)넥슨게임즈의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341" htmlUrl="https://dart.fss.or.kr" />
+      <outline text="DART : (유가)시프트업의 공시" title="DART : (유가)시프트업의 공시" type="rss" xmlUrl="https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01384787" htmlUrl="https://dart.fss.or.kr" />
     </outline>
     <outline text="game" title="game">
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCT0ofHfS0aoHV7L7ytyfF4w" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCI37oS0O5OlmQNeiyIywEAQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC4jSyOT7XWg_pREjkiFqswQ" />
-      <outline text="" type="rss" xmlUrl="http://feeds.feedburner.com/inven/sclass/26" />
+      <outline text="인벤 게임 뉴스 - 신작투표" title="인벤 게임 뉴스 - 신작투표" type="rss" xmlUrl="http://feeds.feedburner.com/inven/sclass/26" htmlUrl="https://www.inven.co.kr/webzine/news/?sclass=26" />
       <outline text="" type="rss" xmlUrl="https://reddit.com/r/Trickcal/.rss" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UColmpOnnzakw7yWD8d22Gqg" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCwhGV1cal7VTbg2GQHt1MCw" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCZB6V9fUov0Mx_us3MWWILg" />
     </outline>
     <outline text="hankyung" title="hankyung">
-      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/finance" />
-      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/it" />
-      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/international" />
-      <outline text="" type="rss" xmlUrl="https://www.hankyung.com/feed/realestate" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGCGxsbmG_9nincyI7xypow" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCWskYkV4c4S9D__rsfOl2JA" />
+      <outline text="한국경제 | 뉴스 | 증권" title="한국경제 | 뉴스 | 증권" type="rss" xmlUrl="https://www.hankyung.com/feed/finance" htmlUrl="https://www.hankyung.com/all-news-finance" />
+      <outline text="한국경제 | 뉴스 | 국제" title="한국경제 | 뉴스 | 국제" type="rss" xmlUrl="https://www.hankyung.com/feed/international" htmlUrl="https://www.hankyung.com/all-news-international" />
+      <outline text="한국경제 | 뉴스 | IT·과학" title="한국경제 | 뉴스 | IT·과학" type="rss" xmlUrl="https://www.hankyung.com/feed/it" htmlUrl="https://www.hankyung.com/all-news-it" />
+      <outline text="한국경제 | 뉴스 | 부동산" title="한국경제 | 뉴스 | 부동산" type="rss" xmlUrl="https://www.hankyung.com/feed/realestate" htmlUrl="https://www.hankyung.com/all-news-realestate" />
     </outline>
     <outline text="science_history" title="science_history">
-      <outline text="" type="rss" xmlUrl="https://feeds.science.org/rss/science-aop.xml" />
+      <outline text="Open Culture" title="Open Culture" type="rss" xmlUrl="http://www.openculture.com/feed" htmlUrl="https://www.openculture.com/" />
+      <outline text="Science First Release" title="Science First Release" type="rss" xmlUrl="https://feeds.science.org/rss/science-aop.xml" htmlUrl="https://www.science.org/journal/science" />
+      <outline text="" type="rss" xmlUrl="https://www.nature.com/nmat.rss" />
       <outline text="" type="rss" xmlUrl="https://www.organism.earth/library/rss.xml" />
       <outline text="" type="rss" xmlUrl="https://www.science.org/action/showFeed?type=etoc&amp;feed=rss&amp;jc=scirobotics" />
-      <outline text="" type="rss" xmlUrl="https://www.science.org/rss/news_current.xml" />
       <outline text="" type="rss" xmlUrl="https://www.science.org/blogs/pipeline/feed" />
-      <outline text="" type="rss" xmlUrl="https://www.nature.com/nmat.rss" />
-      <outline text="" type="rss" xmlUrl="http://www.openculture.com/feed" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UClZbmi9JzfnB2CEb0fG8iew" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCqZQJ4600a9wIfMPbYc60OQ" />
+      <outline text="" type="rss" xmlUrl="https://www.science.org/rss/news_current.xml" />
     </outline>
     <outline text="tech" title="tech">
-      <outline text="" type="rss" xmlUrl="http://feeds.feedburner.com/blogspot/gJZg" />
-      <outline text="" type="rss" xmlUrl="http://www.theverge.com/rss/index.xml" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCC-9vzQwBjnFsck8XhteGeQ" />
-      <outline text="" type="rss" xmlUrl="https://www.microsoft.com/en-us/research/feed/" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ" />
-      <outline text="" type="rss" xmlUrl="https://arpitbhayani.me/rss.xml" />
-      <outline text="" type="rss" xmlUrl="https://developersvoice.com/rss.xml" />
-      <outline text="" type="rss" xmlUrl="https://feeds.feedburner.com/geeknews-feed" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC63J0Q5huHSlbNT3KxvAaHQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCxX9wt5FWQUAAz4UrysqK9A" />
+      <outline text="Google AI Blog" title="Google AI Blog" type="rss" xmlUrl="http://feeds.feedburner.com/blogspot/gJZg" htmlUrl="http://blog.research.google/" />
+      <outline text="The Verge" title="The Verge" type="rss" xmlUrl="http://www.theverge.com/rss/index.xml" htmlUrl="https://www.theverge.com" />
+      <outline text="Arpit Bhayani" title="Arpit Bhayani" type="rss" xmlUrl="https://arpitbhayani.me/rss.xml" htmlUrl="https://arpitbhayani.me" />
       <outline text="" type="rss" xmlUrl="https://blogs.oracle.com/feed" />
-      <outline text="" type="rss" xmlUrl="https://feeds.feedburner.com/OTN_TechCasts" />
+      <outline text="Developers Voice | The Software Architects Hub" title="Developers Voice | The Software Architects Hub" type="rss" xmlUrl="https://developersvoice.com/rss.xml" htmlUrl="https://developersvoice.com/" />
+      <outline text="Duke's Corner" title="Duke's Corner" type="rss" xmlUrl="https://feeds.feedburner.com/OTN_TechCasts" htmlUrl="http://dukescorner.libsyn.com/site" />
+      <outline text="GeekNews - 개발/기술/스타트업 뉴스 서비스" title="GeekNews - 개발/기술/스타트업 뉴스 서비스" type="rss" xmlUrl="https://feeds.feedburner.com/geeknews-feed" htmlUrl="https://news.hada.io" />
+      <outline text="Microsoft Research" title="Microsoft Research" type="rss" xmlUrl="https://www.microsoft.com/en-us/research/feed/" htmlUrl="https://www.microsoft.com/en-us/research/" />
     </outline>
     <outline text="yna" title="yna">
-      <outline text="" type="rss" xmlUrl="https://www.yna.co.kr/rss/local.xml" />
-      <outline text="" type="rss" xmlUrl="https://www.yna.co.kr/rss/culture.xml" />
-    </outline>
-    <outline text="youtube" title="youtube">
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCznImSIaxZR7fdLCICLdgaQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCL44YGs2BXxtM4GZRH-wnrQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCSLrpBAzr-ROVGHQ5EmxnUg" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCAuUUnT6oDeKwE6v1NGQxug" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGKEMK3s-ZPbjVOIuAV8clQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCLJNGmEfcuugzEjLyZ6mKKw" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2QeHNJFfuQWB4cy3M-745g" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaD8OLzBdLMVGFd8cFHNFAA" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2C_jShtL725hvbm1arSV9w" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hgsFzmynpv1zkvA5A7jA" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiVs2pnGW5mLIc1jS2nxhjg" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCRQqdcMWDdBaz6lAat82oZg" />
-    </outline>
-    <outline text="youtube_thumbnailonly" title="youtube_thumbnailonly">
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCz1Gc37nWsdF_jbJ_SvMl4g" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC_XR-igVnkqf2A3lEpye-mQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC9aUIOFL_OeARVA6MtBTZAQ" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0LGfuBiVmPZLo5pUW0bshA" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiXaAl9AALhxzXpJTVDe8Mw" />
-      <outline text="" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC2xkO7XCiStWfR3fKbzkbqw" />
+      <outline text="연합뉴스 문화 최신기사" title="연합뉴스 문화 최신기사" type="rss" xmlUrl="https://www.yna.co.kr/rss/culture.xml" htmlUrl="https://www.yna.co.kr/culture/all" />
+      <outline text="연합뉴스 전국 최신기사" title="연합뉴스 전국 최신기사" type="rss" xmlUrl="https://www.yna.co.kr/rss/local.xml" htmlUrl="https://www.yna.co.kr/local/all" />
     </outline>
   </body>
 </opml>

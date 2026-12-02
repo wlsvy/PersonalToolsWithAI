@@ -59,11 +59,12 @@ public sealed class ApiClient
         (await Send(HttpMethod.Post, "categories/rename", new { from, to })).Dispose();
 
     /// feed or category (folder incl. subfolders) narrows the list; neither = everything.
-    public Task<Page> Entries(long? feed, string? category, bool unread, string? before)
+    public Task<Page> Entries(long? feed, string? category, IReadOnlyList<string>? exclude, bool unread, string? before)
     {
         var q = new List<string>();
         if (feed != null) q.Add($"feed={feed}");
         if (category != null) q.Add("category=" + Uri.EscapeDataString(category));
+        foreach (var x in exclude ?? []) q.Add("exclude=" + Uri.EscapeDataString(x));
         if (unread) q.Add("unread=1");
         if (before != null) q.Add("before=" + Uri.EscapeDataString(before));
         return Get<Page>(HttpMethod.Get, "entries" + (q.Count > 0 ? "?" + string.Join("&", q) : ""));
@@ -72,8 +73,15 @@ public sealed class ApiClient
     public async Task Patch(long id, bool? read = null, bool? starred = null) =>
         (await Send(HttpMethod.Patch, $"entries/{id}", new { read, starred })).Dispose();
 
-    public async Task ReadAll(long? feed, string? category) =>
-        (await Send(HttpMethod.Post, "entries/read-all" + (feed != null ? $"?feed={feed}" : category != null ? "?category=" + Uri.EscapeDataString(category) : ""))).Dispose();
+    /// feed, else category, else everything minus the excluded folders.
+    public async Task ReadAll(long? feed, string? category, IReadOnlyList<string>? exclude = null)
+    {
+        var q = feed != null ? $"?feed={feed}"
+            : category != null ? "?category=" + Uri.EscapeDataString(category)
+            : exclude is { Count: > 0 } ? "?" + string.Join("&", exclude.Select(x => "exclude=" + Uri.EscapeDataString(x)))
+            : "";
+        (await Send(HttpMethod.Post, "entries/read-all" + q)).Dispose();
+    }
 }
 
 /// List row for an entry; Read/Starred change in place when toggled.
@@ -95,9 +103,15 @@ public sealed class EntryItem(EntryDto dto, string feedTitle) : INotifyPropertyC
     Bitmap? _thumb;
     public Bitmap? Thumb { get => _thumb; private set { _thumb = value; Changed(); } }
 
-    /// Starts downloading the representative image (picture grid only).
-    public async void LoadThumb()
+    public bool HasImage => Dto.Image != "";
+
+    Bitmap? _feedIcon;
+    public Bitmap? FeedIcon { get => _feedIcon; private set { _feedIcon = value; Changed(); } }
+
+    /// Starts downloading the representative image and the feed's favicon.
+    public async void LoadImages(string iconUrl)
     {
+        if (iconUrl != "") FeedIcon = await Thumbs.Get(iconUrl, 32);
         if (Dto.Image != "" && _thumb == null) Thumb = await Thumbs.Get(Dto.Image);
     }
 
@@ -131,22 +145,23 @@ public static class Thumbs
 
     static Thumbs() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("rss-desktop/1.0");
 
-    public static Task<Bitmap?> Get(string url)
+    public static Task<Bitmap?> Get(string url, int width = 480)
     {
+        var key = width + " " + url;
         lock (Cache)
         {
-            if (!Cache.TryGetValue(url, out var t)) Cache[url] = t = Load(url);
+            if (!Cache.TryGetValue(key, out var t)) Cache[key] = t = Load(url, width);
             return t;
         }
     }
 
-    static async Task<Bitmap?> Load(string url)
+    static async Task<Bitmap?> Load(string url, int width)
     {
         await Gate.WaitAsync();
         try
         {
             using var ms = new MemoryStream(await Http.GetByteArrayAsync(url));
-            return Bitmap.DecodeToWidth(ms, 480);
+            return Bitmap.DecodeToWidth(ms, width);
         }
         catch (Exception) { return null; } // broken image = empty card, not an error
         finally { Gate.Release(); }
@@ -154,10 +169,37 @@ public static class Thumbs
 }
 
 /// Feed tree node: "전체", a folder (category path) or a feed.
-public sealed class FeedNode(string title, long? feedId, string? group, string category, int unread, string error)
+public sealed class FeedNode(string title, long? feedId, string? group, string category, int unread, string error) : INotifyPropertyChanged
 {
-    /// Top-level folder whose feeds are shown as a picture grid.
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    Bitmap? _icon;
+    public Bitmap? Icon { get => _icon; private set { _icon = value; PropertyChanged?.Invoke(this, new(nameof(Icon))); } }
+
+    public async void LoadIcon(string iconUrl)
+    {
+        if (iconUrl != "") Icon = await Thumbs.Get(iconUrl, 32);
+    }
+
+    /// Site favicon at the conventional /favicon.ico of the feed's site (or the feed's own host).
+    // ponytail: no <link rel="icon"> lookup; sites that only declare a custom icon path show no icon.
+    public static string IconUrl(Feed f) =>
+        Uri.TryCreate(f.SiteUrl != "" ? f.SiteUrl : f.Url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"
+            ? $"{u.Scheme}://{u.Host}/favicon.ico" : "";
+
+    /// Top-level folders that act as views (Folo-like): their feeds show as a picture / thumbnail grid.
     public const string Pictures = "Pictures";
+    public const string Videos = "Videos";
+
+    /// View a folder path belongs to: "pictures", "videos" or "articles" (everything else).
+    public static string ViewOf(string category) =>
+        Under(category, Pictures) ? "pictures" : Under(category, Videos) ? "videos" : "articles";
+
+    static bool Under(string category, string top) => category == top || category.StartsWith(top + "/");
+
+    /// The path without a leading Pictures/Videos segment ("Pictures/space" → "space").
+    public static string WithoutView(string category) =>
+        ViewOf(category) == "articles" ? category : category.Contains('/') ? category[(category.IndexOf('/') + 1)..] : "";
 
     public string Title { get; } = title;
     public long? FeedId { get; } = feedId;
@@ -172,9 +214,13 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
 
     public string Key => FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
     public bool IsGroup => Group != null;
-    public bool IsPictures => Category == Pictures || Category.StartsWith(Pictures + "/");
-    public bool IsFolder => IsGroup && !IsPictures;
+    public bool IsPictures => ViewOf(Category) == "pictures";
+    public bool IsVideos => ViewOf(Category) == "videos";
+    /// Shown as a grid of image cards.
+    public bool IsMedia => IsPictures || IsVideos;
+    public bool IsFolder => IsGroup && !IsMedia;
     public bool IsPictureGroup => IsGroup && IsPictures;
+    public bool IsVideoGroup => IsGroup && IsVideos;
     public bool HasUnread => Unread > 0;
     public bool HasError => Error != "";
     public Avalonia.Media.FontWeight Weight => HasUnread ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
@@ -195,7 +241,11 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
             return g;
         }
         foreach (var f in feeds)
-            (f.Category == "" ? loose : Folder(f.Category).Children).Add(new FeedNode(titles[f.Id], f.Id, null, f.Category, f.Unread, f.Error));
+        {
+            var node = new FeedNode(titles[f.Id], f.Id, null, f.Category, f.Unread, f.Error);
+            node.LoadIcon(IconUrl(f));
+            (f.Category == "" ? loose : Folder(f.Category).Children).Add(node);
+        }
         static int Sum(FeedNode n) => n.IsGroup ? n.Unread = n.Children.Sum(Sum) : n.Unread;
         foreach (var r in roots.Skip(1)) Sum(r);
         roots.AddRange(loose);

@@ -23,7 +23,7 @@ public sealed record Entry(
 public readonly record struct Cursor(long Published, long Id);
 
 /// Category matches that folder and everything nested below it ("a" matches "a" and "a/b", not "ab").
-public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before, string? Category = null);
+public sealed record EntryFilter(long? FeedId, bool Unread, bool Starred, int Limit, Cursor? Before, string? Category = null, IReadOnlyList<string>? Exclude = null);
 
 public sealed record UnreadCount(long FeedId, int Count);
 
@@ -38,18 +38,25 @@ public interface IStore
     List<Entry> ListEntries(EntryFilter f);
     Entry GetEntry(long id);
     void UpdateEntry(long id, bool? read, bool? starred);
-    void MarkAllRead(long? feedId, string? category = null);
+    void MarkAllRead(long? feedId, string? category = null, IReadOnlyList<string>? exclude = null);
     void SetCategory(long feedId, string category);
     /// Moves a folder (and its subfolders) to a new path; returns the number of feeds moved.
     int RenameCategory(string from, string to);
+
+    /// Everything another machine needs: all feeds, deletions since deletedSince, and read/starred changes since
+    /// changedSince (stars are always included so they never expire).
+    SyncSnapshot Export(long changedSince, long deletedSince);
+    /// Applies another machine's snapshot, newest change wins per feed / flag. Returns how many feeds were added.
+    int Merge(SyncSnapshot remote);
+    /// Forgets deletions older than the cutoff (Unix ms).
+    void PruneTombstones(long before);
     (List<UnreadCount> Feeds, int Total) UnreadCounts();
-    /// Entries that are read or starred, keyed by feed url + guid (stable across machines).
-    List<EntryMark> ListMarks();
-    /// Sets read/starred on matching entries; never clears a flag.
-    void ApplyMarks(IEnumerable<EntryMark> marks);
 }
 
-public sealed record EntryMark(string FeedUrl, string Guid, bool Read, bool Starred);
+/// Sync snapshot of one machine: subscriptions, deletions and recent read/starred changes, each with its change time (Unix ms).
+public sealed record SyncFeed(string Url, string Title, string SiteUrl, string Category, long Updated);
+public sealed record SyncMark(string FeedUrl, string Guid, bool Read, long ReadAt, bool Starred, long StarredAt);
+public sealed record SyncSnapshot(List<SyncFeed> Feeds, SortedDictionary<string, long> Deleted, List<SyncMark> Marks);
 
 public sealed class SqliteStore : IStore
 {
@@ -135,9 +142,10 @@ public sealed class SqliteStore : IStore
     {
         using (var c = Open())
         {
-            var id = Cmd(c, "INSERT INTO feeds (url, category) VALUES ($0, $1) ON CONFLICT (url) DO NOTHING RETURNING id", url, category)
-                .ExecuteScalar();
+            var id = Cmd(c, "INSERT INTO feeds (url, category, updated_at) VALUES ($0, $1, $2) ON CONFLICT (url) DO NOTHING RETURNING id",
+                url, category, Now()).ExecuteScalar();
             if (id is null) throw new DuplicateException();
+            Exec(c, "DELETE FROM feed_tombstones WHERE url = $0", url);
             return GetFeed((long)id);
         }
     }
@@ -145,7 +153,13 @@ public sealed class SqliteStore : IStore
     public void DeleteFeed(long id)
     {
         using var c = Open();
+        using var tx = c.BeginTransaction();
+        Exec(c, """
+            INSERT INTO feed_tombstones (url, deleted_at) SELECT url, $1 FROM feeds WHERE id = $0
+            ON CONFLICT (url) DO UPDATE SET deleted_at = excluded.deleted_at
+            """, id, Now());
         ExpectRow(Exec(c, "DELETE FROM feeds WHERE id = $0", id));
+        tx.Commit();
     }
 
     public void UpdateFeedMeta(long id, FeedMeta m)
@@ -180,6 +194,7 @@ public sealed class SqliteStore : IStore
 
         if (f.FeedId is { } feed) where.Add($"feed_id = {Arg(feed)}");
         if (f.Category is { } cat) where.Add($"feed_id IN (SELECT id FROM feeds WHERE {InCategory(Arg(cat))})");
+        foreach (var x in f.Exclude ?? []) where.Add($"feed_id NOT IN (SELECT id FROM feeds WHERE {InCategory(Arg(x))})");
         if (f.Unread) where.Add("read = 0");
         if (f.Starred) where.Add("starred = 1");
         if (f.Before is { } b) where.Add($"(published < {Arg(b.Published)} OR (published = {Arg(b.Published)} AND id < {Arg(b.Id)}))");
@@ -216,15 +231,28 @@ public sealed class SqliteStore : IStore
             return;
         }
         using var c = Open();
-        ExpectRow(Exec(c, "UPDATE entries SET read = COALESCE($0, read), starred = COALESCE($1, starred) WHERE id = $2", read, starred, id));
+        ExpectRow(Exec(c, """
+            UPDATE entries SET
+                read = COALESCE($0, read), read_at = CASE WHEN $0 IS NULL THEN read_at ELSE $3 END,
+                starred = COALESCE($1, starred), starred_at = CASE WHEN $1 IS NULL THEN starred_at ELSE $3 END
+            WHERE id = $2
+            """, read, starred, id, Now()));
     }
 
-    public void MarkAllRead(long? feedId, string? category = null)
+    public void MarkAllRead(long? feedId, string? category = null, IReadOnlyList<string>? exclude = null)
     {
         using var c = Open();
-        if (feedId is not null) Exec(c, "UPDATE entries SET read = 1 WHERE read = 0 AND feed_id = $0", feedId);
-        else if (category is not null) Exec(c, $"UPDATE entries SET read = 1 WHERE read = 0 AND feed_id IN (SELECT id FROM feeds WHERE {InCategory("$0")})", category);
-        else Exec(c, "UPDATE entries SET read = 1 WHERE read = 0");
+        // The change time is the last parameter so the scope's own parameters keep their $0.. positions.
+        if (feedId is not null) Exec(c, "UPDATE entries SET read = 1, read_at = $1 WHERE read = 0 AND feed_id = $0", feedId, Now());
+        else if (category is not null)
+            Exec(c, $"UPDATE entries SET read = 1, read_at = $1 WHERE read = 0 AND feed_id IN (SELECT id FROM feeds WHERE {InCategory("$0")})", category, Now());
+        else
+        {
+            var ex = exclude ?? [];
+            var sql = $"UPDATE entries SET read = 1, read_at = ${ex.Count} WHERE read = 0"
+                + string.Concat(ex.Select((_, i) => $" AND feed_id NOT IN (SELECT id FROM feeds WHERE {InCategory("$" + i)})"));
+            Exec(c, sql, [.. ex, Now()]);
+        }
     }
 
     // substr instead of LIKE so '%' and '_' in folder names match literally.
@@ -233,7 +261,7 @@ public sealed class SqliteStore : IStore
     public void SetCategory(long feedId, string category)
     {
         using var c = Open();
-        ExpectRow(Exec(c, "UPDATE feeds SET category = $0 WHERE id = $1", category, feedId));
+        ExpectRow(Exec(c, "UPDATE feeds SET category = $0, updated_at = $2 WHERE id = $1", category, feedId, Now()));
     }
 
     public int RenameCategory(string from, string to)
@@ -241,12 +269,12 @@ public sealed class SqliteStore : IStore
         using var c = Open();
         // to = "" lifts the folder's contents one level up ("a/b" → "b") instead of leaving a leading "/".
         return Exec(c, $"""
-            UPDATE feeds SET category = CASE
+            UPDATE feeds SET updated_at = $2, category = CASE
                 WHEN category = $0 THEN $1
                 WHEN $1 = '' THEN substr(category, length($0) + 2)
                 ELSE $1 || substr(category, length($0) + 1) END
             WHERE {InCategory("$0")}
-            """, from, to);
+            """, from, to, Now());
     }
 
     public (List<UnreadCount> Feeds, int Total) UnreadCounts()
@@ -258,30 +286,81 @@ public sealed class SqliteStore : IStore
         return (counts, counts.Sum(x => x.Count));
     }
 
-    public List<EntryMark> ListMarks()
+
+    // ponytail: wall-clock last-writer-wins; machines with skewed clocks can lose a near-simultaneous change.
+    static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    public SyncSnapshot Export(long changedSince, long deletedSince)
     {
         using var c = Open();
-        using var r = Cmd(c, """
-            SELECT f.url, e.guid, e.read, e.starred FROM entries e JOIN feeds f ON f.id = e.feed_id
-            WHERE e.read = 1 OR e.starred = 1
-            """).ExecuteReader();
-        var marks = new List<EntryMark>();
-        while (r.Read()) marks.Add(new EntryMark(r.GetString(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3)));
-        return marks;
+        var feeds = new List<SyncFeed>();
+        using (var r = Cmd(c, "SELECT url, title, site_url, category, updated_at FROM feeds ORDER BY url").ExecuteReader())
+            while (r.Read()) feeds.Add(new SyncFeed(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt64(4)));
+        var deleted = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        using (var r = Cmd(c, "SELECT url, deleted_at FROM feed_tombstones WHERE deleted_at >= $0", deletedSince).ExecuteReader())
+            while (r.Read()) deleted[r.GetString(0)] = r.GetInt64(1);
+        var marks = new List<SyncMark>();
+        using (var r = Cmd(c, """
+            SELECT f.url, e.guid, e.read, e.read_at, e.starred, e.starred_at FROM entries e JOIN feeds f ON f.id = e.feed_id
+            WHERE e.read_at >= $0 OR e.starred = 1 OR e.starred_at >= $0
+            ORDER BY f.url, e.guid
+            """, changedSince).ExecuteReader())
+        {
+            while (r.Read())
+            {
+                var (read, readAt) = r.GetInt64(3) >= changedSince ? (r.GetBoolean(2), r.GetInt64(3)) : (false, 0L); // expired read record
+                marks.Add(new SyncMark(r.GetString(0), r.GetString(1), read, readAt, r.GetBoolean(4), r.GetInt64(5)));
+            }
+        }
+        return new SyncSnapshot(feeds, deleted, marks);
     }
 
-    public void ApplyMarks(IEnumerable<EntryMark> marks)
+    public int Merge(SyncSnapshot remote)
     {
         using var c = Open();
         using var tx = c.BeginTransaction();
-        foreach (var m in marks)
+        var added = 0;
+        long? Scalar(string sql, params object?[] args) => Cmd(c, sql, args).ExecuteScalar() is long v ? v : null;
+
+        foreach (var f in remote.Feeds)
         {
+            var localUpdated = Scalar("SELECT updated_at FROM feeds WHERE url = $0", f.Url);
+            if (localUpdated is null)
+            {
+                if (Scalar("SELECT deleted_at FROM feed_tombstones WHERE url = $0", f.Url) is { } gone && gone >= f.Updated) continue;
+                Exec(c, "INSERT INTO feeds (url, title, site_url, category, updated_at) VALUES ($0, $1, $2, $3, $4)",
+                    f.Url, f.Title, f.SiteUrl, f.Category, f.Updated);
+                Exec(c, "DELETE FROM feed_tombstones WHERE url = $0", f.Url);
+                added++;
+            }
+            else if (f.Updated > localUpdated)
+            {
+                Exec(c, "UPDATE feeds SET category = $1, updated_at = $2 WHERE url = $0", f.Url, f.Category, f.Updated);
+            }
+        }
+        foreach (var (url, at) in remote.Deleted)
+        {
+            // A delete loses to a later (re)subscribe or folder change on this machine.
+            Exec(c, "DELETE FROM feeds WHERE url = $0 AND updated_at < $1", url, at);
             Exec(c, """
-                UPDATE entries SET read = read OR $0, starred = starred OR $1
-                WHERE guid = $2 AND feed_id = (SELECT id FROM feeds WHERE url = $3)
-                """, m.Read, m.Starred, m.Guid, m.FeedUrl);
+                INSERT INTO feed_tombstones (url, deleted_at) SELECT $0, $1 WHERE NOT EXISTS (SELECT 1 FROM feeds WHERE url = $0)
+                ON CONFLICT (url) DO UPDATE SET deleted_at = max(deleted_at, excluded.deleted_at)
+                """, url, at);
+        }
+        foreach (var m in remote.Marks)
+        {
+            const string entry = "guid = $2 AND feed_id = (SELECT id FROM feeds WHERE url = $3)";
+            if (m.ReadAt > 0) Exec(c, $"UPDATE entries SET read = $0, read_at = $1 WHERE {entry} AND read_at < $1", m.Read, m.ReadAt, m.Guid, m.FeedUrl);
+            if (m.StarredAt > 0) Exec(c, $"UPDATE entries SET starred = $0, starred_at = $1 WHERE {entry} AND starred_at < $1", m.Starred, m.StarredAt, m.Guid, m.FeedUrl);
         }
         tx.Commit();
+        return added;
+    }
+
+    public void PruneTombstones(long before)
+    {
+        using var c = Open();
+        Exec(c, "DELETE FROM feed_tombstones WHERE deleted_at < $0", before);
     }
 
     static void ExpectRow(int affected)

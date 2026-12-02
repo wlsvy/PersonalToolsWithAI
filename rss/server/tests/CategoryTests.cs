@@ -47,6 +47,15 @@ public class CategoryTests
         st.SetCategory(a.Id, "Pictures");
         st.SetCategory(b.Id, "Pictures/deep");
 
+        List<string> Without(params string[] ex) => [.. st.ListEntries(new EntryFilter(null, false, false, 10, null, Exclude: ex)).Select(e => e.Title)];
+        Assert.Equal([c.Url], Without("Pictures"));
+        Assert.Equal([a.Url, b.Url], Without("spacex").Order());
+        Assert.Equal([a.Url], Without("Pictures/deep", "spacex"));
+
+        st.MarkAllRead(null, exclude: ["Pictures"]);
+        Assert.Equal([a.Url, b.Url], st.ListEntries(new EntryFilter(null, true, false, 10, null)).Select(e => e.Title).Order());
+        foreach (var e in st.ListEntries(new EntryFilter(null, false, false, 10, null))) st.UpdateEntry(e.Id, false, null);
+
         st.MarkAllRead(null, "Pictures");
         Assert.Equal([c.Url], st.ListEntries(new EntryFilter(null, true, false, 10, null)).Select(e => e.Title));
         Assert.Equal("a/b", Api.Category(" a / /b/ "));
