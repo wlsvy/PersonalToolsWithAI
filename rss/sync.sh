@@ -18,7 +18,7 @@ export RSS_DB="${RSS_DB:-$dir/server/src/rss${RSS_PROFILE:+-$RSS_PROFILE}.db}"
 git pull --rebase --autostash
 # A running server (dotnet run) locks the build output, so reuse the existing build when there is one.
 # ponytail: after pulling server code changes, rebuild (stop the server, dotnet build server/src) to sync with the new code.
-nb=$([ -f server/src/bin/Debug/net10.0/rss-server.dll ] && echo --no-build || true)
+nb=$([ -f server/src/bin/Debug/net11.0/rss-server.dll ] && echo --no-build || true)
 dotnet run --project server/src $nb -- --sync
 git add state
 git diff --cached --quiet -- state || git commit -m "Sync RSS state${RSS_PROFILE:+ ($RSS_PROFILE)}" -- state

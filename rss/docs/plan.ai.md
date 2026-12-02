@@ -10,7 +10,7 @@
 ```
 rss/
   docs/     plan, api, config, server, app, nvim (.md + .ai.md each)
-  server/   C# (.NET 10, ASP.NET Core) `src/` + `tests/` (ported from Go 2026-12-01)
+  server/   C# (.NET 11, ASP.NET Core) `src/` + `tests/` (ported from Go 2026-12-01)
   web/      TypeScript PWA
   nvim-sample/  Lua plugin (learning sample, renamed from nvim/)
   README.md run instructions

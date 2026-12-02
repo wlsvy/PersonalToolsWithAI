@@ -4,9 +4,8 @@
 
 ## Layout
 ```
-server/
-  global.json              opts `dotnet test` into Microsoft.Testing.Platform (xunit v3)
-  src/                     ASP.NET Core minimal API, net10.0, assembly `rss-server`
+server/                    (repo-root global.json opts `dotnet test` into Microsoft.Testing.Platform for xunit v3, from any cwd)
+  src/                     ASP.NET Core minimal API, net11.0, assembly `rss-server`
     Program.cs             wiring only: Config.Load → Api.Build → RunAsync (graceful shutdown by the host)
     Config.cs              env → Config; keys/defaults defined in config.ai.md, nowhere else; Go-style durations
     Store.cs               domain records (Feed, Entry, EntryFilter, UnreadCount) + IStore + SqliteStore

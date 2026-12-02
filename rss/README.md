@@ -1,6 +1,6 @@
 # RSS 리더
 
-셀프호스트 RSS 서버(C#/.NET 10)와 웹앱(Vue PWA), 데스크톱 앱(Avalonia), 학습용 nvim 샘플 플러그인입니다. 설계는 [docs/plan.md](docs/plan.md)에 있습니다.
+셀프호스트 RSS 서버(C#/.NET 11)와 웹앱(Vue PWA), 데스크톱 앱(Avalonia), 학습용 nvim 샘플 플러그인입니다. 설계는 [docs/plan.md](docs/plan.md)에 있습니다.
 
 ## 서버 + 웹앱 실행
 
