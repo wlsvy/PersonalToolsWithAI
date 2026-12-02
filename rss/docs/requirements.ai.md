@@ -47,6 +47,7 @@ User requests from one session, with where each landed. Append new rows; keep th
 | 38 | No summary button — keyboard only: summary, translation, copy body / summary / translation | done | panel (`SummaryView`, right of the article) opened by `S` (summary; `s` stays star) / `t` (translation, `native-host/prompts/translate.md`), closed by `Esc`; side tab and 만들기 button removed. `Summarizer.Run(kind, …)`, caches `<id>.md` / `<id>.ko.md`. Copy keys: `yy` link (was `y`), `yb` body (`_readerText`), `ys` summary, `yt` translation (saved results only) |
 | 39 | Starred entries survive sync even when the other machine never saw the entry; deleting a feed may delete its starred entries | done | `SyncMark` gains `url,title,author,published,image` (written only for starred marks, omitted when default); `Store.Merge` INSERTs a missing starred entry under the same feed url (`ON CONFLICT DO NOTHING`, only if subscribed there), then flags merge as before; body via `GET /entries/{id}/article`. Feed delete still cascades (user OK). Old files merge unchanged. Test `StarredEntryReachesMachineThatNeverSawIt` |
 | 40 | Token may live in the repo (vibe-coding tool); small script + `dotnet run` switch for a manual sync | done | `server --sync` (Program.cs: one `Sync.RunOnce`, no web host, needs `RSS_SYNC_DIR`); `rss/sync.sh`: `git pull --rebase --autostash` → `--sync` → `git commit -- state` (push left to the user), token/DB path inline, `pwd -W` for Windows paths |
+| 41 | Separate sync by profile name (token stays auth only; user agreed tokens shouldn't identify profiles) | done | env `RSS_PROFILE` (`Config.Profile`, `[a-z0-9_-]+`): default DB `./rss-<profile>.db`, sync dir `state/<profile>/` (`Sync.RunOnce`); `sync.sh [profile]` sets it, DB `server/src/rss-<profile>.db`, commit message tagged. Test `ProfilesDoNotSeeEachOther`. Desktop profile switcher not done |
 | 16 | Top-level class; `Pictures` feeds as image grid (Folo-like) | done | `FeedNode.IsPictures`, `ListBox.entries.grid` style (WrapPanel cards), `Thumbs` loader, entry `image` |
 
 ## Contracts introduced this session
@@ -69,5 +70,5 @@ User requests from one session, with where each landed. Append new rows; keep th
 - Repo is public — sync publishes reading state.
 
 ## Verify
-- `dotnet test server/tests` (61 tests incl. `SyncTests`, `CategoryTests`)
+- `dotnet test server/tests` (62 tests incl. `SyncTests`, `CategoryTests`)
 - `dotnet build desktop`

@@ -1,6 +1,7 @@
 // Syncs subscriptions and read/starred state between machines through files in RSS_SYNC_DIR (a folder in a git
 // checkout the user commits/pulls/pushes by hand; the server never runs git).
 //   state/<machine>.json  this machine's snapshot — each machine writes only its own file, so pulls never conflict
+//   state/<profile>/<machine>.json  the same for a named profile (RSS_PROFILE); profiles never see each other's files
 // An OPML copy for other readers comes from GET /api/v1/opml when needed; sync doesn't keep one.
 // Every feed, deletion and read/starred flag carries a change time; the newest change wins.
 using System.Text.Json;
@@ -46,7 +47,7 @@ public sealed partial class Sync(IStore store, Config cfg, Fetcher fetcher, ILog
     /// Merge every other machine's file into the DB, then rewrite this machine's file.
     public async Task RunOnce(CancellationToken ct, bool fetchNew = true)
     {
-        var stateDir = Path.Combine(cfg.SyncDir, "state");
+        var stateDir = cfg.Profile == "" ? Path.Combine(cfg.SyncDir, "state") : Path.Combine(cfg.SyncDir, "state", cfg.Profile);
         Directory.CreateDirectory(stateDir);
         var own = Path.GetFullPath(Path.Combine(stateDir, Machine + ".json"));
 

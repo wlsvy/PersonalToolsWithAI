@@ -27,6 +27,8 @@ git push        # 다른 PC로 넘길 때 직접
 
 - `dotnet run --project server/src -- --sync`는 웹 서버를 띄우지 않고 동기화만 한 번 하고 끝냅니다(`RSS_SYNC_DIR` 필요). 서버가 떠 있는 중에도 됩니다.
 - 토큰과 DB 경로는 `sync.sh` 안에 적혀 있습니다(개인용이라 일부러 저장소에 둡니다). 환경 변수로 덮어쓸 수 있습니다.
+- 프로필: `./rss/sync.sh work`처럼 이름을 주면 그 프로필만 동기화합니다(DB `server/src/rss-work.db`, 파일 `state/work/`). 서버도 `RSS_PROFILE=work`로 띄우면 같은 DB를 씁니다. 이름 없이 실행하면 기본 프로필(`rss.db`, `state/`)입니다. 프로필끼리는 서로의 파일을 합치지 않습니다.
+- PowerShell에서는 그냥 `bash`가 WSL일 수 있으니 Git Bash를 직접 지정합니다: `& "C:/Program Files/Git/bin/bash.exe" rss/sync.sh [프로필]`
 
 서버를 계속 띄워 두며 자동으로 합치려면 `RSS_SYNC_DIR`를 주고 실행합니다(10분마다, 종료 시 한 번 더). git은 이때도 직접 합니다.
 

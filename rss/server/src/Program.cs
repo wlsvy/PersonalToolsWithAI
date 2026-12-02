@@ -23,7 +23,7 @@ if (args.Contains("--sync"))
     var store = new SqliteStore(cfg.DbPath);
     var sync = new Sync(store, cfg, new Fetcher(store, cfg, logs.CreateLogger<Fetcher>()), logs.CreateLogger<Sync>());
     await sync.RunOnce(CancellationToken.None);
-    Console.WriteLine($"synced: {Path.Combine(cfg.SyncDir, "state")}");
+    Console.WriteLine($"synced: {Path.Combine(cfg.SyncDir, "state", cfg.Profile)}");
     return 0;
 }
 

@@ -30,6 +30,8 @@ public sealed record Config
     public required TimeSpan ShutdownTimeout { get; init; }
     public required bool AllowPrivateFetch { get; init; }
     public required string SyncDir { get; init; }
+    /// Named profile ("" = default): its own DB file and sync folder, so several subscription sets can coexist.
+    public required string Profile { get; init; }
     public required TimeSpan SyncInterval { get; init; }
     public required string SyncMachine { get; init; }
     public required TimeSpan SyncReadTtl { get; init; }
@@ -73,10 +75,12 @@ public sealed record Config
             return def;
         }
 
+        var profile = Str("RSS_PROFILE", "");
+        if (profile != "" && !ProfileName.IsMatch(profile)) errs.Add($"RSS_PROFILE: use lowercase letters, digits, - or _ (\"{profile}\")");
         var c = new Config
         {
             Addr = Str("RSS_ADDR", "127.0.0.1:8080"),
-            DbPath = Str("RSS_DB", "./rss.db"),
+            DbPath = Str("RSS_DB", profile == "" ? "./rss.db" : $"./rss-{profile}.db"),
             Token = Str("RSS_TOKEN", ""),
             Interval = Dur("RSS_INTERVAL", TimeSpan.FromMinutes(30)),
             FetchTimeout = Dur("RSS_FETCH_TIMEOUT", TimeSpan.FromSeconds(20)),
@@ -92,6 +96,7 @@ public sealed record Config
             ShutdownTimeout = Dur("RSS_SHUTDOWN_TIMEOUT", TimeSpan.FromSeconds(10)),
             AllowPrivateFetch = Flag("RSS_ALLOW_PRIVATE_FETCH", false),
             SyncDir = Str("RSS_SYNC_DIR", ""),
+            Profile = profile,
             SyncInterval = Dur("RSS_SYNC_INTERVAL", TimeSpan.FromMinutes(10)),
             SyncMachine = Str("RSS_SYNC_MACHINE", Environment.MachineName),
             SyncReadTtl = Dur("RSS_SYNC_READ_TTL", TimeSpan.FromDays(3)),
@@ -103,6 +108,8 @@ public sealed record Config
         if (errs.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errs));
         return c;
     }
+
+    static readonly Regex ProfileName = new("^[a-z0-9_-]+$", RegexOptions.CultureInvariant);
 
     static readonly Regex DurationPart = new(@"\G(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|ms|s|m|h)", RegexOptions.CultureInvariant);
 

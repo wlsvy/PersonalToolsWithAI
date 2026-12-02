@@ -97,6 +97,22 @@ public class SyncTests
     }
 
     [Fact]
+    public async Task ProfilesDoNotSeeEachOther()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var tmp = new TempDir();
+        var (syncA, a) = Machine(tmp, "a");
+        var (syncW, w) = Machine(tmp, "w", new() { ["RSS_PROFILE"] = "work" });
+        a.AddFeed(Url, "");
+        await syncA.RunOnce(ct, fetchNew: false);
+        await syncW.RunOnce(ct, fetchNew: false);
+
+        Assert.Empty(w.ListFeeds());                              // default profile's file isn't merged into "work"
+        Assert.True(File.Exists(tmp.File("state/work/w.json")));  // and "work" writes under its own folder
+        Assert.Throws<ConfigException>(() => Cfg(new() { ["RSS_PROFILE"] = "Work Profile" }));
+    }
+
+    [Fact]
     public async Task StarredEntryReachesMachineThatNeverSawIt()
     {
         var ct = TestContext.Current.CancellationToken;
