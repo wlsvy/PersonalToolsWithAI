@@ -572,6 +572,12 @@ public partial class MainWindow : Window
         if (_current is { } item) await CopyLinks([item]);
     }
 
+    async void OnCopyMarkdownLink(object? sender, RoutedEventArgs e)
+    {
+        if (_current is { Dto.Url: not "" } i)
+            await CopyText($"[{i.Dto.Title.Replace("[", @"\[").Replace("]", @"\]")}]({i.Dto.Url})", "마크다운 링크");
+    }
+
     async Task CopyLinks(List<EntryItem> items)
     {
         var urls = items.Select(i => i.Dto.Url).Where(u => u != "").ToList();
@@ -611,7 +617,7 @@ public partial class MainWindow : Window
 
     // Same keys as the rss_sample nvim plugin (keymaps.entries), plus vim-style j/k/y.
     const string ShortcutHelp = "s 즐겨찾기 · m 읽음 전환 · gx 링크 열기 · j/k 아래/위 · ]p 더 보기 · r 새로고침 · S 요약 · t 번역 · "
-        + "yy 링크 · yb 본문 · ys 요약문 · yt 번역문 복사 · Esc 요약 칸 닫기 · ? 도움말";
+        + "yy 링크 · ym 마크다운 링크 · yb 본문 · ys 요약문 · yt 번역문 복사 · Esc 요약 칸 닫기 · ? 도움말";
     string? _keyPrefix;
 
     /// Single-key shortcuts (and the two-key gx / ]p / y*), ignored while typing in a text box.
@@ -638,6 +644,7 @@ public partial class MainWindow : Window
                 break;
             case "gx": OnOpenSelected(null, e); break;
             case "yy": OnCopyLinks(null, e); break;
+            case "ym": OnCopyMarkdownLink(null, e); break;
             case "yb": await CopyText(_current == null ? null : _readerText, "본문"); break;
             case "ys": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Summary), "요약문"); break;
             case "yt": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Translation), "번역문"); break;

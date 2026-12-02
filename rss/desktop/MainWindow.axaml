@@ -31,6 +31,7 @@
           <SolidColorBrush x:Key="Muted" Color="#6E6E76" />
           <SolidColorBrush x:Key="Accent" Color="#E8590C" />
           <SolidColorBrush x:Key="AccentSoft" Color="#FDECDF" />
+          <SolidColorBrush x:Key="Selection" Color="#CCD5E1" />
           <SolidColorBrush x:Key="AccentInk" Color="#B54208" />
           <SolidColorBrush x:Key="Danger" Color="#D13438" />
         </ResourceDictionary>
@@ -55,6 +56,7 @@
           <SolidColorBrush x:Key="Muted" Color="#9B9BA3" />
           <SolidColorBrush x:Key="Accent" Color="#FF8A3D" />
           <SolidColorBrush x:Key="AccentSoft" Color="#3B2618" />
+          <SolidColorBrush x:Key="Selection" Color="#3A4553" />
           <SolidColorBrush x:Key="AccentInk" Color="#FFB27F" />
           <SolidColorBrush x:Key="Danger" Color="#FF6B6E" />
         </ResourceDictionary>
@@ -65,6 +67,12 @@
   <Window.Styles>
     <Style Selector="TextBlock, SelectableTextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <!-- Muted selection; Transparent background so a drag that starts on blank space (between paragraphs, line ends) still selects. -->
+    <Style Selector="SelectableTextBlock">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource Selection}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}" />
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource Muted}" />
@@ -518,6 +526,7 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button x:Name="OpenButton" Classes="pill" Content="↗ 링크 열기" Click="OnOpen" />
               <Button x:Name="CopyButton" Classes="pill" Content="링크 복사" Click="OnCopyLink" />
+              <Button Classes="pill" Content="MD 링크 복사" Click="OnCopyMarkdownLink" ToolTip.Tip="[제목](주소) 형식으로 복사 (ym)" />
               <Button x:Name="StarButton" Classes="pill" Content="☆ 즐겨찾기" Click="OnStar" />
               <Button Classes="pill" Content="안 읽음으로" Click="OnMarkUnread" />
             </StackPanel>
