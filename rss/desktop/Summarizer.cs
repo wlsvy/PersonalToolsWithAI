@@ -14,7 +14,28 @@ public static class Summarizer
     public const string Summary = "summary", Translation = "translation";
     public static readonly string[] Kinds = [Summary, Translation];
 
-    static string CachePath(long id, string kind) => Path.Combine(CacheDir, kind == Summary ? $"{id}.md" : $"{id}.ko.md");
+    /// Active profile ("" = default). Entry ids restart per server DB, so each profile keeps its own cache folder.
+    public static string Profile { get; set; } = "";
+
+    static string CachePath(long id, string kind)
+    {
+        var dir = Profile == "" ? CacheDir
+            : Path.Combine(CacheDir, string.Concat(Profile.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)));
+        return Path.Combine(dir, kind == Summary ? $"{id}.md" : $"{id}.ko.md");
+    }
+
+    /// Deletes saved summaries/translations older than maxAge (by when they were made), across all profiles.
+    // ponytail: age from the write time, so a result read often still expires; touch on read if that matters.
+    public static void Prune(TimeSpan maxAge)
+    {
+        if (!Directory.Exists(CacheDir)) return;
+        var cutoff = DateTime.UtcNow - maxAge;
+        foreach (var f in Directory.EnumerateFiles(CacheDir, "*.md", SearchOption.AllDirectories))
+        {
+            try { if (File.GetLastWriteTimeUtc(f) < cutoff) File.Delete(f); }
+            catch (IOException) { } // in use or gone: try again next start
+        }
+    }
 
     public static string? Cached(long id, string kind) => File.Exists(CachePath(id, kind)) ? File.ReadAllText(CachePath(id, kind)) : null;
 
@@ -45,6 +66,7 @@ public static class Summarizer
     public static async Task<string> Run(string kind, long id, string url, string text)
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
+        var cachePath = CachePath(id, kind); // fixed now, so switching profiles mid-run can't misfile the result
         var psi = new ProcessStartInfo("claude")
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -67,8 +89,8 @@ public static class Summarizer
             throw new InvalidOperationException(((await stderr) + (await stdout)).Trim() is { Length: > 0 } m ? m : $"claude exit {p.ExitCode}");
 
         var summary = (await stdout).Trim();
-        Directory.CreateDirectory(CacheDir);
-        await File.WriteAllTextAsync(CachePath(id, kind), summary);
+        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+        await File.WriteAllTextAsync(cachePath, summary);
         return summary;
     }
 }

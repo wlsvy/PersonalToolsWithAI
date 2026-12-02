@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         _weatherTimer.Tick += async (_, _) => await ApplyBackground();
         _weatherTimer.Start();
         _ = ApplyBackground();
+        Summarizer.Prune(TimeSpan.FromDays(5));
     }
 
     void SaveSettings()
@@ -266,6 +267,7 @@ public partial class MainWindow : Window
             Profiles = [.. _settings.Profiles!.Select(p => p.Name == _settings.ActiveProfile ? p with { ServerUrl = url, Token = token } : p)],
         };
         _api = new ApiClient(s.ServerUrl, s.Token);
+        Summarizer.Profile = s.ActiveProfile == DefaultProfile ? "" : s.ActiveProfile;
         await LoadFeeds();
         SaveSettings();
         SettingsButton.Flyout?.Hide();

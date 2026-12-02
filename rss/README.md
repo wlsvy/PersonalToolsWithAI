@@ -63,7 +63,7 @@ cd rss/desktop && dotnet run
 - 연결 정보는 `%APPDATA%/rss-desktop/settings.json`(macOS는 `~/.config/rss-desktop/`)에 평문으로 저장합니다.
 - 본문은 HTML을 일반 텍스트로 바꿔 보여 줍니다. 이미지나 표는 원문 열기로 봅니다.
 - 단축키(nvim 샘플과 같은 키, 글 목록의 선택 항목 기준): `s` 즐겨찾기, `m` 읽음 전환, `gx` 링크 열기, `j`/`k` 아래/위, `]p` 더 보기, `r` 새로고침, `?` 도움말. 입력칸에 커서가 있을 때는 동작하지 않습니다.
-- Claude(`claude -p`, sonnet, mytools와 같은 프롬프트): `S` 요약, `t` 번역. 결과는 본문 오른쪽 칸에 나오고 `Esc`로 닫습니다. 만든 결과는 `%LOCALAPPDATA%/rss-desktop/summaries/`에 저장합니다.
+- Claude(`claude -p`, sonnet, mytools와 같은 프롬프트): `S` 요약, `t` 번역. 결과는 본문 오른쪽 칸에 나오고 `Esc`로 닫습니다. 만든 결과는 `%LOCALAPPDATA%/rss-desktop/summaries/`(기본 프로필) 또는 그 아래 `<프로필>/`에 저장하고, 만든 지 5일이 지난 결과는 앱을 켤 때 지웁니다.
 - 복사: `yy` 링크, `yb` 본문, `ys` 요약문, `yt` 번역문.
 
 ## nvim (학습용 샘플)
