@@ -3,7 +3,9 @@
     "rss-server": {
       "commandName": "Project",
       "environmentVariables": {
-        "RSS_TOKEN": "a436b6acdc0cf6a2740e85f1c441ca9f"
+        "RSS_TOKEN": "a436b6acdc0cf6a2740e85f1c441ca9f",
+        // Lets feeds on localhost (e.g. RSSHub at :1200) through the private-address block.
+        "RSS_ALLOW_PRIVATE_FETCH": "1"
       }
     }
   }
