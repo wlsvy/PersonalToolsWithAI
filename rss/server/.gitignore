@@ -4,3 +4,5 @@
 bin/
 obj/
 /out/
+/rss-server
+/state/

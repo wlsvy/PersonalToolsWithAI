@@ -54,3 +54,8 @@ Thumbs.db
 
 ## Claude Code (개인 권한 설정)
 .claude/settings.local.json
+
+## Tool caches (.NET CLI home, NuGet config copies, sandbox runs)
+.local/
+.nuget/
+Library/
