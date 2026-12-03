@@ -62,6 +62,7 @@ cd rss/desktop && dotnet run
 - 프로필: ⚙ → 프로필에서 고르고 "프로필 변경"을 누르면 그 프로필의 서버 주소·토큰으로 다시 연결합니다. 처음에는 "기본"(지금 연결)과 "work"(`http://127.0.0.1:8081`)가 있습니다. "+ 추가"는 아래 서버 주소·토큰으로 새 프로필을 만듭니다. 프로필마다 서버를 따로 띄웁니다: `RSS_PROFILE=work RSS_ADDR=127.0.0.1:8081 RSS_TOKEN=<토큰> dotnet run --project server/src`
 - 연결 정보는 `%APPDATA%/rss-desktop/settings.json`(macOS는 `~/.config/rss-desktop/`)에 평문으로 저장합니다.
 - 본문은 HTML을 일반 텍스트로 바꿔 보여 줍니다. 이미지나 표는 원문 열기로 봅니다.
+- 대분류 Finance(Videos 옆)의 "전체"는 WTI·브렌트유·원/달러·원/100엔·나스닥의 1개월 일별 종가 차트입니다(Yahoo Finance, 데스크톱이 직접 받고 저장하지 않음). 종목은 `desktop/Markets.cs`의 `Symbols`에서 바꿉니다. 증권 뉴스 피드를 `Finance` 폴더로 옮기면 이 대분류 아래에 보입니다.
 - 단축키(nvim 샘플과 같은 키, 글 목록의 선택 항목 기준): `s` 즐겨찾기, `m` 읽음 전환, `gx` 링크 열기, `j`/`k` 아래/위, `]p` 더 보기, `r` 새로고침, `?` 도움말. 입력칸에 커서가 있을 때는 동작하지 않습니다.
 - Claude(`claude -p`, sonnet, mytools와 같은 프롬프트): `S` 요약, `t` 번역. 결과는 본문 오른쪽 칸에 나오고 `Esc`로 닫습니다. 만든 결과는 `%LOCALAPPDATA%/rss-desktop/summaries/`(기본 프로필) 또는 그 아래 `<프로필>/`에 저장하고, 만든 지 5일이 지난 결과는 앱을 켤 때 지웁니다.
 - 복사: `yy` 링크, `ym` 마크다운 링크(`[제목](주소)`), `yb` 본문, `ys` 요약문, `yt` 번역문.
@@ -93,6 +94,7 @@ nvim --headless -u NONE --cmd "set rtp+=rss/nvim-sample" -l rss/nvim-sample/test
 ## 보안 메모
 
 - 피드 본문 HTML은 서버가 저장할 때 정리합니다(HtmlSanitizer). 웹앱은 CSP로 한 번 더 막습니다.
+- RSS가 없는 목록 페이지(현재 한경 `/premium9/...`, `/mr`)는 그 주소를 그대로 구독하면 서버가 HTML 목록을 피드로 바꿉니다. 사이트를 더하려면 `server/src/HtmlList.cs`의 `Sites`에 규칙(호스트, 경로, CSS 선택자)을 한 줄 넣습니다.
 - 글 링크는 http/https만 남기고, 내부망 주소(127.0.0.1, 192.168.x, 169.254.x, Tailscale 100.x 등)의 피드는 기본으로 가져오지 않습니다. 로컬 RSSHub 같은 내부 피드를 쓰려면 `RSS_ALLOW_PRIVATE_FETCH=1`을 설정합니다. 차단 모드에서는 `HTTPS_PROXY` 같은 프록시 설정을 무시합니다.
 - 웹앱 CSP는 `index.html`의 meta 태그로만 적용합니다(HTTP 헤더는 보내지 않습니다).
 - 토큰은 웹앱의 localStorage에 저장됩니다.

@@ -38,9 +38,10 @@ public partial class MainWindow : Window
     EntryItem? _current;
     bool _suppressFeedSelection;
     List<FeedNode> _feedRoots = [];
-    /// "all" | "articles" | "pictures" | "videos" — filters the tree by top-level folder.
+    /// "all" | "articles" | "pictures" | "videos" | "finance" — filters the tree by top-level folder.
     string _view = "all";
-    static readonly string[] MediaTops = [FeedNode.Pictures, FeedNode.Videos];
+    /// Top folders with their own view; Articles' "전체" is everything else.
+    static readonly string[] MediaTops = [FeedNode.Pictures, FeedNode.Videos, FeedNode.Finance];
     Dictionary<long, string> _feedIcons = [];
     Settings _settings;
     bool _backgroundReady;
@@ -295,6 +296,13 @@ public partial class MainWindow : Window
     {
         if (_api == null) return;
         var node = SelectedNode;
+        // Finance view's "전체" is the market dashboard; its Starred and feeds list entries as usual.
+        MarketsPage.IsVisible = _view == "finance" && node is null or { Key: "all" };
+        if (MarketsPage.IsVisible)
+        {
+            MarketCards.ItemsSource = await Markets.Load();
+            return;
+        }
         var (category, exclude) = Scope(node);
         var starred = node?.IsStarred == true;
         if (reset) SetGridMode(node is { Key: "all" } || starred ? _view is "pictures" or "videos" : node?.IsMedia == true);
@@ -323,18 +331,19 @@ public partial class MainWindow : Window
         {
             "pictures" => (FeedNode.Pictures, null),
             "videos" => (FeedNode.Videos, null),
+            "finance" => (FeedNode.Finance, null),
             "articles" => (null, MediaTops),
             _ => (null, null),
         },
     };
 
-    static readonly Dictionary<string, string> ViewNames = new() { ["all"] = "전체", ["articles"] = "Articles", ["pictures"] = "Pictures", ["videos"] = "Videos" };
+    static readonly Dictionary<string, string> ViewNames = new() { ["all"] = "전체", ["articles"] = "Articles", ["pictures"] = "Pictures", ["videos"] = "Videos", ["finance"] = "Finance" };
 
     void UpdateViewBar(List<Feed> feeds)
     {
         int Unread(string v) => feeds.Where(f => v == "all" || FeedNode.ViewOf(f.Category) == v).Sum(f => f.Unread);
         foreach (var (v, button, count) in new[] { ("all", ViewAll, ViewAllCount), ("articles", ViewArticles, ViewArticlesCount),
-                     ("pictures", ViewPictures, ViewPicturesCount), ("videos", ViewVideos, ViewVideosCount) })
+                     ("pictures", ViewPictures, ViewPicturesCount), ("videos", ViewVideos, ViewVideosCount), ("finance", ViewFinance, ViewFinanceCount) })
         {
             button.Classes.Set("selected", v == _view);
             var n = Unread(v);
@@ -468,9 +477,14 @@ public partial class MainWindow : Window
     }
 
     /// Claude panel on the right of the article: summary and translation. Opened by S / t, closed by Esc.
+    // Width the user dragged the panel to; kept across S / t and Esc for this session.
+    double _aiWidth = 380;
+
     void ShowAiPanel(bool on)
     {
-        ReaderSplit.ColumnDefinitions[2].Width = on ? new GridLength(380) : new GridLength(0);
+        var col = ReaderSplit.ColumnDefinitions[2];
+        if (SummaryView.IsVisible && col.ActualWidth > 0) _aiWidth = col.ActualWidth;
+        col.Width = on ? new GridLength(_aiWidth) : new GridLength(0);
         SummarySplitter.IsVisible = SummaryView.IsVisible = on;
     }
 
@@ -696,7 +710,7 @@ public partial class MainWindow : Window
     async void OnReadAll(object? sender, RoutedEventArgs e)
     {
         // Starred's scope is the whole view; "모두 읽음" there would mark everything read.
-        if (_api == null || SelectedNode?.IsStarred == true) return;
+        if (_api == null || SelectedNode?.IsStarred == true || MarketsPage.IsVisible) return;
         await Run(async () =>
         {
             var (category, exclude) = Scope(SelectedNode);

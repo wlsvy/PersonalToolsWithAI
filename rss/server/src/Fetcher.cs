@@ -73,7 +73,8 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
         if (resp.StatusCode == HttpStatusCode.NotModified) return (null, meta);
         if (resp.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"http status {(int)resp.StatusCode}");
 
-        var parsed = Parse(await ReadLimited(resp, ct));
+        var body = await ReadLimited(resp, ct);
+        var parsed = HtmlList.Handles(fd.Url) ? HtmlList.Parse(fd.Url, body) : Parse(body);
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         meta = meta with

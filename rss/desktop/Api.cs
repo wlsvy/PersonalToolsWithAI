@@ -195,10 +195,12 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
     /// Top-level folders that act as views (Folo-like): their feeds show as a picture / thumbnail grid.
     public const string Pictures = "Pictures";
     public const string Videos = "Videos";
+    /// Top folder of the Finance view; its "전체" shows the market dashboard (Markets.cs).
+    public const string Finance = "Finance";
 
-    /// View a folder path belongs to: "pictures", "videos" or "articles" (everything else).
+    /// View a folder path belongs to: "pictures", "videos", "finance" or "articles" (everything else).
     public static string ViewOf(string category) =>
-        Under(category, Pictures) ? "pictures" : Under(category, Videos) ? "videos" : "articles";
+        Under(category, Pictures) ? "pictures" : Under(category, Videos) ? "videos" : Under(category, Finance) ? "finance" : "articles";
 
     static bool Under(string category, string top) => category == top || category.StartsWith(top + "/");
 

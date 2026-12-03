@@ -11,6 +11,7 @@ server/                    (repo-root global.json opts `dotnet test` into Micros
     Store.cs               domain records (Feed, Entry, EntryFilter, UnreadCount) + IStore + SqliteStore
     migrations/*.sql       embedded resources, applied by PRAGMA user_version
     FeedClient.cs          HttpClient with SSRF guard, IsPublic, WebUrl
+    HtmlList.cs            custom feeds: list pages without RSS → SyndicationFeed (per-site CSS selector rules)
     Fetcher.cs             BackgroundService: conditional GET, SyndicationFeed parse, HtmlSanitizer, store upsert
     Opml.cs                XDocument Parse/Write; no store dependency
     Api.cs                 /api/v1 endpoints, auth middleware, error mapping, JSON body limits
