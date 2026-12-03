@@ -40,7 +40,7 @@
 | # | 요구사항 | 상태 |
 |---|----------|------|
 | 25 | 본문을 원문 페이지에서 가져와 보여주기(Folo처럼) | #34로 대신함: 본문 텍스트만 가져오고 대표 이미지는 가져오지 않습니다 |
-| 24 | Folo의 Pictures 목록 피드(NASA APOD, 1x.com, Magnum Photos) 추가 | 보류: 공식 피드가 없거나 이미지가 없습니다. RSSHub를 직접 띄울지 정해야 합니다 |
+| 24 | Folo의 Pictures 목록 피드(NASA APOD, 1x.com, Magnum Photos) 추가 | 일부 완료: WSL Docker로 RSSHub를 띄워 APOD를 `http://localhost:1200/nasa/apod`로 등록했습니다(서버는 `RSS_ALLOW_PRIVATE_FETCH=1`). 1x.com, Magnum은 아직입니다 |
 | 1 | deskcat 페이지(MM-기술/DB마이그레이션)를 RSS로 받아 보기 | 취소: 조사해 보니 공식 RSS·API가 없고 별도 브리지가 필요해서 사용자가 접었습니다 |
 | 18 | RSS가 없는 사이트도 폴링해서 피드처럼 보기 (샘플: Reddit r/dotnet) | 취소: Reddit API가 앱 승인 절차를 요구해서 하지 않기로 했습니다 (구현 후 되돌림) |
 
