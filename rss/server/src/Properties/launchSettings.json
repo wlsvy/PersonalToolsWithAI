@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "rss-server": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "RSS_TOKEN": "a436b6acdc0cf6a2740e85f1c441ca9f"
+      }
+    }
+  }
+}

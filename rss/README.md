@@ -33,8 +33,10 @@ git push        # 다른 PC로 넘길 때 직접
 서버를 계속 띄워 두며 자동으로 합치려면 `RSS_SYNC_DIR`를 주고 실행합니다(10분마다, 종료 시 한 번 더). git은 이때도 직접 합니다.
 
 ```bash
-RSS_SYNC_DIR=C:/Workspace/PersonalToolsWithAI/rss RSS_TOKEN=<토큰> dotnet run --project server/src
+dotnet run --project server/src
 ```
+
+- `RSS_TOKEN`은 `server/src/Properties/launchSettings.json`에서 읽습니다(`dotnet run`일 때만). `RSS_SYNC_DIR`를 주지 않으면 실행 파일 위쪽에서 `sync.sh`가 있는 폴더(이 `rss/`)를 찾아 씁니다.
 
 - 파일: `state/<머신>.json`은 이 PC의 스냅샷입니다. PC마다 자기 파일만 쓰므로 pull이 충돌하지 않습니다. 다른 리더로 옮길 OPML은 위의 내보내기로 받습니다.
 - 머신 이름은 `RSS_SYNC_MACHINE`(기본: OS 머신 이름을 소문자로, `[a-z0-9_-]` 밖의 문자는 `-`로)입니다.
