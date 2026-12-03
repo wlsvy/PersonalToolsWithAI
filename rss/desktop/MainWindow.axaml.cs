@@ -300,7 +300,9 @@ public partial class MainWindow : Window
         MarketsPage.IsVisible = _view == "finance" && node is null or { Key: "all" };
         if (MarketsPage.IsVisible)
         {
-            MarketCards.ItemsSource = await Markets.Load();
+            var (range, bar) = (MarketRange.SelectedIndex, MarketBar.SelectedIndex);
+            MarketsNote.Text = Markets.Describe(range, bar);
+            MarketCards.ItemsSource = await Markets.Load(range, bar);
             return;
         }
         var (category, exclude) = Scope(node);
@@ -474,6 +476,11 @@ public partial class MainWindow : Window
         try { text = await site.Comments(full); }
         catch (Exception e) { text = "(댓글을 가져오지 못했습니다: " + e.Message + ")"; }
         if (_current == item) CommentsText.Text = text;
+    }
+
+    async void OnMarketOptionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (MarketsPage?.IsVisible == true) await LoadEntries(true);
     }
 
     /// Claude panel on the right of the article: summary and translation. Opened by S / t, closed by Esc.

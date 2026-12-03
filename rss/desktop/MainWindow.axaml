@@ -570,11 +570,20 @@
       <!-- Finance view's "전체": market cards (Markets.cs) over the list and reader columns. -->
       <DockPanel x:Name="MarketsPage" Grid.Column="2" Grid.ColumnSpan="3" IsVisible="False" Background="{DynamicResource SurfaceBg}">
         <DockPanel DockPanel.Dock="Top" Margin="24,16,24,4">
-          <Button DockPanel.Dock="Right" Classes="pill" Content="새로고침" Click="OnRefresh" ToolTip.Tip="다시 받기 (r)" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+            <ComboBox x:Name="MarketBar" SelectedIndex="0" SelectionChanged="OnMarketOptionChanged">
+              <ComboBoxItem Content="일봉" /><ComboBoxItem Content="주봉" />
+            </ComboBox>
+            <ComboBox x:Name="MarketRange" SelectedIndex="1" SelectionChanged="OnMarketOptionChanged">
+              <ComboBoxItem Content="1주일" /><ComboBoxItem Content="1개월" /><ComboBoxItem Content="1년" />
+              <ComboBoxItem Content="3년" /><ComboBoxItem Content="10년" />
+            </ComboBox>
+            <Button Classes="pill" Content="새로고침" Click="OnRefresh" ToolTip.Tip="다시 받기 (r)" />
+          </StackPanel>
           <TextBlock Text="Finance" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" x:Name="MarketsNote" Classes="muted" FontSize="12" Margin="24,0,24,8"
-                   Text="일별 종가 1개월, 등락은 전일 종가 대비 (Yahoo Finance)" />
+                   Text="Yahoo Finance 종가" />
         <ScrollViewer>
           <ItemsControl x:Name="MarketCards" Margin="16,0,16,16">
             <ItemsControl.ItemsPanel>
