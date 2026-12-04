@@ -27,7 +27,7 @@ Single source of truth for every tunable. Code reads config only through `Config
 | `RSS_PROFILE` | string | empty | named profile (`[a-z0-9_-]+`): default DB becomes `./rss-<profile>.db` (unless `RSS_DB` is set) and sync files go to `state/<profile>/`; profiles never merge each other's files. Empty = `./rss.db`, `state/` |
 | `RSS_SYNC_INTERVAL` | duration | `10m` | merge + write period; also runs once on shutdown |
 | `RSS_SYNC_MACHINE` | string | OS machine name | names this machine's state file; lowercased, chars outside `[a-z0-9_-]` → `-` |
-| `RSS_SYNC_READ_TTL` | duration | `72h` | read records dropped from the file this long after being read (DB keeps the flag); stars never expire |
+| `RSS_SYNC_READ_TTL` | duration | `6h` | read records dropped from the file this long after being read (DB keeps the flag); stars never expire |
 | `RSS_SYNC_DELETE_TTL` | duration | `720h` | how long feed-deletion tombstones stay in the file |
 - `--sync` (CLI switch): run one sync (`Sync.RunOnce`) with the env above and exit; no web host. Without `RSS_SYNC_DIR` it uses the nearest folder above the app that holds `sync.sh` (this repo's `rss/`). Used by `rss/sync.sh`.
 - Validation at startup: bad duration/int, non-positive values, `RSS_PAGE_DEFAULT > RSS_PAGE_MAX` → exit with message. Durations use Go syntax (`30m`, `1h30m`, `500ms`) so existing env files keep working. `RSS_ADDR` `:8080` = all interfaces.

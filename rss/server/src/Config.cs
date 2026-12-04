@@ -99,7 +99,7 @@ public sealed record Config
             Profile = profile,
             SyncInterval = Dur("RSS_SYNC_INTERVAL", TimeSpan.FromMinutes(10)),
             SyncMachine = Str("RSS_SYNC_MACHINE", Environment.MachineName),
-            SyncReadTtl = Dur("RSS_SYNC_READ_TTL", TimeSpan.FromDays(3)),
+            SyncReadTtl = Dur("RSS_SYNC_READ_TTL", TimeSpan.FromHours(6)),
             SyncDeleteTtl = Dur("RSS_SYNC_DELETE_TTL", TimeSpan.FromDays(30)),
         };
         if (c.Token == "") errs.Add("RSS_TOKEN is required");
