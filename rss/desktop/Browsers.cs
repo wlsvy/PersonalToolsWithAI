@@ -53,7 +53,9 @@ public static class Browsers
     public static bool TryOpen(string kind, string profile, Uri uri)
     {
         if (Paths(kind) is not { Exe.Length: > 0 } p || uri.Scheme is not ("http" or "https")) return false;
-        var psi = new ProcessStartInfo(p.Exe) { UseShellExecute = false };
+        // Shell execute: CreateProcess would duplicate this GUI app's std handles, which fails (Win32 50) when they aren't real
+        // handles (e.g. started from a Git Bash terminal).
+        var psi = new ProcessStartInfo(p.Exe) { UseShellExecute = true };
         if (profile != "") psi.ArgumentList.Add("--profile-directory=" + profile);
         psi.ArgumentList.Add(uri.AbsoluteUri);
         using var _ = Process.Start(psi);

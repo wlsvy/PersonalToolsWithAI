@@ -216,12 +216,14 @@ public partial class MainWindow : Window
         try
         {
             Status.Text = "…";
+            ToolTip.SetTip(Status, null);
             await action();
             Status.Text = done ?? "";
         }
         catch (Exception e)
         {
             Status.Text = "오류: " + e.Message;
+            ToolTip.SetTip(Status, e.ToString()); // type + stack, for errors whose message alone doesn't say where
         }
     }
 
