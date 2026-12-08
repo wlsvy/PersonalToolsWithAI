@@ -83,6 +83,33 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="LetterSpacing" Value="0.8" />
     </Style>
+    <!-- Claude panel background: one slow turn every 12 s (only drawn while the panel is visible). -->
+    <Style Selector="Border.glow">
+      <Style.Animations>
+        <Animation Duration="0:0:12" IterationCount="Infinite">
+          <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <!-- Busy indicator: a 3/4 ring that keeps turning while visible. Each Arc needs its own RotateTransform;
+         Avalonia 12 has no animator for RenderTransform itself. -->
+    <Style Selector="Arc.spinner">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="StartAngle" Value="0" />
+      <Setter Property="SweepAngle" Value="270" />
+      <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="Infinite">
+          <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
 
     <!-- Buttons: quiet by default, filled for the primary action. -->
     <Style Selector="Button.ghost">
@@ -551,19 +578,35 @@
           </Grid>
           <GridSplitter x:Name="SummarySplitter" Grid.Column="1" ResizeDirection="Columns" IsVisible="False" />
           <!-- Claude panel (keyboard only): S summary, t translation, ys/yt copy, Esc close. -->
-          <ScrollViewer x:Name="SummaryView" Grid.Column="2" IsVisible="False">
+          <Panel x:Name="SummaryView" Grid.Column="2" IsVisible="False" ClipToBounds="True" SizeChanged="OnAiPanelSizeChanged">
+          <!-- Acrylic gradient layer, sized to the panel's diagonal so it covers every corner while it turns. -->
+          <Border x:Name="AiGlow" Classes="glow">
+            <Border.RenderTransform><RotateTransform /></Border.RenderTransform>
+          </Border>
+          <ScrollViewer>
             <StackPanel Margin="24,28,24,48" Spacing="18">
               <TextBlock Classes="muted" FontSize="12" Text="S 요약 · t 번역 · ys/yt 복사 · Esc 닫기" />
               <StackPanel x:Name="SummarySection" Spacing="8" IsVisible="False">
-                <TextBlock Classes="section" Text="CLAUDE 요약" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="section" Text="CLAUDE 요약" />
+                  <Arc x:Name="SummarySpinner" Classes="spinner" IsVisible="False">
+                    <Arc.RenderTransform><RotateTransform /></Arc.RenderTransform>
+                  </Arc>
+                </StackPanel>
                 <SelectableTextBlock x:Name="SummaryText" TextWrapping="Wrap" FontSize="14" LineHeight="24" />
               </StackPanel>
               <StackPanel x:Name="TranslationSection" Spacing="8" IsVisible="False">
-                <TextBlock Classes="section" Text="번역" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="section" Text="번역" />
+                  <Arc x:Name="TranslationSpinner" Classes="spinner" IsVisible="False">
+                    <Arc.RenderTransform><RotateTransform /></Arc.RenderTransform>
+                  </Arc>
+                </StackPanel>
                 <SelectableTextBlock x:Name="TranslationText" TextWrapping="Wrap" FontSize="14" LineHeight="24" />
               </StackPanel>
             </StackPanel>
           </ScrollViewer>
+          </Panel>
           </Grid>
         </DockPanel>
       </Panel>
