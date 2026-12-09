@@ -35,6 +35,7 @@
 | 본문 Markdown 복사 | 페이지 본문만 Markdown으로 복사 | [clip-markdown.md](features/clip-markdown.md) | [clip-markdown.ai.md](features/clip-markdown.ai.md) |
 | 요약·번역 | 글 요약 → 원하면 전문 번역 | [summarize.md](features/summarize.md) | [summarize.ai.md](features/summarize.ai.md) |
 | 클립보드 기록 | 최근 복사한 텍스트 5개를 popup에서 다시 복사합니다 | [clip-history.md](features/clip-history.md) | [clip-history.ai.md](features/clip-history.ai.md) |
+| 문장 골라 선택 (hop) | `Alt+Shift+H` → 문장 라벨 입력 → 그 문장 선택 | [hop.md](features/hop.md) | [hop.ai.md](features/hop.ai.md) |
 
 ## 폴더 구조
 
@@ -52,6 +53,7 @@ mytools/                    # chrome://extensions 에서 이 폴더를 로드
     ├── text-expander/      # content script
     ├── clip-markdown/      # (+ vendor/: Readability, turndown)
     ├── clip-history/       # content script (copy/cut 감지)
+    ├── hop/                # 주입 스크립트 (문장 라벨)
     └── summarize/
 
 native-host/                # 확장 밖. Chrome이 실행하는 로컬 Node 스크립트
@@ -64,7 +66,7 @@ docs/
 
 | 권한 | 쓰는 기능 | 이유 |
 |---|---|---|
-| `activeTab`, `scripting` | 흑백, 본문 복사 | 현재 탭에 스크립트 주입 |
+| `activeTab`, `scripting` | 흑백, 본문 복사, hop | 현재 탭에 스크립트 주입 |
 | `host_permissions: <all_urls>` | 요약 (popup 탭 목록) | 활성 탭이 아닌 탭에 주입 |
 | `tabs` | 탭 목록, 요약 | 다른 탭의 제목·URL 읽기 |
 | `content_scripts: <all_urls>` | 텍스트 치환, 클립보드 기록 | 모든 페이지 입력·복사 감지 |

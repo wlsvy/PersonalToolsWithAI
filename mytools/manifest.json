@@ -23,6 +23,10 @@
       "suggested_key": { "default": "Alt+Shift+J" },
       "description": "요약·번역 (사이드 패널)"
     },
+    "hop": {
+      "suggested_key": { "default": "Alt+Shift+H" },
+      "description": "문장 골라 선택 (hop)"
+    },
     "copy-tab-urls": {
       "description": "선택한 탭 URL 복사"
     }

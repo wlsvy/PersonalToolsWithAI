@@ -11,7 +11,7 @@
 | `mytools/features/clip-markdown/vendor/Readability.js` | Mozilla Readability (본문 판별) |
 | `mytools/features/clip-markdown/vendor/turndown.js` | HTML → Markdown |
 | `mytools/popup/popup.js` | `#clip` / `#clip-append` 버튼 → `clip(append)` → `navigator.clipboard.readText/writeText` |
-| `mytools/background.js` | `MENUS.clip` / `MENUS['clip-append']` → `copyText(text, { append })` (offscreen 경유) |
+| `mytools/background.js` | `MENUS.clip` / `MENUS['clip-append']` → `copyText(text, { append })` (offscreen 경유). `MENUS.clip`은 `contexts: ['all', 'tab']`: 탭 우클릭이면 `tab` = 우클릭한 탭 |
 | `mytools/offscreen/offscreen.{html,js}` | `{ type: 'copy', text }` → `execCommand('copy')`, `{ type: 'paste' }` → `execCommand('paste')` 결과 반환 |
 
 ## 추출 흐름

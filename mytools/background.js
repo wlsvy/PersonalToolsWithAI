@@ -8,6 +8,8 @@ const MENUS = {
   grayscale: { title: '흑백 전환', run: (tab) => toggleGrayscale(tab.id) },
   clip: {
     title: '본문 Markdown 복사',
+    // 탭 우클릭이면 tab은 우클릭한 탭(활성 탭이 아닐 수 있음)
+    contexts: ['all', 'tab'],
     run: async (tab) => {
       const md = await clipMarkdown(tab.id);
       // 본문을 못 찾았으면 기존 클립보드를 비우지 않는다
@@ -31,6 +33,13 @@ const MENUS = {
         ? [tab]
         : await chrome.tabs.query({ highlighted: true, windowId: tab?.windowId ?? chrome.windows.WINDOW_ID_CURRENT });
       await copyText(tabs.map((t) => t.url).join('\n'));
+    },
+  },
+  hop: {
+    title: '문장 골라 선택 (hop)',
+    run: async (tab) => {
+      tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['features/hop/hop.js'] });
     },
   },
   summary: { title: '요약·번역 (새 탭)', run: (tab) => openSummary(tab) },
@@ -82,6 +91,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'summary-panel') fillSummary(msg.key, msg.tab);
   if (msg.type === 'clip-history') rememberClip(msg.text);
+  if (msg.type === 'hop-copy') copyText(msg.text).catch((e) => console.error('hop-copy', e));
 });
 
 // service worker에는 navigator.clipboard가 없어 offscreen 문서에서 쓴다
