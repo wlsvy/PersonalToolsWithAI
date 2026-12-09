@@ -609,13 +609,12 @@
       "guid": "https://www.openculture.com/?p=1128967",
       "read": false,
       "readAt": 0,
-      "starred": true,
-      "starredAt": 1796245538727,
-      "url": "https://www.openculture.com/2026/11/what-makes-notre-dame-cathedral-a-masterpiece-of-gothic-architecture.html",
-      "title": "What Makes Notre-Dame Cathedral a Masterpiece of Gothic Architecture",
-      "author": "Colin Marshall",
-      "published": 1795165205,
-      "image": "https://i.ytimg.com/vi/-bqA022KHvs/maxresdefault.jpg"
+      "starred": false,
+      "starredAt": 1796803097252,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
     },
     {
       "feedUrl": "https://bbs.ruliweb.com/news/rss",
