@@ -568,6 +568,8 @@
             <SelectableTextBlock x:Name="EntryBody" TextWrapping="Wrap" FontSize="15" LineHeight="26" />
           </StackPanel>
           </ScrollViewer>
+          <!-- f (hop): sentence labels over the body, coordinates relative to BodyScroll. -->
+          <Canvas x:Name="HopLayer" IsHitTestVisible="False" ClipToBounds="True" />
           <GridSplitter x:Name="CommentsSplitter" Grid.Row="1" Classes="rows" ResizeDirection="Rows" IsVisible="False" />
           <ScrollViewer x:Name="CommentsScroll" Grid.Row="2" IsVisible="False">
             <StackPanel MaxWidth="760" Margin="40,18,40,40" Spacing="10">
