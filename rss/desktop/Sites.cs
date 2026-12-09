@@ -24,6 +24,12 @@ public static partial class Sites
 
     public static SiteOverride? For(EntryDto e) => All.FirstOrDefault(s => s.Matches(e));
 
+    /// YouTube video entry: thumbnails are shown in black and white.
+    public static bool IsYouTube(EntryDto e) =>
+        Host(e.Url) is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "youtu.be" || (Host(e.Image)?.EndsWith("ytimg.com") ?? false);
+
+    static string? Host(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : null;
+
     [GeneratedRegex(@"news\.ycombinator\.com/item\?id=(\d+)")]
     private static partial Regex HnLink();
 

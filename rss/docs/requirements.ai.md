@@ -37,7 +37,6 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 | 50 | Mark Hankyung premium (paywalled) articles in the body | done | `Article.Extract`: page has `[class~=paywall], break` (checked before chrome removal) → wraps the extracted teaser with `PaywallTop` ("🔒 유료 기사…") and `PaywallEnd`. Hankyung serves non-subscribers only the paragraphs before `<break>`; full text needs login — not fetched with cookies by design. Cached hankyung bodies cleared again (7). Test in `ArticleTests` |
 | 35 | Claude summary per article like mytools (side tab) | done | reader right side tab ✦ 요약 opens a 380px panel beside the article (splitter; stays open across entries; opening summarizes the current entry, switching entries only shows a cached summary or a 만들기 button); `desktop/Summarizer.cs` runs `claude -p --model sonnet --system-prompt <native-host/prompts/summary.md or sites/<host label>.md> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config` in temp cwd, text on stdin; cached in `%LOCALAPPDATA%/rss-desktop/summaries/<id>.md`; markdown shown as plain text; prompts found by walking up from the app dir |
 | 15 | Grouping (categories) | done | nested folder paths, `FeedTree` (`FeedNode.Build`) |
-| 16 | Top-level class; `Pictures` feeds as image grid (Folo-like) | done | `FeedNode.IsPictures`, `ListBox.entries.grid` style (WrapPanel cards), `Thumbs` loader, entry `image` |
 
 #### Dropped / open
 | # | Requirement (user's words, condensed) | Status | Where |
@@ -52,11 +51,19 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 |---|---|---|---|
 | 36 | Per-site reader overrides; Hacker News: split reader, article on top, comments below | done | `desktop/Sites.cs` `SiteOverride(Name, Matches, IgnoreFeedBody, NoArticle, Comments)` list; HN matched by `news.ycombinator.com/item?id=` in the feed body, comments from `https://hn.algolia.com/api/v1/items/<id>` as indented text, Ask/Show HN (link = HN) skip the article fetch. Reader `BodyView` rows `*,Auto,*` with `GridSplitter.rows`. No WebView in Avalonia 12, so "원문" = extracted text |
 
-### 4. Frontend — desktop UI and input
-#### Core
+### 4. Feed display — entry list, grid, thumbnails
 | # | Requirement (user's words, condensed) | Status | Where |
 |---|---|---|---|
 | 26 | View bar All/Articles/Pictures/Videos above the feed tree | done | `MainWindow` `_view` (settings `View`), `UpdateViewBar`, `Scope(node)`; view = top folder (`FeedNode.ViewOf`): `Pictures`/`Videos` → grid, rest = Articles; server `exclude=` param (repeatable, folder+subfolders) on `GET /entries` and `POST /entries/read-all` so Articles' "전체" = all minus Pictures/Videos; context menu Pictures/Videos/빼기 via `FeedNode.WithoutView` |
+| 16 | Top-level class; `Pictures` feeds as image grid (Folo-like) | done | `FeedNode.IsPictures`, `ListBox.entries.grid` style (WrapPanel cards), `Thumbs` loader, entry `image` |
+| 23 | Thumbnails in list + large image in reader | done | list template right-side 72x54 `Thumb`, reader `EntryImage` (`Thumbs.Get(image, 1400)`), `Thumbs` cache keyed by width+url |
+| 22 | Feed favicons like Feeder | done | `FeedNode.IconUrl` (`<site host>/favicon.ico`), `Thumbs.Get(url, 32)`; shown in tree, entry meta, cards |
+| 53 | YouTube entries: black-and-white thumbnails in the feed list and grid | done | `Sites.IsYouTube` (link host youtube.com/youtu.be or image host *.ytimg.com) → `Thumbs.Get(url, gray: true)` decodes to `WriteableBitmap` and `Grayscale` (Rec. 601 luma, BGRA/RGBA only); cache key includes gray. Reader `EntryImage` stays in color |
+
+### 5. Frontend — desktop UI and input
+#### Core
+| # | Requirement (user's words, condensed) | Status | Where |
+|---|---|---|---|
 | 30 | Desktop shortcuts like the nvim plugin (`s` star, open link, …) | done | `MainWindow.OnShortcut` (window tunnel KeyDown; skipped in `TextBox` or with Ctrl/Alt): keys from `rss_sample` `keymaps.entries` — `s` star, `m` toggle read, `gx` open link, `]p` more; plus `r` refresh, `j`/`k` move, `yy` copy link (was `y`, see #38), `?` help in status; act on `SelectedEntries`. README desktop section |
 | 38 | No summary button — keyboard only: summary, translation, copy body / summary / translation | done | panel (`SummaryView`, right of the article) opened by `S` (summary; `s` stays star) / `t` (translation, `native-host/prompts/translate.md`), closed by `Esc`; side tab and 만들기 button removed. `Summarizer.Run(kind, …)`, caches `<id>.md` / `<id>.ko.md`. Copy keys: `yy` link (was `y`), `yb` body (`_readerText`), `ys` summary, `yt` translation (saved results only) |
 | 37 | A way to see starred entries (Folo-like "Starred" row) | done | `FeedNode.IsStarred` row under 전체 (key `starred`, star icon); lists `GET /entries?starred=1` within the current view's scope, ignoring 안 읽은 글만; 모두 읽음 is a no-op there (scope = whole view) |
@@ -82,15 +89,13 @@ Numbers are request order and never change. Within a topic: core first, fine-tun
 | 6 | Acrylic + weather-driven theme, Seoul via wttr.in | done | `desktop/Weather.cs` (wttr.in `format=j1`, WWO code → `Scene`), `desktop/WeatherBackdrop.cs`, settings `City`/`Scene` |
 | 7 | Light-theme friendly scenes: brighter night/rain/storm, visible sun, distinct snow/fog | done | `SceneLook.Of` (all `Dark=false`), `WeatherBackdrop` sun/moon/clouds/mist/ground |
 | 8 | Weather indicator as acrylic gradient | done | `WeatherChip` (accent gradient border+fill), panel brushes are `LinearGradientBrush` |
-| 22 | Feed favicons like Feeder | done | `FeedNode.IconUrl` (`<site host>/favicon.ico`), `Thumbs.Get(url, 32)`; shown in tree, entry meta, cards |
-| 23 | Thumbnails in list + large image in reader | done | list template right-side 72x54 `Thumb`, reader `EntryImage` (`Thumbs.Get(image, 1400)`), `Thumbs` cache keyed by width+url |
 | 33 | Feed tree unread badge always visible next to the scrollbar (was hidden when the pane narrowed) | done | `FeedTree` `ScrollViewer.HorizontalScrollBarVisibility="Disabled"`, header presenter stretched (`TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter`); titles trim |
 | 19 | Wider splitter grab area | done | `GridSplitter` style: 13px transparent hit area, -6 margin, 1px line |
 | 44 | Desktop: lower the saturation of the text selection color | done | `SelectableTextBlock` style in `MainWindow.axaml`: `SelectionBrush` = theme resource `Selection` (light `#CCD5E1`, dark `#3A4553`), `SelectionForegroundBrush` = `Ink` |
 | 45 | Desktop: a drag that starts on blank space (between paragraphs, past line ends) didn't select text | done | Avalonia hit-tests only painted pixels; the same style sets `Background=Transparent` on `SelectableTextBlock`. Drags starting in the reader margin outside the text block still don't select |
 | 51 | Desktop: AI side panel width reset to default on every S / t | done | `ShowAiPanel` re-set the column to 380 each call; now saves the column's `ActualWidth` into `_aiWidth` while the panel is visible and reopens at that width. Session-only (not persisted) |
 
-### 5. Working rules
+### 6. Working rules
 | # | Requirement (user's words, condensed) | Status | Where |
 |---|---|---|---|
 | 13 | Claude must not be able to push | done | `~/.claude/settings.json` deny `Bash(git push:*)`, `Bash(git * push:*)` |

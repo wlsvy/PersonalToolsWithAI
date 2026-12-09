@@ -117,7 +117,7 @@ public sealed class EntryItem(EntryDto dto, string feedTitle) : INotifyPropertyC
     public async void LoadImages(string iconUrl)
     {
         if (iconUrl != "") FeedIcon = await Thumbs.Get(iconUrl, 32);
-        if (Dto.Image != "" && _thumb == null) Thumb = await Thumbs.Get(Dto.Image);
+        if (Dto.Image != "" && _thumb == null) Thumb = await Thumbs.Get(Dto.Image, gray: Sites.IsYouTube(Dto));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -150,26 +150,47 @@ public static class Thumbs
 
     static Thumbs() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("rss-desktop/1.0");
 
-    public static Task<Bitmap?> Get(string url, int width = 480)
+    /// gray: black-and-white copy (YouTube thumbnails in the list and grid).
+    public static Task<Bitmap?> Get(string url, int width = 480, bool gray = false)
     {
-        var key = width + " " + url;
+        var key = width + (gray ? " g " : " ") + url;
         lock (Cache)
         {
-            if (!Cache.TryGetValue(key, out var t)) Cache[key] = t = Load(url, width);
+            if (!Cache.TryGetValue(key, out var t)) Cache[key] = t = Load(url, width, gray);
             return t;
         }
     }
 
-    static async Task<Bitmap?> Load(string url, int width)
+    static async Task<Bitmap?> Load(string url, int width, bool gray)
     {
         await Gate.WaitAsync();
         try
         {
             using var ms = new MemoryStream(await Http.GetByteArrayAsync(url));
-            return Bitmap.DecodeToWidth(ms, width);
+            if (!gray) return Bitmap.DecodeToWidth(ms, width);
+            var wb = WriteableBitmap.DecodeToWidth(ms, width);
+            Grayscale(wb);
+            return wb;
         }
         catch (Exception) { return null; } // broken image = empty card, not an error
         finally { Gate.Release(); }
+    }
+
+    /// In place, Rec. 601 luma. Only 32-bit BGRA/RGBA (what decoding gives); other formats stay in color.
+    static void Grayscale(WriteableBitmap wb)
+    {
+        using var fb = wb.Lock();
+        var bgra = fb.Format == Avalonia.Platform.PixelFormat.Bgra8888;
+        if (!bgra && fb.Format != Avalonia.Platform.PixelFormat.Rgba8888) return;
+        var buf = new byte[fb.RowBytes * fb.Size.Height];
+        System.Runtime.InteropServices.Marshal.Copy(fb.Address, buf, 0, buf.Length);
+        for (var y = 0; y < fb.Size.Height; y++)
+            for (int i = y * fb.RowBytes, end = i + fb.Size.Width * 4; i < end; i += 4)
+            {
+                int r = buf[bgra ? i + 2 : i], g = buf[i + 1], b = buf[bgra ? i : i + 2];
+                buf[i] = buf[i + 1] = buf[i + 2] = (byte)((r * 299 + g * 587 + b * 114) / 1000);
+            }
+        System.Runtime.InteropServices.Marshal.Copy(buf, 0, fb.Address, buf.Length);
     }
 }
 
