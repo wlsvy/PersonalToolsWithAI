@@ -36,18 +36,19 @@
           <SolidColorBrush x:Key="Selection" Color="#CCD5E1" />
           <SolidColorBrush x:Key="AccentInk" Color="#B54208" />
           <SolidColorBrush x:Key="Danger" Color="#D13438" />
-          <!-- Backdrop (docker-docs-like soft wash): translucent base + weak navy glow top-left + strong pastel coral glow bottom-right.
-               Alpha < 1 so the OS acrylic/mica still shows through. -->
+          <!-- Backdrop (docker-docs-like soft wash): translucent base + faint navy glow top-center + warm peach glow bottom-right.
+               Alpha < 1 so the OS acrylic/mica still shows through. These are defaults; the 배경 card (Backdrop.cs) overrides
+               them per theme. Light defaults = the look tuned in the card on 2026-12-10; RadiusY = 1.2 × RadiusX like the card. -->
           <LinearGradientBrush x:Key="BackdropBase" StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Color="#D9FCFBFA" Offset="0" />
-            <GradientStop Color="#D9FAF9F7" Offset="1" />
+            <GradientStop Color="#D9FCF8F4" Offset="0" />
+            <GradientStop Color="#D9FCF8F4" Offset="1" />
           </LinearGradientBrush>
-          <RadialGradientBrush x:Key="GlowWarm" Center="100%,100%" GradientOrigin="100%,100%" RadiusX="85%" RadiusY="100%">
-            <GradientStop Color="#B3FFA494" Offset="0" />
+          <RadialGradientBrush x:Key="GlowWarm" Center="100%,100%" GradientOrigin="100%,100%" RadiusX="129%" RadiusY="155%">
+            <GradientStop Color="#B3FFE9BE" Offset="0" />
             <GradientStop Color="#00000000" Offset="1" />
           </RadialGradientBrush>
-          <RadialGradientBrush x:Key="GlowCool" Center="0%,0%" GradientOrigin="0%,0%" RadiusX="55%" RadiusY="70%">
-            <GradientStop Color="#2E2C3E6E" Offset="0" />
+          <RadialGradientBrush x:Key="GlowCool" Center="53%,0%" GradientOrigin="53%,0%" RadiusX="119%" RadiusY="143%">
+            <GradientStop Color="#2E1D103B" Offset="0" />
             <GradientStop Color="#00000000" Offset="1" />
           </RadialGradientBrush>
         </ResourceDictionary>
@@ -163,17 +164,26 @@
           <Button Grid.Column="2" Classes="ghost" Content="닫기" Click="OnBackdropClose" ToolTip.Tip="Esc" />
         </Grid>
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="색을 누르면 고르는 창이 열려요. 투명도(Alpha)가 진하기예요. 지금 테마(라이트/다크)에 따로 저장돼요." />
-        <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+        <!-- 가로/세로 = where each glow starts, % of the window (0,0 top-left … 100,100 bottom-right) -->
+        <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
           <TextBlock Text="바탕" VerticalAlignment="Center" />
           <ColorPicker Grid.Column="1" x:Name="BaseColor" HorizontalAlignment="Left" />
-          <TextBlock Grid.Row="1" Text="좌상단" VerticalAlignment="Center" />
-          <ColorPicker Grid.Row="1" Grid.Column="1" x:Name="CoolColor" HorizontalAlignment="Left" />
+          <TextBlock Grid.Row="1" Text="번짐 1" VerticalAlignment="Center" Margin="0,8,0,0" />
+          <ColorPicker Grid.Row="1" Grid.Column="1" x:Name="CoolColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
           <TextBlock Grid.Row="2" Classes="muted" Text="  범위" VerticalAlignment="Center" />
           <Slider Grid.Row="2" Grid.Column="1" x:Name="CoolRadius" Minimum="10" Maximum="160" />
-          <TextBlock Grid.Row="3" Text="우하단" VerticalAlignment="Center" />
-          <ColorPicker Grid.Row="3" Grid.Column="1" x:Name="WarmColor" HorizontalAlignment="Left" />
-          <TextBlock Grid.Row="4" Classes="muted" Text="  범위" VerticalAlignment="Center" />
-          <Slider Grid.Row="4" Grid.Column="1" x:Name="WarmRadius" Minimum="10" Maximum="160" />
+          <TextBlock Grid.Row="3" Classes="muted" Text="  가로" VerticalAlignment="Center" />
+          <Slider Grid.Row="3" Grid.Column="1" x:Name="CoolX" Minimum="0" Maximum="100" ToolTip.Tip="시작점 가로 위치 (0 왼쪽 · 100 오른쪽)" />
+          <TextBlock Grid.Row="4" Classes="muted" Text="  세로" VerticalAlignment="Center" />
+          <Slider Grid.Row="4" Grid.Column="1" x:Name="CoolY" Minimum="0" Maximum="100" ToolTip.Tip="시작점 세로 위치 (0 위 · 100 아래)" />
+          <TextBlock Grid.Row="5" Text="번짐 2" VerticalAlignment="Center" Margin="0,8,0,0" />
+          <ColorPicker Grid.Row="5" Grid.Column="1" x:Name="WarmColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
+          <TextBlock Grid.Row="6" Classes="muted" Text="  범위" VerticalAlignment="Center" />
+          <Slider Grid.Row="6" Grid.Column="1" x:Name="WarmRadius" Minimum="10" Maximum="160" />
+          <TextBlock Grid.Row="7" Classes="muted" Text="  가로" VerticalAlignment="Center" />
+          <Slider Grid.Row="7" Grid.Column="1" x:Name="WarmX" Minimum="0" Maximum="100" ToolTip.Tip="시작점 가로 위치 (0 왼쪽 · 100 오른쪽)" />
+          <TextBlock Grid.Row="8" Classes="muted" Text="  세로" VerticalAlignment="Center" />
+          <Slider Grid.Row="8" Grid.Column="1" x:Name="WarmY" Minimum="0" Maximum="100" ToolTip.Tip="시작점 세로 위치 (0 위 · 100 아래)" />
         </Grid>
       </StackPanel>
     </Border>

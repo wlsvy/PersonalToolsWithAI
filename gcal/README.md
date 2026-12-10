@@ -23,7 +23,7 @@ dotnet run --project gcal/desktop
 
 ## 배경 색 조정
 
-상단 팔레트 버튼을 누르면 바탕, 좌상단, 우하단 색과 번지는 범위를 바로 바꿀 수 있습니다. 색의 투명도(Alpha)가 진하기입니다. 라이트·다크 테마별로 `%LOCALAPPDATA%\gcal-desktop\backdrop.json`에 저장되고, **기본값**을 누르면 `desktop/MainWindow.axaml`에 적힌 색으로 돌아갑니다.
+상단 팔레트 버튼을 누르면 바탕색과 두 번짐(기본은 좌상단·우하단)의 색, 범위, 시작 위치(가로·세로)를 바로 바꿀 수 있습니다. 색의 투명도(Alpha)가 진하기입니다. 라이트·다크 테마별로 `%LOCALAPPDATA%\gcal-desktop\backdrop.json`에 저장되고, **기본값**을 누르면 `desktop/MainWindow.axaml`에 적힌 색으로 돌아갑니다.
 
 ## 단축키
 

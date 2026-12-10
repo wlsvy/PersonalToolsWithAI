@@ -8,8 +8,10 @@ using Avalonia.Styling;
 
 namespace GcalDesktop;
 
-/// User overrides of the backdrop for one theme variant. Colors are #AARRGGBB (AA = strength), radii are % of the window.
-public sealed record BackdropLook(string Base, string Cool, double CoolRadius, string Warm, double WarmRadius);
+/// User overrides of the backdrop for one theme variant. Colors are #AARRGGBB (AA = strength); radius and the glow's
+/// origin (X, Y) are % of the window. Origin defaults match files saved before X/Y existed (cool top-left, warm bottom-right).
+public sealed record BackdropLook(string Base, string Cool, double CoolRadius, string Warm, double WarmRadius,
+    double CoolX = 0, double CoolY = 0, double WarmX = 100, double WarmY = 100);
 
 /// Backdrop tuning card (sample host only; rss/desktop has its own weather backdrop). Defaults stay in MainWindow.axaml's
 /// ThemeDictionaries; a saved look is set on the window's own Resources, which win over the theme dictionaries.
@@ -26,7 +28,7 @@ partial class MainWindow
         Page.BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible;
         BackdropCard.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty && BackdropCard.IsVisible) FillCard(); };
         foreach (var picker in new[] { BaseColor, CoolColor, WarmColor }) picker.ColorChanged += (_, _) => OnBackdropChanged();
-        foreach (var slider in new[] { CoolRadius, WarmRadius }) slider.ValueChanged += (_, _) => OnBackdropChanged();
+        foreach (var slider in new[] { CoolRadius, WarmRadius, CoolX, CoolY, WarmX, WarmY }) slider.ValueChanged += (_, _) => OnBackdropChanged();
         ActualThemeVariantChanged += (_, _) => ApplyLook();
         ApplyLook();
         Closing += (_, _) => SaveLooks();
@@ -38,8 +40,8 @@ partial class MainWindow
         foreach (var key in new[] { "BackdropBase", "GlowCool", "GlowWarm" }) Resources.Remove(key);
         if (!_looks.TryGetValue(Variant, out var look)) { FillCard(); return; }
         Resources["BackdropBase"] = new SolidColorBrush(Color.Parse(look.Base));
-        Resources["GlowCool"] = Glow(Color.Parse(look.Cool), new RelativePoint(0, 0, RelativeUnit.Relative), look.CoolRadius);
-        Resources["GlowWarm"] = Glow(Color.Parse(look.Warm), new RelativePoint(1, 1, RelativeUnit.Relative), look.WarmRadius);
+        Resources["GlowCool"] = Glow(Color.Parse(look.Cool), new RelativePoint(look.CoolX / 100, look.CoolY / 100, RelativeUnit.Relative), look.CoolRadius);
+        Resources["GlowWarm"] = Glow(Color.Parse(look.Warm), new RelativePoint(look.WarmX / 100, look.WarmY / 100, RelativeUnit.Relative), look.WarmRadius);
         FillCard();
     }
 
@@ -61,6 +63,8 @@ partial class MainWindow
         WarmColor.Color = FirstStop("GlowWarm");
         CoolRadius.Value = Radius("GlowCool");
         WarmRadius.Value = Radius("GlowWarm");
+        (CoolX.Value, CoolY.Value) = Origin("GlowCool");
+        (WarmX.Value, WarmY.Value) = Origin("GlowWarm");
         _filling = false;
     }
 
@@ -74,12 +78,17 @@ partial class MainWindow
     double Radius(string key) =>
         this.TryFindResource(key, ActualThemeVariant, out var v) && v is RadialGradientBrush r ? r.RadiusX.Scalar * 100 : 70;
 
+    (double X, double Y) Origin(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var v) && v is RadialGradientBrush r
+            ? (r.GradientOrigin.Point.X * 100, r.GradientOrigin.Point.Y * 100)
+            : (0, 0);
+
     /// Any card control changed → save as this theme's look and apply at once.
     void OnBackdropChanged()
     {
         if (_filling) return;
         _looks[Variant] = new BackdropLook(BaseColor.Color.ToString(), CoolColor.Color.ToString(), CoolRadius.Value,
-            WarmColor.Color.ToString(), WarmRadius.Value);
+            WarmColor.Color.ToString(), WarmRadius.Value, CoolX.Value, CoolY.Value, WarmX.Value, WarmY.Value);
         ApplyLook();
     }
 
