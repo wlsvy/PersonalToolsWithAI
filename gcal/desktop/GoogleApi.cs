@@ -96,13 +96,16 @@ public sealed class GoogleApi
         var items = (await req.ExecuteAsync(ct)).Items ?? [];
         return items
             .Select(t => (Task: t, Due: DueDate(t.Due)))
-            .Select(x => (x.Task, x.Due, Overdue: x.Due < DateTime.Today))
-            .OrderByDescending(x => x.Overdue)
-            .ThenBy(x => x.Overdue ? x.Due : null)
+            .Select(x => (x.Task, x.Due, Group: DueGroup(x.Due, DateTime.Today)))
+            .OrderBy(x => x.Group)
+            .ThenBy(x => x.Group == 1 ? null : x.Due) // overdue and future: by date; the rest keep Google's order
             .ThenBy(x => x.Task.Position, StringComparer.Ordinal)
-            .Select(x => new TaskRow(x.Task.Id, x.Task.Title ?? "", x.Due?.ToString("M/d", Ko), x.Overdue))
+            .Select(x => new TaskRow(x.Task.Id, x.Task.Title ?? "", x.Due?.ToString("M/d", Ko), x.Group == 0))
             .ToList();
     }
+
+    /// Sort group: 0 overdue, 1 due today or no due date, 2 due later (bottom).
+    internal static int DueGroup(DateTime? due, DateTime today) => due < today ? 0 : due > today ? 2 : 1;
 
     /// Tasks API keeps only the date: "2026-12-10T00:00:00.000Z" means Dec 10 whatever the time zone, so read it as UTC.
     internal static DateTime? DueDate(string? due) =>
@@ -148,6 +151,8 @@ public sealed class GoogleApi
         System.Diagnostics.Debug.Assert(SenderName("\"Kim, J\" <a@b.c>") == "Kim, J");
         System.Diagnostics.Debug.Assert(SenderName("<a@b.c>") == "a@b.c");
         System.Diagnostics.Debug.Assert(SenderName("a@b.c") == "a@b.c");
+        System.Diagnostics.Debug.Assert(DueGroup(new(2026, 1, 1), new(2026, 1, 2)) == 0 && DueGroup(null, new(2026, 1, 2)) == 1
+            && DueGroup(new(2026, 1, 2), new(2026, 1, 2)) == 1 && DueGroup(new(2026, 1, 3), new(2026, 1, 2)) == 2);
     }
 
     /// "Name <a@b.c>" → Name; a bare address stays as is.
