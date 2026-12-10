@@ -5,7 +5,7 @@
         x:Class="RssDesktop.MainWindow"
         Title="Desk" FontFamily="Pretendard, Malgun Gothic, Segoe UI" FontWeight="Medium"
         Width="1320" Height="840" MinWidth="900" MinHeight="560"
-        Background="Transparent">
+        Background="Transparent" Opened="OnDeskOpened">
 
   <!-- Color tokens per theme variant (follows the OS light/dark setting). -->
   <Window.Resources>
@@ -96,6 +96,9 @@
   </Window.Resources>
 
   <Window.Styles>
+    <Style Selector="Border.toast.error TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <Style Selector="TextBlock, SelectableTextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Ink}" />
@@ -356,14 +359,13 @@
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock Text="Desk" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <TextBlock x:Name="ServerLabel" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="6,2,0,0" />
-        </StackPanel>
-
-        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Border x:Name="WeatherChip" CornerRadius="13" Padding="10,4" BorderThickness="1" Margin="0,0,10,0"
+          <Border x:Name="WeatherChip" CornerRadius="13" Padding="10,4" BorderThickness="1" Margin="4,0,0,0"
                   VerticalAlignment="Center" IsVisible="False">
             <TextBlock x:Name="WeatherLabel" FontSize="12" FontWeight="SemiBold" />
           </Border>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
           <!-- Top categories (MainWindow.Google.cs), Ctrl+Tab / Ctrl+Shift+Tab cycle -->
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
             <ToggleButton x:Name="TabRss" Classes="pill" Tag="0" IsChecked="True" Click="OnTab" ToolTip.Tip="Ctrl+Tab">
@@ -402,17 +404,16 @@
           <Button Classes="ghost" Click="OnRssGuide" ToolTip.Tip="단축키 · ? / F1">
             <PathIcon Width="16" Height="16" Data="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z" />
           </Button>
-          <Button Classes="ghost" Click="OnRefresh" ToolTip.Tip="새로고침 (선택한 피드는 서버가 다시 가져옵니다)">
-            <PathIcon Width="16" Height="16"
-                      Data="M17.65,6.35 C16.2,4.9 14.21,4 12,4 c-4.42,0 -7.99,3.58 -7.99,8 s3.57,8 7.99,8 c3.73,0 6.84,-2.55 7.73,-6 h-2.08 c-0.82,2.33 -3.04,4 -5.65,4 c-3.31,0 -6,-2.69 -6,-6 s2.69,-6 6,-6 c1.66,0 3.14,0.69 4.22,1.78 L13,11 h7 V4 l-2.35,2.35 z" />
-          </Button>
-          <Button x:Name="SettingsButton" Classes="ghost" ToolTip.Tip="서버 연결">
+          <Button x:Name="SettingsButton" Classes="ghost" ToolTip.Tip="설정">
             <PathIcon Width="16" Height="16"
                       Data="M19.14,12.94 c0.04,-0.3 0.06,-0.61 0.06,-0.94 c0,-0.32 -0.02,-0.64 -0.07,-0.94 l2.03,-1.58 c0.18,-0.14 0.23,-0.41 0.12,-0.61 l-1.92,-3.32 c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22 l-2.39,0.96 c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94 L14.4,2.81 c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41 h-3.84 c-0.24,0 -0.43,0.17 -0.47,0.41 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 c-0.22,-0.08 -0.47,0 -0.59,0.22 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 l2.03,1.58 C4.84,11.36 4.8,11.69 4.8,12 s0.02,0.64 0.07,0.94 l-2.03,1.58 c-0.18,0.14 -0.23,0.41 -0.12,0.61 l1.92,3.32 c0.12,0.22 0.37,0.29 0.59,0.22 l2.39,-0.96 c0.5,0.38 1.03,0.7 1.62,0.94 l0.36,2.54 c0.05,0.24 0.24,0.41 0.48,0.41 h3.84 c0.24,0 0.44,-0.17 0.47,-0.41 l0.36,-2.54 c0.59,-0.24 1.13,-0.56 1.62,-0.94 l2.39,0.96 c0.22,0.08 0.47,0 0.59,-0.22 l1.92,-3.32 c0.12,-0.22 0.07,-0.47 -0.12,-0.61 L19.14,12.94 z M12,15.6 c-1.98,0 -3.6,-1.62 -3.6,-3.6 s1.62,-3.6 3.6,-3.6 s3.6,1.62 3.6,3.6 S13.98,15.6 12,15.6 z" />
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
                 <StackPanel Width="340" Spacing="10" Margin="4">
-                  <TextBlock Text="서버 연결" FontWeight="SemiBold" FontSize="15" />
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="RSS 서버 연결" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock x:Name="ServerLabel" Classes="muted" FontSize="12" ToolTip.Tip="지금 연결: 프로필 · 서버" />
+                  </StackPanel>
                   <!-- Profile = a named server address + token (each profile runs its own server, see README). -->
                   <StackPanel Spacing="4">
                     <TextBlock Text="프로필" Classes="muted" FontSize="12" />
@@ -446,7 +447,7 @@
                     <ComboBox x:Name="SceneBox" HorizontalAlignment="Stretch" SelectionChanged="OnSceneChanged" />
                   </StackPanel>
                   <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
-                  <TextBlock Text="링크 열기" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Text="링크를 열 브라우저 · 프로필" FontWeight="SemiBold" FontSize="15" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="브라우저" Classes="muted" FontSize="12" />
                     <ComboBox x:Name="BrowserBox" HorizontalAlignment="Stretch" SelectionChanged="OnBrowserChanged" />
@@ -463,11 +464,8 @@
       </DockPanel>
     </Border>
 
-    <!-- Status line -->
-    <Border DockPanel.Dock="Bottom" Padding="16,5" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
-            Background="{DynamicResource HeaderBg}">
-      <TextBlock x:Name="Status" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
-    </Border>
+    <!-- rss code writes its messages to Status; Desk shows them as the bottom-right toast (MainWindow.Google.cs) -->
+    <TextBlock x:Name="Status" DockPanel.Dock="Bottom" IsVisible="False" />
 
     <Panel>
     <!-- Google (gcal/desktop GooglePage, created on first open so sign-in waits until then) replaces the reading area -->
@@ -509,7 +507,14 @@
             </StackPanel>
           </Button>
         </UniformGrid>
-        <TextBlock x:Name="ViewTitle" DockPanel.Dock="Top" Classes="section" Text="전체" Margin="18,12,0,4" />
+        <!-- View title row; refresh sits at its right (moved from the window header) -->
+        <DockPanel DockPanel.Dock="Top" Margin="18,8,8,0">
+          <Button DockPanel.Dock="Right" Classes="ghost" Padding="6" Click="OnRefresh"
+                  ToolTip.Tip="새로고침 · r / F5 (선택한 피드는 서버가 다시 가져옵니다)">
+            <PathIcon Width="14" Height="14" Data="M17.65,6.35 C16.2,4.9 14.21,4 12,4 c-4.42,0 -7.99,3.58 -7.99,8 s3.57,8 7.99,8 c3.73,0 6.84,-2.55 7.73,-6 h-2.08 c-0.82,2.33 -3.04,4 -5.65,4 c-3.31,0 -6,-2.69 -6,-6 s2.69,-6 6,-6 c1.66,0 3.14,0.69 4.22,1.78 L13,11 h7 V4 l-2.35,2.35 z" />
+          </Button>
+          <TextBlock x:Name="ViewTitle" Classes="section" Text="전체" VerticalAlignment="Center" />
+        </DockPanel>
         <!-- No horizontal scrolling: rows fit the pane width, long titles trim, and the unread badge stays visible at the right. -->
         <TreeView x:Name="FeedTree" Classes="feeds" Padding="6" SelectionChanged="OnFeedSelected"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -781,6 +786,18 @@
     </Panel>
     </Panel>
   </DockPanel>
+
+  <!-- System messages: bottom-right, shown when needed, hide themselves -->
+  <Border x:Name="Toast" Classes="toast" Background="{DynamicResource SurfaceBg}" CornerRadius="10" BoxShadow="0 6 24 0 #33000000"
+          HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="460" Margin="0,0,16,16" Padding="14,9"
+          Opacity="0" IsHitTestVisible="False">
+    <Border.Transitions>
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+      </Transitions>
+    </Border.Transitions>
+    <TextBlock x:Name="ToastText" FontSize="13" TextWrapping="Wrap" />
+  </Border>
 
   <!-- RSS tab's shortcut guide (? / F1); the Google tabs use the page's own -->
   <g:ShortcutGuide x:Name="RssGuide" Margin="0,64,16,0" />

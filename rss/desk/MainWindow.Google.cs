@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using GcalDesktop;
 
 namespace RssDesktop;
@@ -11,6 +13,7 @@ namespace RssDesktop;
 partial class MainWindow
 {
     int _tab;
+    readonly DispatcherTimer _toastTimer = new();
     bool _backdropReady;
     ToggleButton[] Tabs => [TabRss, TabCalendar, TabMail];
     GooglePage? Google => GoogleHost.Child as GooglePage;
@@ -20,6 +23,7 @@ partial class MainWindow
         new("", "Desk", true),
         new("Ctrl+Tab", "다음 탭 (RSS → 일정·할 일 → 메일)"),
         new("Ctrl+Shift+Tab", "이전 탭"),
+        new("F5", "새로고침 (지금 탭, r 도 같음)"),
     ];
 
     // Same keys as rss/desktop's ShortcutHelp (MainWindow.Keys.cs).
@@ -61,6 +65,7 @@ partial class MainWindow
                     CategoryButtonsVisible = false,
                     HostShortcuts = TabShortcuts,
                     BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible,
+                    NotifyHost = ShowToast,
                 };
                 page.CategoryChanged += mail => { _tab = mail ? 2 : 1; SyncTabs(); }; // page's own 1/2 keys
                 GoogleHost.Child = page;
@@ -94,6 +99,32 @@ partial class MainWindow
         AcrylicLayers.IsVisible = true;
     }
 
+    /// rss writes every message to the hidden Status line; each change becomes a toast ("…" = busy, "" = clear).
+    void OnDeskOpened(object? sender, EventArgs e)
+    {
+        _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Opacity = 0; };
+        Status.PropertyChanged += (_, a) => { if (a.Property == TextBlock.TextProperty) StatusToast(); };
+        StatusToast(); // set in the constructor, before this handler existed
+    }
+
+    void StatusToast()
+    {
+        var text = Status.Text ?? "";
+        if (text is "" or "…") return;
+        ShowToast(text, text.StartsWith("오류"), 0);
+    }
+
+    /// Bottom-right toast; errors stay longer and in the Danger color. A new message replaces the current one.
+    void ShowToast(string text, bool error, double seconds)
+    {
+        ToastText.Text = text;
+        Toast.Classes.Set("error", error);
+        Toast.Opacity = 1;
+        _toastTimer.Stop();
+        _toastTimer.Interval = TimeSpan.FromSeconds(seconds > 0 ? seconds : error ? 8 : Math.Clamp(text.Length / 15.0, 2.5, 6));
+        _toastTimer.Start();
+    }
+
     void SyncTabs()
     {
         for (var i = 0; i < Tabs.Length; i++) Tabs[i].IsChecked = i == _tab;
@@ -114,6 +145,12 @@ partial class MainWindow
         if (e.Key == Key.Tab && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             ShowTab((_tab + (e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 2 : 1)) % 3);
+            return true;
+        }
+        if (e.Key == Key.F5 && e.KeyModifiers == KeyModifiers.None)
+        {
+            if (_tab == 0) OnRefresh(null, e);
+            else Google?.HandleKey("r");
             return true;
         }
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return false;

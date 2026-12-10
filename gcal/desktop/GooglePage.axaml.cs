@@ -292,8 +292,16 @@ public partial class GooglePage : UserControl
     }
 
     /// Top-right toast; errors stay longer and in the Danger color. A new message replaces the current one.
+    /// Set by a host with its own toast (rss/desk, bottom-right); null = the page's top-right toast.
+    public Action<string, bool, double>? NotifyHost { get; set; }
+
     void Notify(string text, bool error = false, double seconds = 0)
     {
+        if (NotifyHost != null)
+        {
+            NotifyHost(text, error, seconds);
+            return;
+        }
         ToastText.Text = text;
         Toast.Classes.Set("error", error);
         Toast.Opacity = 1;
