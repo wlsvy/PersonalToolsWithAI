@@ -31,8 +31,10 @@ dotnet run --project gcal/desktop
 
 ## rss/desktop에 넣을 때
 
+`rss/desktop-google`이 지금 합친 결과입니다(`dotnet run --project rss/desktop-google`). 아래는 `rss/desktop`에 바로 넣을 때의 정리입니다.
+
 - `GoogleApi.cs`, `GooglePage.axaml(.cs)`, `client_secret.json`을 `rss/desktop`으로 옮기고 네임스페이스만 바꿉니다. 색과 스타일은 `rss/desktop`의 테마 토큰(`Ink`, `Muted`, `Line`, `ListBg` …)을 그대로 씁니다.
 - `MainWindow.OnShortcut`에서 이 화면이 보일 때 `GooglePage.HandleKey(key)`로 키를 넘깁니다. 두 카테고리는 rss의 보기 버튼에 맞춰 `GooglePage.ShowCategory(mail)`로 바꿉니다.
 - 배경(`BackdropBase`, `GlowWarm`, `GlowCool`)은 샘플 창에만 있습니다. rss에서는 날씨 배경이 그 자리를 대신합니다.
 - 패키지 `Google.Apis.Calendar.v3`, `Google.Apis.Tasks.v1`, `Google.Apis.Gmail.v1`를 추가합니다. `Backdrop.cs`와 ColorPicker 패키지는 샘플 창 전용이라 옮기지 않습니다.
-- 메일 열기는 지금 기본 브라우저로 엽니다. 합친 뒤에는 rss의 `Browsers.OpenLink`(고른 브라우저 프로필)로 바꿉니다.
+- 메일 열기는 `GooglePage.OpenLink`를 비워 두면 기본 브라우저로 엽니다. rss에서는 rss의 `OpenLink`(고른 브라우저 프로필)를 넣습니다.

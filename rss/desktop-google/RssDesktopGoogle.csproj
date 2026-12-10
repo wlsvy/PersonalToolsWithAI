@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- rss/desktop + the Google page from gcal/desktop. Sources are linked, not copied, except the two window files
+       that carry the merge (MainWindow.axaml, MainWindow.Keys.cs) and MainWindow.Google.cs. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>rss-desktop-google</AssemblyName>
+    <RootNamespace>RssDesktop</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../desktop/*.cs" Exclude="../desktop/MainWindow.Keys.cs" LinkBase="rss" />
+    <Compile Include="../../gcal/desktop/GoogleApi.cs;../../gcal/desktop/GooglePage.axaml.cs" LinkBase="gcal" />
+    <AvaloniaXaml Include="../../gcal/desktop/GooglePage.axaml" Link="gcal/GooglePage.axaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Google.Apis.Calendar.v3" Version="1.78.0.4320" />
+    <PackageReference Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
+    <PackageReference Include="Google.Apis.Tasks.v1" Version="1.79.0.4352" />
+  </ItemGroup>
+
+</Project>

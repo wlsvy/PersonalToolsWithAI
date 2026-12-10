@@ -58,7 +58,8 @@ public sealed class GoogleApi
     static string? SecretPath()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            if (File.Exists(Path.Combine(d.FullName, SecretFile))) return Path.Combine(d.FullName, SecretFile);
+            foreach (var p in new[] { Path.Combine(d.FullName, SecretFile), Path.Combine(d.FullName, "gcal", "desktop", SecretFile) })
+                if (File.Exists(p)) return p; // second form: hosts elsewhere in the repo (rss/desktop-google) share the one secret
         return null;
     }
 

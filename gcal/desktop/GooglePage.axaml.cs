@@ -206,11 +206,15 @@ public partial class GooglePage : UserControl
         });
     }
 
-    // ponytail: default browser; use rss/desktop's Browsers.OpenLink (chosen profile) after the merge
+    /// Set by a host with its own browser choice (rss/desktop: chosen browser/profile); null = OS default browser.
+    public Action<string>? OpenLink { get; set; }
+
     void OpenMail()
     {
-        if (_shown is { } m)
-            Process.Start(new ProcessStartInfo($"https://mail.google.com/mail/u/0/#inbox/{m.ThreadId}") { UseShellExecute = true });
+        if (_shown is not { } m) return;
+        var url = $"https://mail.google.com/mail/u/0/#inbox/{m.ThreadId}";
+        if (OpenLink != null) OpenLink(url);
+        else Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     async Task CopyBody()
