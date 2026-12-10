@@ -45,6 +45,7 @@ yarn-error.log*
 ## Environment / secrets
 .env
 .env.local
+client_secret*.json
 *.secrets
 
 ## Misc

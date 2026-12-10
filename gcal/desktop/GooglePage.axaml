@@ -1,0 +1,262 @@
+<!-- Google page with two top categories: 일정·할 일 (Calendar + Tasks) and 메일 (Gmail list + reader).
+     Uses the rss/desktop theme tokens (Ink, Muted, Accent, SurfaceBg, ...) from the host window, so it drops into
+     rss/desktop's MainWindow unchanged. Panels are transparent: the host's backdrop / OS acrylic shows through. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GcalDesktop"
+             x:Class="GcalDesktop.GooglePage">
+  <UserControl.Resources>
+    <!-- Material Design icons (Apache 2.0), 24x24 paths -->
+    <StreamGeometry x:Key="IconTrash">M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z</StreamGeometry>
+    <StreamGeometry x:Key="IconMail">M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z</StreamGeometry>
+    <StreamGeometry x:Key="IconCopy">M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z</StreamGeometry>
+    <StreamGeometry x:Key="IconOpen">M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z</StreamGeometry>
+    <StreamGeometry x:Key="IconKeyboard">M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z</StreamGeometry>
+    <StreamGeometry x:Key="IconPalette">M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z</StreamGeometry>
+    <StreamGeometry x:Key="IconCheck">M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z</StreamGeometry>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="Grid.mail TextBlock.from, Grid.mail TextBlock.subject">
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="Grid.mail.unread TextBlock.from, Grid.mail.unread TextBlock.subject">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.task.overdue TextBlock.due">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Toolbar buttons: 16px vector icon + label -->
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Button.tool PathIcon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.tool.danger:pointerover PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <!-- Category switch -->
+    <Style Selector="ToggleButton.cat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,5" />
+    </Style>
+    <Style Selector="ToggleButton.cat:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+    </Style>
+    <Style Selector="ToggleButton.cat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+    </Style>
+    <!-- Scroll bars only while the pointer is over the scrolled area -->
+    <Style Selector="ScrollViewer /template/ ScrollBar">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ScrollViewer:pointerover /template/ ScrollBar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- Floating cards (toast, shortcut guide) over the top-right corner -->
+    <Style Selector="Border.float">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBg}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BoxShadow" Value="0 6 24 0 #33000000" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.toast">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.toast.error TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Border.keycap">
+      <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- Invisible splitters: still draggable, no divider line -->
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="ResizeDirection" Value="Columns" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="16,10">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <ToggleButton x:Name="CatCalendar" Classes="cat" Content="일정 · 할 일" IsChecked="True" Click="OnCategory" ToolTip.Tip="1" />
+        <ToggleButton x:Name="CatMail" Classes="cat" Content="메일" Click="OnCategory" ToolTip.Tip="2" />
+      </StackPanel>
+      <Arc Grid.Column="2" x:Name="Spinner" Classes="spinner" Margin="0,0,10,0" IsVisible="False" />
+      <Button Grid.Column="3" Classes="ghost" Content="↻ 새로고침" Click="OnRefresh" ToolTip.Tip="r" />
+      <Button Grid.Column="5" x:Name="BackdropButton" Classes="ghost tool" Click="OnBackdrop" ToolTip.Tip="배경 색 조정" IsVisible="False">
+        <PathIcon Data="{StaticResource IconPalette}" />
+      </Button>
+      <Button Grid.Column="4" Classes="ghost tool" Click="OnGuide" ToolTip.Tip="단축키 · ? / F1">
+        <PathIcon Data="{StaticResource IconKeyboard}" />
+      </Button>
+    </Grid>
+
+    <!-- 일정 · 할 일 -->
+    <Grid Grid.Row="1" x:Name="CalendarView" ColumnDefinitions="2*,8,3*">
+      <DockPanel Margin="16,4,8,12">
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="이번 주 일정" Margin="0,0,0,8" />
+        <TextBlock DockPanel.Dock="Top" x:Name="NoEvents" Classes="muted" Text="일정이 없어요." IsVisible="False" />
+        <ScrollViewer>
+          <ItemsControl x:Name="EventList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:DayGroup">
+                <StackPanel Margin="0,0,0,14">
+                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}" Margin="0,0,0,4" />
+                  <ItemsControl ItemsSource="{Binding Events}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:EventRow">
+                        <Grid ColumnDefinitions="56,*" Margin="0,3">
+                          <TextBlock Classes="muted" Text="{Binding Time}" />
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" FontSize="12" Text="{Binding Location}" IsVisible="{Binding Location, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" />
+
+      <DockPanel Grid.Column="2" Margin="8,4,16,12">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+          <TextBlock Classes="section" Text="할 일" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="ghost tool" Click="OnTasksComplete" ToolTip.Tip="선택한 할 일 완료 · x">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconCheck}" />
+              <TextBlock Text="완료" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <TextBox DockPanel.Dock="Top" x:Name="NewTask" PlaceholderText="할 일 추가 (Enter) · a" KeyDown="OnNewTaskKey" Margin="0,0,0,8" />
+        <ListBox x:Name="TaskList" Background="Transparent" SelectionMode="Multiple" SelectionChanged="OnSelectionChanged">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:TaskRow">
+              <Grid Classes="task" Classes.overdue="{Binding Overdue}" ColumnDefinitions="Auto,*,Auto">
+                <CheckBox Click="OnTaskChecked" ToolTip.Tip="완료" />
+                <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="muted due" FontSize="12" Text="{Binding Due}" VerticalAlignment="Center" Margin="8,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Grid>
+
+    <!-- 메일: list + reader -->
+    <Grid Grid.Row="1" x:Name="MailView" ColumnDefinitions="2*,8,3*" IsVisible="False">
+      <DockPanel Margin="16,4,8,12">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+          <TextBlock Classes="section" Text="받은편지함" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="ghost tool" Click="OnMailToggleRead" ToolTip.Tip="선택한 메일 읽음 전환 · m">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconMail}" />
+              <TextBlock Text="읽음" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost tool danger" Click="OnMailTrash" ToolTip.Tip="선택한 메일 휴지통으로 · d">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconTrash}" />
+              <TextBlock Text="삭제" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <ListBox x:Name="MailList" Background="Transparent" SelectionMode="Multiple" SelectionChanged="OnSelectionChanged" DoubleTapped="OnMailOpen">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:MailRow">
+              <Grid Classes="mail" Classes.unread="{Binding Unread}" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,2">
+                <TextBlock Classes="from" Text="{Binding From}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding When}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="subject" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted" FontSize="12" Text="{Binding Snippet}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" />
+
+      <Border Grid.Column="2" Background="{DynamicResource SurfaceBg}" CornerRadius="10" Margin="8,4,16,12" Padding="20,14">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
+            <StackPanel>
+              <SelectableTextBlock x:Name="ReaderSubject" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock x:Name="ReaderMeta" Classes="muted" FontSize="12" Margin="0,4,0,0" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="ghost tool" Click="OnCopyBody" ToolTip.Tip="본문 복사 · yb" VerticalAlignment="Top">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource IconCopy}" />
+                <TextBlock Text="본문 복사" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="ghost tool" Click="OnMailOpen" ToolTip.Tip="Gmail에서 열기 · gx" VerticalAlignment="Top">
+              <PathIcon Data="{StaticResource IconOpen}" />
+            </Button>
+          </Grid>
+          <ScrollViewer>
+            <SelectableTextBlock x:Name="ReaderBody" TextWrapping="Wrap" LineHeight="22" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- Shortcut guide: ? / F1 toggles, Esc closes -->
+    <Border Grid.RowSpan="2" x:Name="Guide" Classes="float" Width="340" Margin="0,52,16,0" Padding="18,14" IsVisible="False">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+          <TextBlock Text="단축키" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="? · F1 · Esc 닫기" VerticalAlignment="Center" />
+        </Grid>
+        <ItemsControl x:Name="GuideList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:ShortcutRow">
+              <Panel>
+                <TextBlock Classes="section" Text="{Binding Desc}" Margin="0,10,0,4" IsVisible="{Binding IsHeader}" />
+                <Grid ColumnDefinitions="96,*" Margin="0,2" IsVisible="{Binding !IsHeader}">
+                  <Border Classes="keycap">
+                    <TextBlock FontFamily="Consolas,monospace" FontSize="12" Text="{Binding Keys}" />
+                  </Border>
+                  <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Desc}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Toast: system messages, top-right, hides itself -->
+    <Border Grid.RowSpan="2" x:Name="Toast" Classes="float toast" MaxWidth="420" Margin="0,52,16,0" Padding="14,9" Opacity="0" IsHitTestVisible="False">
+      <TextBlock x:Name="ToastText" FontSize="13" TextWrapping="Wrap" />
+    </Border>
+  </Grid>
+</UserControl>
