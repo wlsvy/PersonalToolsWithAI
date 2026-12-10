@@ -1,0 +1,136 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using GcalDesktop;
+
+namespace RssDesktop;
+
+/// Top categories: 0 RSS (reading area, weather backdrop), 1 일정·할 일, 2 메일 (gcal/desktop GooglePage on OS acrylic +
+/// the soft wash tuned by Backdrop.cs). Header tabs or Ctrl+Tab / Ctrl+Shift+Tab.
+partial class MainWindow
+{
+    int _tab;
+    bool _backdropReady;
+    ToggleButton[] Tabs => [TabRss, TabCalendar, TabMail];
+    GooglePage? Google => GoogleHost.Child as GooglePage;
+
+    static readonly ShortcutRow[] TabShortcuts =
+    [
+        new("", "Desk", true),
+        new("Ctrl+Tab", "다음 탭 (RSS → 일정·할 일 → 메일)"),
+        new("Ctrl+Shift+Tab", "이전 탭"),
+    ];
+
+    // Same keys as rss/desktop's ShortcutHelp (MainWindow.Keys.cs).
+    static readonly ShortcutRow[] RssShortcuts =
+    [
+        .. TabShortcuts,
+        new("", "목록", true),
+        new("j / k", "아래 / 위"),
+        new("m", "읽음 전환 (선택 전부)"),
+        new("s", "즐겨찾기"),
+        new("gx", "링크 열기"),
+        new("]p", "더 보기"),
+        new("r", "새로고침"),
+        new("? / F1", "이 안내 열기·닫기 (Esc 닫기)"),
+        new("", "복사", true),
+        new("yy", "링크"),
+        new("ym", "마크다운 링크"),
+        new("yb", "본문"),
+        new("ys / yt", "요약문 / 번역문"),
+        new("f", "문장 골라 선택"),
+        new("", "Claude", true),
+        new("S / t", "요약 / 번역 (Esc 닫기)"),
+    ];
+
+    void OnTab(object? sender, RoutedEventArgs e) => ShowTab(int.Parse((string)((Control)sender!).Tag!));
+
+    void ShowTab(int tab)
+    {
+        var wasRss = _tab == 0;
+        _tab = tab;
+        if (tab > 0)
+        {
+            // Created on first open: the page signs in as soon as it is attached.
+            if (Google == null)
+            {
+                var page = new GooglePage
+                {
+                    OpenLink = url => _ = OpenLink(new Uri(url)),
+                    CategoryButtonsVisible = false,
+                    HostShortcuts = TabShortcuts,
+                    BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible,
+                };
+                page.CategoryChanged += mail => { _tab = mail ? 2 : 1; SyncTabs(); }; // page's own 1/2 keys
+                GoogleHost.Child = page;
+            }
+            Google!.ShowCategory(mail: tab == 2);
+            if (wasRss) UseAcrylic();
+        }
+        else if (!wasRss)
+        {
+            AcrylicLayers.IsVisible = BackdropCard.IsVisible = false;
+            _ = ApplyBackground(); // rss's own: weather scene or acrylic, per settings
+        }
+        RssGuide.IsVisible = false;
+        GoogleHost.IsVisible = tab > 0;
+        ReadingArea.IsVisible = tab == 0;
+        SyncTabs();
+    }
+
+    // ponytail: rss's 30-minute weather refresh can re-show its scene under these layers while a Google tab is open;
+    // the wash is mostly opaque so it stays acceptable. Guard ApplyBackground if it shows through.
+    void UseAcrylic()
+    {
+        if (!_backdropReady)
+        {
+            InitBackdrop();
+            _backdropReady = true;
+        }
+        Backdrop.IsVisible = false;
+        TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur];
+        PlainLayer.IsVisible = ActualTransparencyLevel == WindowTransparencyLevel.None;
+        AcrylicLayers.IsVisible = true;
+    }
+
+    void SyncTabs()
+    {
+        for (var i = 0; i < Tabs.Length; i++) Tabs[i].IsChecked = i == _tab;
+    }
+
+    void OnRssGuide(object? sender, RoutedEventArgs e) => ToggleRssGuide();
+
+    void ToggleRssGuide()
+    {
+        RssGuide.Rows = RssShortcuts;
+        RssGuide.IsVisible = !RssGuide.IsVisible;
+    }
+
+    /// Runs before rss's own shortcut rules. Ctrl+Tab cycles the categories (also while typing). On the RSS tab it adds
+    /// the guide (? / F1 / Esc); on a Google tab every other key goes to the page (rss's j/k would act on the hidden list).
+    bool GoogleShortcut(KeyEventArgs e)
+    {
+        if (e.Key == Key.Tab && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            ShowTab((_tab + (e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 2 : 1)) % 3);
+            return true;
+        }
+        if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return false;
+        if (e.Key == Key.Escape && BackdropCard.IsVisible)
+        {
+            OnBackdropClose(null, e);
+            return true;
+        }
+        if (_tab == 0)
+        {
+            if (e.Key == Key.F1 || e.KeySymbol == "?" && _keyPrefix == null) ToggleRssGuide();
+            else if (e.Key == Key.Escape && RssGuide.IsVisible) RssGuide.IsVisible = false;
+            else return false;
+            return true;
+        }
+        var key = e.Key switch { Key.F1 => "F1", Key.Escape => "Esc", _ => e.KeySymbol };
+        if (key != null) Google?.HandleKey(key);
+        return true;
+    }
+}

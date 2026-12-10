@@ -8,7 +8,6 @@ using Avalonia.Threading;
 
 namespace GcalDesktop;
 
-public sealed record ShortcutRow(string Keys, string Desc, bool IsHeader = false);
 
 public partial class GooglePage : UserControl
 {
@@ -46,7 +45,7 @@ public partial class GooglePage : UserControl
     {
         InitializeComponent();
         MailList.ItemsSource = _mails;
-        GuideList.ItemsSource = Shortcuts;
+        Guide.Rows = Shortcuts;
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Opacity = 0; };
         AttachedToVisualTree += (_, _) => { if (_api == null) OnRefresh(null, new RoutedEventArgs()); };
     }
@@ -86,8 +85,18 @@ public partial class GooglePage : UserControl
 
     void OnCategory(object? sender, RoutedEventArgs e) => ShowCategory(mail: sender == CatMail);
 
+    /// Raised with mail = true/false whenever the category changes (buttons, 1/2, or ShowCategory).
+    public event Action<bool>? CategoryChanged;
+
+    /// Host's own keys, listed above the page's in the guide (rss/desk: Ctrl+Tab).
+    public IEnumerable<ShortcutRow> HostShortcuts { set => Guide.Rows = [.. value, .. Shortcuts]; }
+
+    /// false when the host shows its own category tabs (rss/desk).
+    public bool CategoryButtonsVisible { set => Categories.IsVisible = value; }
+
     public void ShowCategory(bool mail)
     {
+        CategoryChanged?.Invoke(mail);
         CalendarView.IsVisible = !mail;
         MailView.IsVisible = mail;
         CatCalendar.IsChecked = !mail;

@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         PlainLayer.IsVisible = ActualTransparencyLevel == WindowTransparencyLevel.None;
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         InitBackdrop();
+        Page.BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible;
     }
 
     /// Same rule as rss/desktop OnShortcut: no Ctrl/Alt, not while typing in a TextBox.

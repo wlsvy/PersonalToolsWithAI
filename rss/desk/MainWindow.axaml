@@ -1,8 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:RssDesktop"
+        xmlns:g="using:GcalDesktop"
         x:Class="RssDesktop.MainWindow"
-        Title="RSS Reader" Width="1320" Height="840" MinWidth="900" MinHeight="560"
+        Title="Desk" FontFamily="Pretendard, Malgun Gothic, Segoe UI" FontWeight="Medium"
+        Width="1320" Height="840" MinWidth="900" MinHeight="560"
         Background="Transparent">
 
   <!-- Color tokens per theme variant (follows the OS light/dark setting). -->
@@ -34,6 +36,21 @@
           <SolidColorBrush x:Key="Selection" Color="#CCD5E1" />
           <SolidColorBrush x:Key="AccentInk" Color="#B54208" />
           <SolidColorBrush x:Key="Danger" Color="#D13438" />
+          <!-- Backdrop (docker-docs-like soft wash): translucent base + faint navy glow top-center + warm peach glow bottom-right.
+               Alpha < 1 so the OS acrylic/mica still shows through. These are defaults; the 배경 card (Backdrop.cs) overrides
+               them per theme. Light defaults = the look tuned in the card on 2026-12-10; RadiusY = 1.2 × RadiusX like the card. -->
+          <LinearGradientBrush x:Key="BackdropBase" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#D9FCF8F4" Offset="0" />
+            <GradientStop Color="#D9FCF8F4" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="GlowWarm" Center="100%,100%" GradientOrigin="100%,100%" RadiusX="129%" RadiusY="155%">
+            <GradientStop Color="#B3FFE9BE" Offset="0" />
+            <GradientStop Color="#00000000" Offset="1" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="GlowCool" Center="53%,0%" GradientOrigin="53%,0%" RadiusX="119%" RadiusY="143%">
+            <GradientStop Color="#2E1D103B" Offset="0" />
+            <GradientStop Color="#00000000" Offset="1" />
+          </RadialGradientBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PlainBg" Color="#1A1A1C" />
@@ -59,12 +76,27 @@
           <SolidColorBrush x:Key="Selection" Color="#3A4553" />
           <SolidColorBrush x:Key="AccentInk" Color="#FFB27F" />
           <SolidColorBrush x:Key="Danger" Color="#FF6B6E" />
+          <!-- Backdrop (docker-docs-like soft wash): translucent base + weak navy glow top-left + strong pastel coral glow bottom-right.
+               Alpha < 1 so the OS acrylic/mica still shows through. -->
+          <LinearGradientBrush x:Key="BackdropBase" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#B0242428" Offset="0" />
+            <GradientStop Color="#B028272B" Offset="1" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="GlowWarm" Center="100%,100%" GradientOrigin="100%,100%" RadiusX="85%" RadiusY="100%">
+            <GradientStop Color="#99A0463C" Offset="0" />
+            <GradientStop Color="#00000000" Offset="1" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="GlowCool" Center="0%,0%" GradientOrigin="0%,0%" RadiusX="55%" RadiusY="70%">
+            <GradientStop Color="#4D1A2440" Offset="0" />
+            <GradientStop Color="#00000000" Offset="1" />
+          </RadialGradientBrush>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Window.Resources>
 
   <Window.Styles>
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <Style Selector="TextBlock, SelectableTextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     </Style>
@@ -311,23 +343,19 @@
   <Panel>
   <Border x:Name="PlainLayer" Background="{DynamicResource PlainBg}" />
   <local:WeatherBackdrop x:Name="Backdrop" />
+  <!-- Google tabs: OS acrylic + gcal's soft wash instead of the weather scene (MainWindow.Google.cs, tuned by Backdrop.cs) -->
+  <Panel x:Name="AcrylicLayers" IsVisible="False">
+    <Border Background="{DynamicResource BackdropBase}" />
+    <Border Background="{DynamicResource GlowCool}" />
+    <Border Background="{DynamicResource GlowWarm}" />
+  </Panel>
   <DockPanel>
     <!-- Header -->
     <Border DockPanel.Dock="Top" Height="56" Padding="16,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
             Background="{DynamicResource HeaderBg}">
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource Accent}">
-            <!-- RSS mark: two arcs and a dot -->
-            <Viewbox Margin="6">
-              <Canvas Width="16" Height="16">
-                <Ellipse Canvas.Left="1" Canvas.Top="11" Width="4" Height="4" Fill="White" />
-                <Path Data="M1,6 A9,9 0 0 1 10,15" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round" />
-                <Path Data="M1,1 A14,14 0 0 1 15,15" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round" />
-              </Canvas>
-            </Viewbox>
-          </Border>
-          <TextBlock Text="RSS Reader" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="Desk" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock x:Name="ServerLabel" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="6,2,0,0" />
         </StackPanel>
 
@@ -336,8 +364,27 @@
                   VerticalAlignment="Center" IsVisible="False">
             <TextBlock x:Name="WeatherLabel" FontSize="12" FontWeight="SemiBold" />
           </Border>
-          <ToggleButton x:Name="GoogleToggle" Classes="pill" Content="Google" IsCheckedChanged="OnGoogleToggled"
-                        ToolTip.Tip="일정·할 일·메일 (G)" Margin="0,0,6,0" />
+          <!-- Top categories (MainWindow.Google.cs), Ctrl+Tab / Ctrl+Shift+Tab cycle -->
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
+            <ToggleButton x:Name="TabRss" Classes="pill" Tag="0" IsChecked="True" Click="OnTab" ToolTip.Tip="Ctrl+Tab">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="14" Height="14" Data="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20 5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z" />
+                <TextBlock Text="RSS" VerticalAlignment="Center" />
+              </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="TabCalendar" Classes="pill" Tag="1" Click="OnTab" ToolTip.Tip="Ctrl+Tab">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="14" Height="14" Data="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z" />
+                <TextBlock Text="일정 · 할 일" VerticalAlignment="Center" />
+              </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="TabMail" Classes="pill" Tag="2" Click="OnTab" ToolTip.Tip="Ctrl+Tab">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="14" Height="14" Data="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+                <TextBlock Text="메일" VerticalAlignment="Center" />
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel>
           <Button x:Name="SubscribeButton" Classes="primary" Content="+ 구독">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
@@ -351,6 +398,9 @@
           </Button>
           <Button Classes="ghost" Click="OnOpenManage" ToolTip.Tip="피드 관리">
             <PathIcon Width="16" Height="16" Data="M3,13 H5 V11 H3 V13 Z M3,17 H5 V15 H3 V17 Z M3,9 H5 V7 H3 V9 Z M7,13 H21 V11 H7 V13 Z M7,17 H21 V15 H7 V17 Z M7,7 V9 H21 V7 H7 Z" />
+          </Button>
+          <Button Classes="ghost" Click="OnRssGuide" ToolTip.Tip="단축키 · ? / F1">
+            <PathIcon Width="16" Height="16" Data="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z" />
           </Button>
           <Button Classes="ghost" Click="OnRefresh" ToolTip.Tip="새로고침 (선택한 피드는 서버가 다시 가져옵니다)">
             <PathIcon Width="16" Height="16"
@@ -731,5 +781,41 @@
     </Panel>
     </Panel>
   </DockPanel>
+
+  <!-- RSS tab's shortcut guide (? / F1); the Google tabs use the page's own -->
+  <g:ShortcutGuide x:Name="RssGuide" Margin="0,64,16,0" />
+
+      <Border x:Name="BackdropCard" Background="{DynamicResource SurfaceBg}" CornerRadius="10" BoxShadow="0 6 24 0 #33000000"
+              HorizontalAlignment="Right" VerticalAlignment="Top" Width="300" Margin="0,64,16,0" Padding="18,14" IsVisible="False">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Text="배경" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Content="기본값" Click="OnBackdropReset" />
+            <Button Grid.Column="2" Classes="ghost" Content="닫기" Click="OnBackdropClose" ToolTip.Tip="Esc" />
+          </Grid>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="색을 누르면 고르는 창이 열려요. 투명도(Alpha)가 진하기예요. 지금 테마(라이트/다크)에 따로 저장돼요." />
+          <!-- 가로/세로 = where each glow starts, % of the window (0,0 top-left … 100,100 bottom-right) -->
+          <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+            <TextBlock Text="바탕" VerticalAlignment="Center" />
+            <ColorPicker Grid.Column="1" x:Name="BaseColor" HorizontalAlignment="Left" />
+            <TextBlock Grid.Row="1" Text="번짐 1" VerticalAlignment="Center" Margin="0,8,0,0" />
+            <ColorPicker Grid.Row="1" Grid.Column="1" x:Name="CoolColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="  범위" VerticalAlignment="Center" />
+            <Slider Grid.Row="2" Grid.Column="1" x:Name="CoolRadius" Minimum="10" Maximum="160" />
+            <TextBlock Grid.Row="3" Classes="muted" Text="  가로" VerticalAlignment="Center" />
+            <Slider Grid.Row="3" Grid.Column="1" x:Name="CoolX" Minimum="0" Maximum="100" ToolTip.Tip="시작점 가로 위치 (0 왼쪽 · 100 오른쪽)" />
+            <TextBlock Grid.Row="4" Classes="muted" Text="  세로" VerticalAlignment="Center" />
+            <Slider Grid.Row="4" Grid.Column="1" x:Name="CoolY" Minimum="0" Maximum="100" ToolTip.Tip="시작점 세로 위치 (0 위 · 100 아래)" />
+            <TextBlock Grid.Row="5" Text="번짐 2" VerticalAlignment="Center" Margin="0,8,0,0" />
+            <ColorPicker Grid.Row="5" Grid.Column="1" x:Name="WarmColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
+            <TextBlock Grid.Row="6" Classes="muted" Text="  범위" VerticalAlignment="Center" />
+            <Slider Grid.Row="6" Grid.Column="1" x:Name="WarmRadius" Minimum="10" Maximum="160" />
+            <TextBlock Grid.Row="7" Classes="muted" Text="  가로" VerticalAlignment="Center" />
+            <Slider Grid.Row="7" Grid.Column="1" x:Name="WarmX" Minimum="0" Maximum="100" ToolTip.Tip="시작점 가로 위치 (0 왼쪽 · 100 오른쪽)" />
+            <TextBlock Grid.Row="8" Classes="muted" Text="  세로" VerticalAlignment="Center" />
+            <Slider Grid.Row="8" Grid.Column="1" x:Name="WarmY" Minimum="0" Maximum="100" ToolTip.Tip="시작점 세로 위치 (0 위 · 100 아래)" />
+          </Grid>
+        </StackPanel>
+      </Border>
   </Panel>
 </Window>

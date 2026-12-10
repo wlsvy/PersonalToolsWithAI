@@ -6,7 +6,14 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 
+using GcalDesktop;
+
+// Linked into rss/desk too (DESK defined there): same partial MainWindow, that app's namespace.
+#if DESK
+namespace RssDesktop;
+#else
 namespace GcalDesktop;
+#endif
 
 /// User overrides of the backdrop for one theme variant. Colors are #AARRGGBB (AA = strength); radius and the glow's
 /// origin (X, Y) are % of the window. Origin defaults match files saved before X/Y existed (cool top-left, warm bottom-right).
@@ -17,7 +24,7 @@ public sealed record BackdropLook(string Base, string Cool, double CoolRadius, s
 /// ThemeDictionaries; a saved look is set on the window's own Resources, which win over the theme dictionaries.
 partial class MainWindow
 {
-    static readonly string SettingsPath = Path.Combine(GoogleApi.Dir, "backdrop.json");
+    static readonly string BackdropPath = Path.Combine(GoogleApi.Dir, "backdrop.json");
     Dictionary<string, BackdropLook> _looks = LoadLooks(); // key: "Light" / "Dark"
     bool _filling; // true while the card is being filled from the current look, so its change events don't write back
 
@@ -25,7 +32,6 @@ partial class MainWindow
 
     void InitBackdrop()
     {
-        Page.BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible;
         BackdropCard.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty && BackdropCard.IsVisible) FillCard(); };
         foreach (var picker in new[] { BaseColor, CoolColor, WarmColor }) picker.ColorChanged += (_, _) => OnBackdropChanged();
         foreach (var slider in new[] { CoolRadius, WarmRadius, CoolX, CoolY, WarmX, WarmY }) slider.ValueChanged += (_, _) => OnBackdropChanged();
@@ -109,7 +115,7 @@ partial class MainWindow
     {
         try
         {
-            if (File.Exists(SettingsPath)) return JsonSerializer.Deserialize<Dictionary<string, BackdropLook>>(File.ReadAllText(SettingsPath)) ?? [];
+            if (File.Exists(BackdropPath)) return JsonSerializer.Deserialize<Dictionary<string, BackdropLook>>(File.ReadAllText(BackdropPath)) ?? [];
         }
         catch (JsonException) { } // broken file → defaults; the next save overwrites it
         return [];
@@ -118,6 +124,6 @@ partial class MainWindow
     void SaveLooks()
     {
         Directory.CreateDirectory(GoogleApi.Dir);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_looks, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(BackdropPath, JsonSerializer.Serialize(_looks, new JsonSerializerOptions { WriteIndented = true }));
     }
 }

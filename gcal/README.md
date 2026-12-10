@@ -31,7 +31,7 @@ dotnet run --project gcal/desktop
 
 ## rss/desktop에 넣을 때
 
-`rss/desktop-google`이 지금 합친 결과입니다(`dotnet run --project rss/desktop-google`). 아래는 `rss/desktop`에 바로 넣을 때의 정리입니다.
+`rss/desk`이 지금 합친 결과입니다(`dotnet run --project rss/desk`). 아래는 `rss/desktop`에 바로 넣을 때의 정리입니다.
 
 - `GoogleApi.cs`, `GooglePage.axaml(.cs)`, `client_secret.json`을 `rss/desktop`으로 옮기고 네임스페이스만 바꿉니다. 색과 스타일은 `rss/desktop`의 테마 토큰(`Ink`, `Muted`, `Line`, `ListBg` …)을 그대로 씁니다.
 - `MainWindow.OnShortcut`에서 이 화면이 보일 때 `GooglePage.HandleKey(key)`로 키를 넘깁니다. 두 카테고리는 rss의 보기 버튼에 맞춰 `GooglePage.ShowCategory(mail)`로 바꿉니다.

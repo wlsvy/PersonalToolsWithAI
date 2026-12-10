@@ -1,0 +1,38 @@
+<!-- Shortcut guide card (top-right). Used by GooglePage and by rss/desk's RSS tab; the host sets Rows and toggles IsVisible. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GcalDesktop"
+             x:Class="GcalDesktop.ShortcutGuide"
+             Width="340" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="False">
+  <UserControl.Styles>
+    <Style Selector="Border.keycap">
+      <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+  </UserControl.Styles>
+  <Border Background="{DynamicResource SurfaceBg}" CornerRadius="10" BoxShadow="0 6 24 0 #33000000" Padding="18,14">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+        <TextBlock Text="단축키" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="? · F1 · Esc 닫기" VerticalAlignment="Center" />
+      </Grid>
+      <ItemsControl x:Name="List">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:ShortcutRow">
+            <Panel>
+              <TextBlock Classes="section" Text="{Binding Desc}" Margin="0,10,0,4" IsVisible="{Binding IsHeader}" />
+              <Grid ColumnDefinitions="96,*" Margin="0,2" IsVisible="{Binding !IsHeader}">
+                <Border Classes="keycap">
+                  <TextBlock FontFamily="D2Coding, Consolas, monospace" FontSize="12" Text="{Binding Keys}" />
+                </Border>
+                <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Desc}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Panel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
+</UserControl>

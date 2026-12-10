@@ -7,19 +7,22 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>rss-desktop-google</AssemblyName>
+    <AssemblyName>desk</AssemblyName>
     <RootNamespace>RssDesktop</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <DefineConstants>$(DefineConstants);DESK</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../desktop/*.cs" Exclude="../desktop/MainWindow.Keys.cs" LinkBase="rss" />
-    <Compile Include="../../gcal/desktop/GoogleApi.cs;../../gcal/desktop/GooglePage.axaml.cs" LinkBase="gcal" />
+    <Compile Include="../../gcal/desktop/GoogleApi.cs;../../gcal/desktop/GooglePage.axaml.cs;../../gcal/desktop/ShortcutGuide.axaml.cs;../../gcal/desktop/Backdrop.cs" LinkBase="gcal" />
     <AvaloniaXaml Include="../../gcal/desktop/GooglePage.axaml" Link="gcal/GooglePage.axaml" />
+    <AvaloniaXaml Include="../../gcal/desktop/ShortcutGuide.axaml" Link="gcal/ShortcutGuide.axaml" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.2.0" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
     <PackageReference Include="Google.Apis.Calendar.v3" Version="1.78.0.4320" />

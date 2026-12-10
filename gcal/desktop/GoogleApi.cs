@@ -59,7 +59,7 @@ public sealed class GoogleApi
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
             foreach (var p in new[] { Path.Combine(d.FullName, SecretFile), Path.Combine(d.FullName, "gcal", "desktop", SecretFile) })
-                if (File.Exists(p)) return p; // second form: hosts elsewhere in the repo (rss/desktop-google) share the one secret
+                if (File.Exists(p)) return p; // second form: hosts elsewhere in the repo (rss/desk) share the one secret
         return null;
     }
 

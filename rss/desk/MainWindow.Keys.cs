@@ -87,12 +87,12 @@ partial class MainWindow
             e.Handled = true;
             return;
         }
-        if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return;
         if (GoogleShortcut(e))
         {
             e.Handled = true;
             return;
         }
+        if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return;
         if (e.Key == Key.Escape && SummaryView.IsVisible)
         {
             ShowAiPanel(false);
