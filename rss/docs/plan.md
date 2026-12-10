@@ -13,7 +13,7 @@ Folo를 참고하려고 분석했지만, 공개된 것은 앱뿐이고 서버는
 | nvim 플러그인 | Lua | [nvim.md](nvim.md) |
 | 클라이언트-서버 API | – | [api.md](api.md) |
 | 설정 | – | [config.md](config.md) |
-| 요구사항 기록 | – | [requirements.md](requirements.md) |
+| 요구사항 (RSS·Google·Desk 통합, 원칙 포함) | – | [requirements.md](requirements.md) |
 
 - 기능은 피드 구독/삭제, 글 목록, 본문 보기, 읽음/즐겨찾기, 안 읽은 글 수, OPML 가져오기/내보내기입니다.
 - Folo 코드는 복사하지 않습니다. 라이선스(AGPL) 문제를 피하려고 구조만 참고합니다.

@@ -91,8 +91,11 @@ public partial class GooglePage : UserControl
     /// Host's own keys, listed above the page's in the guide (rss/desk: Ctrl+Tab).
     public IEnumerable<ShortcutRow> HostShortcuts { set => Guide.Rows = [.. value, .. Shortcuts]; }
 
-    /// false when the host shows its own category tabs (rss/desk).
-    public bool CategoryButtonsVisible { set => Categories.IsVisible = value; }
+    /// false when the host has its own category tabs, guide and backdrop buttons (rss/desk): hides the header row.
+    public bool HeaderVisible { set => Header.IsVisible = value; }
+
+    /// Shortcut guide open/close, for a host's own guide button.
+    public void ToggleGuideFromHost() => ToggleGuide();
 
     public void ShowCategory(bool mail)
     {
@@ -313,7 +316,7 @@ public partial class GooglePage : UserControl
     /// Spinner + toast around one call; errors become a toast instead of crashing.
     async Task Run(string done, Func<Task> work)
     {
-        Spinner.IsVisible = true;
+        Spinner.IsVisible = MailSpinner.IsVisible = true;
         try
         {
             await work();
@@ -325,7 +328,7 @@ public partial class GooglePage : UserControl
         }
         finally
         {
-            Spinner.IsVisible = false;
+            Spinner.IsVisible = MailSpinner.IsVisible = false;
         }
     }
 }

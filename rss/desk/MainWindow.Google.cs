@@ -62,9 +62,8 @@ partial class MainWindow
                 var page = new GooglePage
                 {
                     OpenLink = url => _ = OpenLink(new Uri(url)),
-                    CategoryButtonsVisible = false,
+                    HeaderVisible = false,
                     HostShortcuts = TabShortcuts,
-                    BackdropAction = () => BackdropCard.IsVisible = !BackdropCard.IsVisible,
                     NotifyHost = ShowToast,
                 };
                 page.CategoryChanged += mail => { _tab = mail ? 2 : 1; SyncTabs(); }; // page's own 1/2 keys
@@ -130,7 +129,35 @@ partial class MainWindow
         for (var i = 0; i < Tabs.Length; i++) Tabs[i].IsChecked = i == _tab;
     }
 
-    void OnRssGuide(object? sender, RoutedEventArgs e) => ToggleRssGuide();
+    /// Header keyboard button: the guide of the tab in view.
+    void OnGuideButton(object? sender, RoutedEventArgs e)
+    {
+        if (_tab == 0) ToggleRssGuide();
+        else Google?.ToggleGuideFromHost();
+    }
+
+    /// Enter in the feed box subscribes (the flyout's default button is 연결, for the server fields).
+    void OnNewFeedKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        OnAddFeed(sender, e);
+        e.Handled = true;
+    }
+
+    void OnSettingsManage(object? sender, RoutedEventArgs e)
+    {
+        SettingsButton.Flyout?.Hide();
+        if (_tab != 0) ShowTab(0); // feed management replaces the RSS reading view
+        OnOpenManage(sender, e);
+    }
+
+    /// Opens the acrylic backdrop card; it only shows on the Google tabs, so go to one first.
+    void OnSettingsBackdrop(object? sender, RoutedEventArgs e)
+    {
+        SettingsButton.Flyout?.Hide();
+        if (_tab == 0) ShowTab(1);
+        BackdropCard.IsVisible = true;
+    }
 
     void ToggleRssGuide()
     {

@@ -1,8 +1,10 @@
 # Desk requirements log (AI) — since session 2026-12-10
 
-요약: [requirements.md](requirements.md)
+> Archived, frozen. Continued in the unified log [rss/docs/requirements.ai.md](../../docs/requirements.ai.md) as `D` rows.
 
-Desk = rss/desktop + gcal/desktop's GooglePage in one window. Add a new row with the next number under the matching topic; keep the human doc in sync. The page's own requirements: [gcal/docs/requirements.ai.md](../../../gcal/docs/requirements.ai.md).
+요약: [requirements_archive.md](requirements_archive.md)
+
+Desk = rss/desktop + gcal/desktop's GooglePage in one window. Add a new row with the next number under the matching topic; keep the human doc in sync. The page's own requirements: [gcal/docs/requirements_archive.ai.md](../../../gcal/docs/requirements_archive.ai.md).
 
 ## 1. Structure
 | # | Requirement (user's words, condensed) | Status | Where |
@@ -22,6 +24,8 @@ Desk = rss/desktop + gcal/desktop's GooglePage in one window. Add a new row with
 | 9 | RSS refresh next to the view title (e.g. Articles) under the view icons; drop the header refresh; its own shortcut | done | Sidebar `ViewTitle` wrapped in a `DockPanel` with a right-docked ghost refresh `Button` (`OnRefresh`); header refresh removed. `F5` (no modifiers, also while typing) in `GoogleShortcut`: RSS tab → `OnRefresh`, Google tabs → `GooglePage.HandleKey("r")`; listed in `TabShortcuts`. `r` unchanged |
 | 10 | Drop the bottom-left status line; bottom-right popups when needed | done | rss code still writes `Status.Text` (linked sources); Desk keeps `Status` as a hidden `TextBlock` and `OnDeskOpened` (Window `Opened`) watches `TextBlock.TextProperty` → `ShowToast` (skips "" and the busy "…"; text starting with "오류" = error). `Border.toast` `Toast` bottom-right (Margin `0,0,16,16`), 200 ms fade, `DispatcherTimer` 2.5–6 s by length, errors 8 s in `Danger`. GooglePage messages too via new `GooglePage.NotifyHost` (null = its own top-right toast, as in the gcal sample) |
 | 11 | Weather badge next to the Desk title; server connection info into the settings popup | done | `WeatherChip` moved into the title `StackPanel`; `ServerLabel` (profile · authority, set by rss `MainWindow.Settings.cs`) moved under the "RSS 서버 연결" heading in the settings flyout |
+| 12 | Remove the duplicated icons in the page's top row; refresh next to the view titles; backdrop colors into settings | done | GooglePage: header refresh + spinner removed; ghost `IconRefresh` button + `Spinner` beside "이번 주 일정", same + `MailSpinner` beside "받은편지함" (both reload everything; `Run` drives both spinners); header `Grid` named `Header`, `HeaderVisible` replaces `CategoryButtonsVisible`; new `ToggleGuideFromHost()`. Desk: `HeaderVisible = false`, no `BackdropAction`; header keyboard button `OnGuideButton` opens the RSS or page guide by tab; settings flyout "일정·할 일·메일 배경 색 조정" (`OnSettingsBackdrop`, goes to tab 1 if on RSS, opens `BackdropCard`). gcal sample keeps its header (categories, guide, palette) |
+| 13 | Feed buttons (subscribe, manage) into settings | done | Header `+ 구독` flyout and 피드 관리 button removed; settings flyout starts with "피드": `NewFeedBox` + `SubscribeButton` (now the add button itself, `OnAddFeed`; rss calls `SubscribeButton.Flyout?.Hide()`, null = no-op) and 피드 관리 (`OnSettingsManage`: closes flyout, switches to RSS tab, `OnOpenManage`) |
 
 ## Verify
 - `dotnet build rss/desk` and `dotnet build gcal/desktop`

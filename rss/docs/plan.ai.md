@@ -20,7 +20,7 @@ rss/
 - [api.ai.md](api.ai.md): client–server API v1 contract (SSOT)
 - [server.ai.md](server.ai.md): packages, store interface, schema, fetcher
 - [config.ai.md](config.ai.md): every tunable + deployment profile (SSOT)
-- [requirements.ai.md](requirements.ai.md): user requirements log + status (session 2026-12-01)
+- [requirements.ai.md](requirements.ai.md): unified requirements log + principles for rss (R), the Google page (G) and Desk (D); old per-project logs kept as `requirements_archive.ai.md`
 - [app.ai.md](app.ai.md): TS PWA, MVVM
 - [nvim.ai.md](nvim.ai.md)
 

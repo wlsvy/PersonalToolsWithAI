@@ -2,7 +2,7 @@
 
 Google Calendar(이번 주 일정), Gmail(받은편지함 최근 100개, 읽은 메일 포함, 본문 보기), Google Tasks(기본 목록의 할 일)를 보여 주는 Avalonia 샘플입니다. 나중에 `rss/desktop`에 화면 하나로 넣을 생각이라 테마와 단축키 규칙을 그쪽과 맞췄습니다.
 
-요구사항: [docs/requirements.md](docs/requirements.md)
+요구사항: [rss/docs/requirements.md](../rss/docs/requirements.md) (RSS·Google·Desk 통합, 이 화면은 `G` 번호. 예전 기록은 [docs/requirements_archive.md](docs/requirements_archive.md))
 
 ## 처음 한 번 준비
 

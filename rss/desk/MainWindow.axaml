@@ -387,21 +387,7 @@
               </StackPanel>
             </ToggleButton>
           </StackPanel>
-          <Button x:Name="SubscribeButton" Classes="primary" Content="+ 구독">
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel Width="380" Spacing="10" Margin="4">
-                  <TextBlock Text="피드 구독" FontWeight="SemiBold" FontSize="15" />
-                  <TextBox x:Name="NewFeedBox" PlaceholderText="https://example.com/feed.xml" />
-                  <Button Classes="primary" Content="구독하기" HorizontalAlignment="Right" Click="OnAddFeed" IsDefault="True" />
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-          <Button Classes="ghost" Click="OnOpenManage" ToolTip.Tip="피드 관리">
-            <PathIcon Width="16" Height="16" Data="M3,13 H5 V11 H3 V13 Z M3,17 H5 V15 H3 V17 Z M3,9 H5 V7 H3 V9 Z M7,13 H21 V11 H7 V13 Z M7,17 H21 V15 H7 V17 Z M7,7 V9 H21 V7 H7 Z" />
-          </Button>
-          <Button Classes="ghost" Click="OnRssGuide" ToolTip.Tip="단축키 · ? / F1">
+          <Button Classes="ghost" Click="OnGuideButton" ToolTip.Tip="단축키 · ? / F1">
             <PathIcon Width="16" Height="16" Data="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z" />
           </Button>
           <Button x:Name="SettingsButton" Classes="ghost" ToolTip.Tip="설정">
@@ -410,6 +396,19 @@
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
                 <StackPanel Width="340" Spacing="10" Margin="4">
+                  <!-- Feeds (moved from the header: + 구독, 피드 관리). rss code names the add button SubscribeButton. -->
+                  <TextBlock Text="피드" FontWeight="SemiBold" FontSize="15" />
+                  <DockPanel>
+                    <Button x:Name="SubscribeButton" DockPanel.Dock="Right" Classes="primary" Content="구독" Margin="6,0,0,0" Click="OnAddFeed" />
+                    <TextBox x:Name="NewFeedBox" PlaceholderText="https://example.com/feed.xml" KeyDown="OnNewFeedKey" />
+                  </DockPanel>
+                  <Button Classes="pill" Click="OnSettingsManage" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Width="14" Height="14" Data="M3,13 H5 V11 H3 V13 Z M3,17 H5 V15 H3 V17 Z M3,9 H5 V7 H3 V9 Z M7,13 H21 V11 H7 V13 Z M7,17 H21 V15 H7 V17 Z M7,7 V9 H21 V7 H7 Z" />
+                      <TextBlock Text="피드 관리" />
+                    </StackPanel>
+                  </Button>
+                  <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
                   <StackPanel Spacing="2">
                     <TextBlock Text="RSS 서버 연결" FontWeight="SemiBold" FontSize="15" />
                     <TextBlock x:Name="ServerLabel" Classes="muted" FontSize="12" ToolTip.Tip="지금 연결: 프로필 · 서버" />
@@ -446,6 +445,8 @@
                     <TextBlock Text="장면" Classes="muted" FontSize="12" />
                     <ComboBox x:Name="SceneBox" HorizontalAlignment="Stretch" SelectionChanged="OnSceneChanged" />
                   </StackPanel>
+                  <Button Classes="pill" Content="일정·할 일·메일 배경 색 조정" HorizontalAlignment="Left" Click="OnSettingsBackdrop"
+                          ToolTip.Tip="Google 탭의 아크릴 배경 (RSS 탭은 위의 날씨 장면)" />
                   <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
                   <TextBlock Text="링크를 열 브라우저 · 프로필" FontWeight="SemiBold" FontSize="15" />
                   <StackPanel Spacing="4">

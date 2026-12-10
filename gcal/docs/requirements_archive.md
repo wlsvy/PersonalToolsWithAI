@@ -1,10 +1,12 @@
 # 요구사항 기록 (2026-12-10 세션부터)
 
-상세: [requirements.ai.md](requirements.ai.md)
+> 보관본입니다. 더 고치지 않습니다. 이 기록은 통합 문서 [rss/docs/requirements.md](../../rss/docs/requirements.md)에 `G` 번호로 옮겨 이어 적습니다.
+
+상세: [requirements_archive.ai.md](requirements_archive.ai.md)
 
 사용자가 요청한 요구사항과 처리 상태를 모았습니다. 번호는 요청한 순서이고, 새 요청은 다음 번호를 붙여 맞는 주제 아래에 적습니다.
 
-rss 클라이언트와 합친 앱(Desk) 요구사항은 [rss/desk/docs/requirements.md](../../rss/desk/docs/requirements.md)에 적습니다. 예전 24·26·27번은 그쪽 1·3·4번으로 옮겼습니다.
+rss 클라이언트와 합친 앱(Desk) 요구사항은 [rss/desk/docs/requirements_archive.md](../../rss/desk/docs/requirements_archive.md)에 적습니다. 예전 24·26·27번은 그쪽 1·3·4번으로 옮겼습니다.
 
 ## 1. 아키텍처
 
@@ -31,6 +33,7 @@ rss 클라이언트와 합친 앱(Desk) 요구사항은 [rss/desk/docs/requireme
 | 22 | 배경 색을 앱 안에서 바로 조정 (웹 playground 대신) | 완료: 상단 팔레트 버튼 → 색 고르기·범위 슬라이더, 즉시 반영, 테마별 저장, 기본값 버튼 |
 | 23 | 번짐 방향(시작 위치)도 조정, 지금 색을 기본값으로 | 완료: 번짐마다 가로·세로 슬라이더, 라이트 테마 기본값을 현재 조정값으로 교체(번짐 1은 위쪽 가운데) |
 | 25 | 한글이 되는 깔끔한 폰트, 너무 얇지 않게, 굵은 글씨와 구분되게 | 완료: Pretendard Medium(본문) / SemiBold·Bold(제목·강조). 이 PC에 사용자용으로 설치하고 이름으로만 지정(저장소에 파일 없음). 없으면 맑은 고딕. 나눔스퀘어 네오는 써 보니 얇고 중간 굵기가 없어 바꿈. 단축키 표시는 D2Coding |
+| 28 | 새로고침은 보기 제목(이번 주 일정·받은편지함) 옆으로 | 완료: 위 줄의 새로고침 버튼 대신 제목 옆 아이콘 |
 | 13 | 할 일은 마감이 지난 것부터 | 완료: 지난 마감일은 빨간색 |
 | 14 | 여러 항목 선택 (Shift 등) | 완료: `J`/`K`, Shift·Ctrl+클릭 |
 | 16 | 삭제 아이콘이 작아 잘 안 보임 | 완료: 이모지 대신 벡터 아이콘 + 글자 |

@@ -11,4 +11,4 @@ dotnet run --project rss/desk
 - 단축키 안내는 `?`/`F1`(RSS 탭은 새로고침 옆 키보드 버튼도 같음).
 - 로그인은 Google 화면을 처음 열 때 합니다. `client_secret.json`과 토큰은 `gcal/desktop`과 같이 씁니다([gcal/README.md](../../gcal/README.md)).
 - 소스는 `rss/desktop`과 `gcal/desktop`을 링크해서 빌드합니다. 복사본은 `MainWindow.axaml`, `MainWindow.Keys.cs` 두 개뿐이라, `rss/desktop`에서 이 두 파일이 바뀌면 다시 복사하고 표시된 부분(`TabRss`/`TabCalendar`/`TabMail`, `GoogleHost`/`ReadingArea`, `AcrylicLayers`, `RssGuide`, `BackdropCard`, 배경 테마 값, `GoogleShortcut`)을 다시 넣습니다.
-- 요구사항 기록: [docs/requirements.md](docs/requirements.md)
+- 요구사항: [rss/docs/requirements.md](../docs/requirements.md) (통합, Desk는 `D` 번호. 예전 기록은 [docs/requirements_archive.md](docs/requirements_archive.md))

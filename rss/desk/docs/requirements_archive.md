@@ -1,8 +1,10 @@
 # Desk 요구사항 기록 (2026-12-10 세션부터)
 
-상세: [requirements.ai.md](requirements.ai.md)
+> 보관본입니다. 더 고치지 않습니다. 이 기록은 통합 문서 [rss/docs/requirements.md](../../docs/requirements.md)에 `D` 번호로 옮겨 이어 적습니다.
 
-RSS 클라이언트(`rss/desktop`)와 Google 화면(`gcal/desktop`)을 한 창에 합친 Desk에 대한 요청과 처리 상태입니다. 번호는 요청한 순서이고, 새 요청은 다음 번호를 붙여 맞는 주제 아래에 적습니다. Google 화면 자체의 요구사항은 [gcal/docs/requirements.md](../../../gcal/docs/requirements.md)에 있습니다.
+상세: [requirements_archive.ai.md](requirements_archive.ai.md)
+
+RSS 클라이언트(`rss/desktop`)와 Google 화면(`gcal/desktop`)을 한 창에 합친 Desk에 대한 요청과 처리 상태입니다. 번호는 요청한 순서이고, 새 요청은 다음 번호를 붙여 맞는 주제 아래에 적습니다. Google 화면 자체의 요구사항은 [gcal/docs/requirements_archive.md](../../../gcal/docs/requirements_archive.md)에 있습니다.
 
 ## 1. 구성
 
@@ -24,3 +26,5 @@ RSS 클라이언트(`rss/desktop`)와 Google 화면(`gcal/desktop`)을 한 창�
 | 9 | RSS 새로고침 버튼을 보기 아이콘 줄 아래 보기 제목(예: Articles) 오른쪽으로, 우상단 새로고침은 빼기, 새로고침 단축키 따로 | 완료: 보기 제목 줄 오른쪽 버튼, `F5`(입력칸에서도, 지금 탭을 새로고침). `r`도 그대로 |
 | 10 | 시스템 메시지용 좌하단 줄은 빼고, 우하단 팝업으로 그때그때 | 완료: RSS와 Google 화면 메시지 모두 우하단에 잠깐 떴다가 사라짐(글이 길면 조금 더, 오류는 빨간색으로 8초) |
 | 11 | 날씨 뱃지는 좌상단 Desk 오른쪽으로, 서버 연결 정보(프로필 · 주소)는 설정 팝업으로 | 완료: 설정 팝업의 "RSS 서버 연결" 아래에 표시 |
+| 12 | Google 화면 아래쪽 줄의 중복 아이콘 빼기, 새로고침은 보기 제목(이번 주 일정·받은편지함) 옆, 배경 색 조정은 설정으로 | 완료: Desk에서는 Google 화면 위 줄을 통째로 숨김. 단축키 버튼은 상단 하나로, 지금 탭의 안내를 엶 |
+| 13 | 피드 버튼(구독, 피드 관리)도 설정으로 | 완료: 설정 팝업 맨 위 "피드"에 주소 입력·구독, 피드 관리 버튼 |
