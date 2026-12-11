@@ -367,7 +367,7 @@
           <!-- App icon = menu (D15): 설정 opens the settings flyout under it, 단축키 the guide of the tab in view -->
           <Button x:Name="AppMenuButton" Classes="ghost" Padding="4" VerticalAlignment="Center" ToolTip.Tip="메뉴"
                   chrome:WindowDecorationProperties.ElementRole="User">
-            <Image Source="/Assets/icon.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="None" />
+            <Image Source="/Assets/icon.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality" />
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
                 <MenuItem Header="설정" Click="OnMenuSettings" />
