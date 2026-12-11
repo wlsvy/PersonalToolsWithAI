@@ -2,10 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:RssDesktop"
         xmlns:g="using:GcalDesktop"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="RssDesktop.MainWindow"
         Title="Desk" FontFamily="Pretendard, Malgun Gothic, Segoe UI" FontWeight="Medium"
         Width="1320" Height="840" MinWidth="900" MinHeight="560"
-        Background="Transparent" Opened="OnDeskOpened">
+        Background="Transparent" Opened="OnDeskOpened"
+        ExtendClientAreaToDecorationsHint="{OnPlatform False, Windows=True, macOS=True}"
+        ExtendClientAreaTitleBarHeightHint="56">
 
   <!-- Color tokens per theme variant (follows the OS light/dark setting). -->
   <Window.Resources>
@@ -353,8 +356,10 @@
     <Border Background="{DynamicResource GlowWarm}" />
   </Panel>
   <DockPanel>
-    <!-- Header -->
-    <Border DockPanel.Dock="Top" Height="56" Padding="16,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+    <!-- Header = OS title bar (D14): drag to move; right side leaves room for Windows caption buttons, left for macOS traffic lights -->
+    <Border DockPanel.Dock="Top" Height="56" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+            Padding="{OnPlatform '16,0', Windows='16,0,150,0', macOS='80,0,16,0'}"
+            chrome:WindowDecorationProperties.ElementRole="TitleBar"
             Background="{DynamicResource HeaderBg}">
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -365,7 +370,8 @@
           </Border>
         </StackPanel>
 
-        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    chrome:WindowDecorationProperties.ElementRole="User">
           <!-- Top categories (MainWindow.Google.cs), Ctrl+Tab / Ctrl+Shift+Tab cycle -->
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
             <ToggleButton x:Name="TabRss" Classes="pill" Tag="0" IsChecked="True" Click="OnTab" ToolTip.Tip="Ctrl+Tab">
