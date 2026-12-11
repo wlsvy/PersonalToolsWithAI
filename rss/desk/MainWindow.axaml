@@ -8,7 +8,8 @@
         Width="1320" Height="840" MinWidth="900" MinHeight="560"
         Background="Transparent" Opened="OnDeskOpened"
         ExtendClientAreaToDecorationsHint="{OnPlatform False, Windows=True, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="56">
+        ExtendClientAreaTitleBarHeightHint="56"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton">
 
   <!-- Color tokens per theme variant (follows the OS light/dark setting). -->
   <Window.Resources>
