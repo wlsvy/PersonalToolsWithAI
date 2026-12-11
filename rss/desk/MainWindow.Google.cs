@@ -101,6 +101,7 @@ partial class MainWindow
     /// rss writes every message to the hidden Status line; each change becomes a toast ("…" = busy, "" = clear).
     void OnDeskOpened(object? sender, EventArgs e)
     {
+        MacAppIcon.Apply();
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Opacity = 0; };
         Status.PropertyChanged += (_, a) => { if (a.Property == TextBlock.TextProperty) StatusToast(); };
         StatusToast(); // set in the constructor, before this handler existed
@@ -129,7 +130,11 @@ partial class MainWindow
         for (var i = 0; i < Tabs.Length; i++) Tabs[i].IsChecked = i == _tab;
     }
 
-    /// Header keyboard button: the guide of the tab in view.
+    /// Icon menu → 설정. Posted so the closing menu does not light-dismiss the flyout it opens.
+    void OnMenuSettings(object? sender, RoutedEventArgs e) =>
+        Dispatcher.UIThread.Post(() => SettingsButton.Flyout?.ShowAt(AppMenuButton));
+
+    /// Icon menu → 단축키: the guide of the tab in view.
     void OnGuideButton(object? sender, RoutedEventArgs e)
     {
         if (_tab == 0) ToggleRssGuide();
