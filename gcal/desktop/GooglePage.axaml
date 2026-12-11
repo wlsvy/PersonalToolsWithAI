@@ -118,30 +118,24 @@
           <Arc x:Name="Spinner" Classes="spinner" IsVisible="False" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Top" x:Name="NoEvents" Classes="muted" Text="일정이 없어요." IsVisible="False" />
-        <ScrollViewer>
-          <ItemsControl x:Name="EventList">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="local:DayGroup">
-                <StackPanel Margin="0,0,0,14">
-                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}" Margin="0,0,0,4" />
-                  <ItemsControl ItemsSource="{Binding Events}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="local:EventRow">
-                        <Grid ColumnDefinitions="56,*" Margin="0,3">
-                          <TextBlock Classes="muted" Text="{Binding Time}" />
-                          <StackPanel Grid.Column="1">
-                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                            <TextBlock Classes="muted" FontSize="12" Text="{Binding Location}" IsVisible="{Binding Location, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                          </StackPanel>
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+        <!-- Flat and selectable like tasks; the date label sits on each day's first event. Text is selectable (G31). -->
+        <ListBox x:Name="EventList" Background="Transparent" SelectionMode="Multiple" SelectionChanged="OnSelectionChanged">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:EventRow">
+              <StackPanel>
+                <TextBlock Text="{Binding Day}" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}" Margin="0,8,0,4"
+                           IsVisible="{Binding Day, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Grid ColumnDefinitions="56,*">
+                  <TextBlock Classes="muted" Text="{Binding Time}" />
+                  <StackPanel Grid.Column="1">
+                    <SelectableTextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Classes="muted" FontSize="12" Text="{Binding Location}" TextWrapping="Wrap" IsVisible="{Binding Location, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </DockPanel>
 
       <GridSplitter Grid.Column="1" />
@@ -162,7 +156,7 @@
             <DataTemplate x:DataType="local:TaskRow">
               <Grid Classes="task" Classes.overdue="{Binding Overdue}" ColumnDefinitions="Auto,*,Auto">
                 <CheckBox Click="OnTaskChecked" ToolTip.Tip="완료" />
-                <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="2" Classes="muted due" FontSize="12" Text="{Binding Due}" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
             </DataTemplate>

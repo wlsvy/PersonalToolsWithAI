@@ -25,6 +25,10 @@ public partial class GooglePage : UserControl
         new("d", "휴지통으로 (선택 전부)"),
         new("yb", "본문 복사"),
         new("gx", "Gmail에서 열기 (더블클릭도 됨)"),
+        new("", "일정 · 할 일", true),
+        new("h / l", "일정 / 할 일 목록으로 (고른 것은 두 목록 모두 유지)"),
+        new("gx", "제목의 링크 열기 (두 목록에서 고른 것 전부)"),
+        new("Esc", "두 목록의 선택 해제"),
         new("", "할 일", true),
         new("x", "완료 (선택 전부)"),
         new("a", "할 일 입력칸으로 (Enter 추가, Esc 나가기)"),
@@ -40,6 +44,7 @@ public partial class GooglePage : UserControl
     // Keyboard range selection in the active list: _anchor..._cursor. _keyMoving = selection change came from j/k/J/K.
     int _anchor = -1, _cursor = -1;
     bool _keyMoving;
+    bool _eventsActive; // calendar view: j/k/J/K act on EventList (h) or TaskList (l); both keep their selection
 
     public GooglePage()
     {
@@ -51,7 +56,7 @@ public partial class GooglePage : UserControl
     }
 
     bool MailMode => MailView.IsVisible;
-    ListBox Active => MailMode ? MailList : TaskList;
+    ListBox Active => MailMode ? MailList : _eventsActive ? EventList : TaskList;
 
     /// Keys forwarded by the host window (it skips TextBox focus and Ctrl/Alt, like rss/desktop's OnShortcut). true = handled.
     /// Accepts single keys ("g" then "x") or the joined two-key form ("gx") that rss/desktop's OnShortcut builds,
@@ -72,12 +77,20 @@ public partial class GooglePage : UserControl
             case "m" when MailMode: _ = ToggleRead(); break;
             case "d" when MailMode: _ = Trash(); break;
             case "gx" when MailMode: OpenMail(); break;
+            case "gx": OpenTitleLinks(); break;
+            case "h" when !MailMode: UseList(events: true); break;
+            case "l" when !MailMode: UseList(events: false); break;
             case "yb" when MailMode: _ = CopyBody(); break;
             case "x" when !MailMode: _ = Complete(TaskList.SelectedItems?.OfType<TaskRow>().ToList() ?? []); break;
             case "a" when !MailMode: NewTask.Focus(); break;
             case "r": OnRefresh(null, new RoutedEventArgs()); break;
             case "?" or "F1": ToggleGuide(); break;
             case "Esc" when Guide.IsVisible: ToggleGuide(); break;
+            case "Esc" when !MailMode && (EventList.SelectedItems?.Count > 0 || TaskList.SelectedItems?.Count > 0):
+                EventList.SelectedItems?.Clear();
+                TaskList.SelectedItems?.Clear();
+                _anchor = _cursor = -1;
+                break;
             default: return false;
         }
         return true;
@@ -107,6 +120,13 @@ public partial class GooglePage : UserControl
         _anchor = _cursor = Active.SelectedIndex;
     }
 
+    /// h/l: which calendar-view list j/k/J/K drive. The other list keeps its selection, so gx can act on both.
+    void UseList(bool events)
+    {
+        _eventsActive = events;
+        _anchor = _cursor = Active.SelectedIndex;
+    }
+
     /// j/k move a single selection; J/K grow or shrink the range from the anchor (like Shift+arrows).
     void Move(int step, bool extend)
     {
@@ -128,6 +148,8 @@ public partial class GooglePage : UserControl
     void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_keyMoving || sender is not ListBox list) return;
+        // A mouse pick in a calendar-view list makes it the keyboard list (not a refresh clearing it).
+        if (list != MailList && e.AddedItems.Count > 0) _eventsActive = list == EventList;
         var clicked = e.AddedItems.Count > 0 ? list.Items.IndexOf(e.AddedItems[^1]) : list.SelectedIndex;
         if (list == Active) _anchor = _cursor = clicked;
         if (list == MailList && clicked >= 0) _ = ShowMail(_mails[clicked]);
@@ -221,12 +243,25 @@ public partial class GooglePage : UserControl
     /// Set by a host with its own browser choice (rss/desktop: chosen browser/profile); null = OS default browser.
     public Action<string>? OpenLink { get; set; }
 
-    void OpenMail()
+    void Open(string url)
     {
-        if (_shown is not { } m) return;
-        var url = $"https://mail.google.com/mail/u/0/#inbox/{m.ThreadId}";
         if (OpenLink != null) OpenLink(url);
         else Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    void OpenMail()
+    {
+        if (_shown is { } m) Open($"https://mail.google.com/mail/u/0/#inbox/{m.ThreadId}");
+    }
+
+    /// gx in the calendar view: the link in each selected event and task title (plain URL or markdown "[글](url)").
+    void OpenTitleLinks()
+    {
+        var titles = (EventList.SelectedItems?.OfType<EventRow>().Select(e => e.Title) ?? [])
+            .Concat(TaskList.SelectedItems?.OfType<TaskRow>().Select(t => t.Title) ?? []);
+        var links = titles.Select(GoogleApi.LinkIn).OfType<string>().Distinct().ToList();
+        if (links.Count == 0) Notify("링크가 없어요.");
+        foreach (var url in links) Open(url);
     }
 
     async Task CopyBody()

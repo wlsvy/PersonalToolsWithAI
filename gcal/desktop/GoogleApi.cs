@@ -14,8 +14,8 @@ using GTask = Google.Apis.Tasks.v1.Data.Task;
 
 namespace GcalDesktop;
 
-public sealed record EventRow(string Time, string Title, string? Location);
-public sealed record DayGroup(string Label, List<EventRow> Events);
+/// Day = date label on the first event of each day (shown above the row), null on the rest.
+public sealed record EventRow(string? Day, string Time, string Title, string? Location);
 public sealed record TaskRow(string Id, string Title, string? Due, bool Overdue);
 public sealed record MailRow(string Id, string ThreadId, string From, string FromFull, string Subject, string Snippet, string When, bool Unread);
 
@@ -63,8 +63,8 @@ public sealed class GoogleApi
         return null;
     }
 
-    /// Primary calendar, today 00:00 through the next `days` days, grouped by local date.
-    public async Task<List<DayGroup>> Events(int days, CancellationToken ct)
+    /// Primary calendar, today 00:00 through the next `days` days, one flat list (selectable like tasks) labelled by local date.
+    public async Task<List<EventRow>> Events(int days, CancellationToken ct)
     {
         var from = DateTimeOffset.Now.Date;
         var req = _calendar.Events.List("primary");
@@ -80,11 +80,28 @@ public sealed class GoogleApi
                 // All-day events have Date ("yyyy-MM-dd") instead of DateTime.
                 var at = e.Start.DateTimeDateTimeOffset?.ToLocalTime().DateTime;
                 var day = at?.Date ?? DateTime.ParseExact(e.Start.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                return (Day: day, Row: new EventRow(at?.ToString("HH:mm") ?? "종일", e.Summary ?? "(제목 없음)", e.Location));
+                return (Day: day, Time: at?.ToString("HH:mm") ?? "종일", Title: e.Summary ?? "(제목 없음)", e.Location);
             })
             .GroupBy(x => x.Day)
-            .Select(g => new DayGroup(g.Key.ToString("M/d (ddd)", Ko), g.Select(x => x.Row).ToList()))
+            .SelectMany(g => g.Select((x, i) => new EventRow(i == 0 ? g.Key.ToString("M/d (ddd)", Ko) : null, x.Time, x.Title, x.Location)))
             .ToList();
+    }
+
+    static readonly Regex MdLink = new(@"\[[^\]]*\]\((https?://[^\s)]+)\)");
+    static readonly Regex BareUrl = new(@"https?://[!-~]+"); // printable ASCII: stops at spaces and Korean ("…/c에서")
+
+    /// URL in a title: a markdown link's target first ("[글](url)"), else the first bare http(s) URL without trailing
+    /// punctuation or an unopened ")"/"]". null when there is none.
+    internal static string? LinkIn(string text)
+    {
+        if (MdLink.Match(text) is { Success: true } md) return md.Groups[1].Value;
+        if (BareUrl.Match(text) is not { Success: true } bare) return null;
+        var url = bare.Value;
+        while (url.Length > 0 && (".,;:!?'\"<>".Contains(url[^1])
+               || url[^1] == ')' && url.Count(c => c == ')') > url.Count(c => c == '(')
+               || url[^1] == ']' && url.Count(c => c == ']') > url.Count(c => c == '[')))
+            url = url[..^1];
+        return url;
     }
 
     /// Open tasks of the default list: overdue first (oldest due first), then the list's own order.
@@ -153,6 +170,12 @@ public sealed class GoogleApi
         System.Diagnostics.Debug.Assert(SenderName("a@b.c") == "a@b.c");
         System.Diagnostics.Debug.Assert(DueGroup(new(2026, 1, 1), new(2026, 1, 2)) == 0 && DueGroup(null, new(2026, 1, 2)) == 1
             && DueGroup(new(2026, 1, 2), new(2026, 1, 2)) == 1 && DueGroup(new(2026, 1, 3), new(2026, 1, 2)) == 2);
+        System.Diagnostics.Debug.Assert(LinkIn("읽기 [글](https://a.b/c?d=1) 끝") == "https://a.b/c?d=1");
+        System.Diagnostics.Debug.Assert(LinkIn("[https://x.y](https://a.b)") == "https://a.b");
+        System.Diagnostics.Debug.Assert(LinkIn("읽기 https://a.b/c.") == "https://a.b/c");
+        System.Diagnostics.Debug.Assert(LinkIn("(https://en.wikipedia.org/wiki/A_(b))") == "https://en.wikipedia.org/wiki/A_(b)");
+        System.Diagnostics.Debug.Assert(LinkIn("https://a.b/c에서 보기") == "https://a.b/c");
+        System.Diagnostics.Debug.Assert(LinkIn("링크 없음 [글](없음)") == null);
     }
 
     /// "Name <a@b.c>" → Name; a bare address stays as is.
