@@ -380,7 +380,7 @@
             </Panel>
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                <MenuItem Header="설정" Click="OnMenuSettings" />
+                <MenuItem x:Name="SettingsMenuItem" Header="설정" Click="OnMenuSettings" />
                 <MenuItem Header="단축키" InputGesture="F1" Click="OnGuideButton" />
               </MenuFlyout>
             </Button.Flyout>

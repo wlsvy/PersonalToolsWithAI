@@ -24,7 +24,11 @@ partial class MainWindow
         new("Ctrl+Tab", "다음 탭 (RSS → 일정·할 일 → 메일)"),
         new("Ctrl+Shift+Tab", "이전 탭"),
         new("F5", "새로고침 (지금 탭, r 도 같음)"),
+        new(OperatingSystem.IsMacOS() ? "Cmd+," : "Ctrl+,", "설정 열기·닫기"),
     ];
+
+    // Settings key (D18): the platform convention, Cmd+, on macOS and Ctrl+, elsewhere.
+    static readonly KeyGesture SettingsGesture = new(Key.OemComma, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
 
     // Same keys as rss/desktop's ShortcutHelp (MainWindow.Keys.cs).
     static readonly ShortcutRow[] RssShortcuts =
@@ -102,6 +106,7 @@ partial class MainWindow
     void OnDeskOpened(object? sender, EventArgs e)
     {
         MacAppIcon.Apply();
+        SettingsMenuItem.InputGesture = SettingsGesture; // shown next to the menu entry (⌘, on macOS)
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Opacity = 0; };
         Status.PropertyChanged += (_, a) => { if (a.Property == TextBlock.TextProperty) StatusToast(); };
         StatusToast(); // set in the constructor, before this handler existed
@@ -177,6 +182,12 @@ partial class MainWindow
         if (e.Key == Key.Tab && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             ShowTab((_tab + (e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 2 : 1)) % 3);
+            return true;
+        }
+        if (SettingsGesture.Matches(e))
+        {
+            if (SettingsButton.Flyout is { IsOpen: true } flyout) flyout.Hide();
+            else OnMenuSettings(null, e);
             return true;
         }
         if (e.Key == Key.F5 && e.KeyModifiers == KeyModifiers.None)
