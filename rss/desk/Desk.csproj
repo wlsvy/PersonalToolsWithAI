@@ -18,6 +18,7 @@
     <Compile Include="../../gcal/desktop/GoogleApi.cs;../../gcal/desktop/GooglePage.axaml.cs;../../gcal/desktop/ShortcutGuide.axaml.cs;../../gcal/desktop/Backdrop.cs" LinkBase="gcal" />
     <AvaloniaXaml Include="../../gcal/desktop/GooglePage.axaml" Link="gcal/GooglePage.axaml" />
     <AvaloniaXaml Include="../../gcal/desktop/ShortcutGuide.axaml" Link="gcal/ShortcutGuide.axaml" />
+    <AvaloniaResource Include="Assets/**" />
   </ItemGroup>
 
   <ItemGroup>
