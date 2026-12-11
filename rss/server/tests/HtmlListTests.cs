@@ -30,6 +30,31 @@ public class HtmlListTests
     }
 
     [Fact]
+    public void DartSearchBecomesFeedItems()
+    {
+        const string url = "https://dart.fss.or.kr/dsab007/detailSearch.ax?textCrpCik=01506282&maxResults=30";
+        Assert.True(HtmlList.Handles(url));
+        Assert.False(HtmlList.Handles("https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01506282"));
+
+        var feed = HtmlList.Parse(url, new MemoryStream(Encoding.UTF8.GetBytes("""
+            <table class="tbList"><tr><th>번호</th></tr>
+            <tr><td>1</td><td class="tL"><a href="javascript:openCorpInfoNew('01506282')">
+              데브캣
+            </a></td><td class="tL"><a href="/dsaf001/main.do?rcpNo=20261130000434">
+              감사보고서
+              (2025.12)
+            </a></td><td>데브캣</td><td>2026.11.30</td></tr>
+            </table>
+            """)));
+
+        Assert.Equal("데브캣", feed.Title.Text);
+        var item = Assert.Single(feed.Items);
+        Assert.Equal("https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261130000434", item.Id);
+        Assert.Equal("감사보고서 (2025.12)", item.Title.Text);
+        Assert.Equal(new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.FromHours(9)), item.PublishDate);
+    }
+
+    [Fact]
     public void EmptyListIsAnError() =>
         Assert.Throws<FormatException>(() => HtmlList.Parse("https://www.hankyung.com/mr", new MemoryStream("<html><body>바뀐 화면</body></html>"u8.ToArray())));
 }

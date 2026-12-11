@@ -9,13 +9,17 @@ namespace RssServer;
 
 public static class HtmlList
 {
-    sealed record Site(string Host, string[] PathPrefixes, string Item, string Link, string Date);
+    // FeedTitle: selector whose text names the feed, for fragments without a <title>.
+    sealed record Site(string Host, string[] PathPrefixes, string Item, string Link, string Date, string? FeedTitle = null);
 
     // ponytail: one CSS-selector rule per site; a site whose list isn't in the served HTML (JS-rendered) needs a real parser.
     static readonly Site[] Sites =
     [
         // hankyung.com list pages, e.g. /premium9/0102001, /mr: <div class="news-item"> <h2 class="news-tit"><a href> … <span class="date">
         new("www.hankyung.com", ["/premium9/", "/mr"], ".news-item", ".news-tit a", ".date"),
+        // DART disclosure search for one company, for unlisted ones whose companyRSS.xml says RSS isn't offered:
+        // /dsab007/detailSearch.ax?textCrpCik=<8-digit corp code>&maxResults=30 → <tr> cells: no, company, report link, presenter, date
+        new("dart.fss.or.kr", ["/dsab007/detailSearch.ax"], "tr", "a[href^='/dsaf001/']", "td:nth-child(5)", "td:nth-child(2) a"),
     ];
 
     static readonly TimeSpan Kst = TimeSpan.FromHours(9);
@@ -33,7 +37,8 @@ public static class HtmlList
         var site = Find(url) ?? throw new InvalidOperationException($"no list rule for {url}");
         var doc = new HtmlParser().ParseDocument(html);
         var page = new Uri(url);
-        var feed = new SyndicationFeed { Title = new TextSyndicationContent(doc.Title?.Trim() ?? page.Host) };
+        var name = site.FeedTitle is { } t ? doc.QuerySelector(t)?.TextContent.Trim() : doc.Title?.Trim();
+        var feed = new SyndicationFeed { Title = new TextSyndicationContent(string.IsNullOrEmpty(name) ? page.Host : name) };
         feed.Links.Add(SyndicationLink.CreateAlternateLink(page));
         var seen = new HashSet<string>();
         var items = new List<SyndicationItem>();
@@ -41,7 +46,7 @@ public static class HtmlList
         {
             if (el.QuerySelector(site.Link) is not { } a || a.GetAttribute("href") is not { } href) continue;
             if (!Uri.TryCreate(page, href, out var link) || link.Scheme is not ("http" or "https") || !seen.Add(link.AbsoluteUri)) continue;
-            var title = a.TextContent.Trim();
+            var title = string.Join(' ', a.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             if (title == "") continue;
             var item = new SyndicationItem { Id = link.AbsoluteUri, Title = new TextSyndicationContent(title) };
             item.Links.Add(SyndicationLink.CreateAlternateLink(link));
