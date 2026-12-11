@@ -367,7 +367,17 @@
           <!-- App icon = menu (D15): 설정 opens the settings flyout under it, 단축키 the guide of the tab in view -->
           <Button x:Name="AppMenuButton" Classes="ghost" Padding="4" VerticalAlignment="Center" ToolTip.Tip="메뉴"
                   chrome:WindowDecorationProperties.ElementRole="User">
-            <Image Source="/Assets/icon.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <!-- Round badge: the square tile clipped to a circle (oversized to crop its 8/256 transparent margin) + a thin ring -->
+            <Panel Width="28" Height="28">
+              <Panel>
+                <Panel.Clip>
+                  <EllipseGeometry Rect="0,0,28,28" />
+                </Panel.Clip>
+                <Image Source="/Assets/icon.png" Width="30" Height="30" Margin="-1"
+                       RenderOptions.BitmapInterpolationMode="HighQuality" />
+              </Panel>
+              <Ellipse Stroke="#C9B29C" StrokeThickness="1" />
+            </Panel>
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
                 <MenuItem Header="설정" Click="OnMenuSettings" />
