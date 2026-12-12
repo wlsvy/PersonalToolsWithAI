@@ -97,7 +97,7 @@ nvim --headless -u NONE --cmd "set rtp+=rss/nvim-sample" -l rss/nvim-sample/test
 ## 보안 메모
 
 - 피드 본문 HTML은 서버가 저장할 때 정리합니다(HtmlSanitizer). 웹앱은 CSP로 한 번 더 막습니다.
-- RSS가 없는 목록 페이지(현재 한경 `/premium9/...`, `/mr`)는 그 주소를 그대로 구독하면 서버가 HTML 목록을 피드로 바꿉니다. 사이트를 더하려면 `server/src/HtmlList.cs`의 `Sites`에 규칙(호스트, 경로, CSS 선택자)을 한 줄 넣습니다.
+- RSS가 없는 목록 페이지(현재 한경 `/premium9/...`, `/mr`, DART 회사별 공시 검색, MTN 기자 페이지 `news.mtn.co.kr/reporter/<이름>`)는 그 주소를 그대로 구독하면 서버가 HTML 목록을 피드로 바꿉니다. 사이트를 더하려면 `server/src/HtmlList.cs`의 `Sites`에 규칙(호스트, 경로, CSS 선택자)을 한 줄 넣습니다.
 - 글 링크는 http/https만 남기고, 내부망 주소(127.0.0.1, 192.168.x, 169.254.x, Tailscale 100.x 등)의 피드는 기본으로 가져오지 않습니다. 로컬 RSSHub 같은 내부 피드를 쓰려면 `RSS_ALLOW_PRIVATE_FETCH=1`을 설정합니다. 차단 모드에서는 `HTTPS_PROXY` 같은 프록시 설정을 무시합니다.
 - 웹앱 CSP는 `index.html`의 meta 태그로만 적용합니다(HTTP 헤더는 보내지 않습니다).
 - 토큰은 웹앱의 localStorage에 저장됩니다.
