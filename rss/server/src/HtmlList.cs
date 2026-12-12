@@ -10,7 +10,8 @@ namespace RssServer;
 public static class HtmlList
 {
     // FeedTitle: selector whose text names the feed, for fragments without a <title>.
-    sealed record Site(string Host, string[] PathPrefixes, string Item, string Link, string Date, string? FeedTitle = null);
+    // Title: selector inside the link for the headline, when the link also wraps a summary and date.
+    sealed record Site(string Host, string[] PathPrefixes, string Item, string Link, string Date, string? FeedTitle = null, string? Title = null);
 
     // ponytail: one CSS-selector rule per site; a site whose list isn't in the served HTML (JS-rendered) needs a real parser.
     static readonly Site[] Sites =
@@ -20,6 +21,8 @@ public static class HtmlList
         // DART disclosure search for one company, for unlisted ones whose companyRSS.xml says RSS isn't offered:
         // /dsab007/detailSearch.ax?textCrpCik=<8-digit corp code>&maxResults=30 → <tr> cells: no, company, report link, presenter, date
         new("dart.fss.or.kr", ["/dsab007/detailSearch.ax"], "tr", "a[href^='/dsaf001/']", "td:nth-child(5)", "td:nth-child(2) a"),
+        // MTN reporter pages, e.g. /reporter/서정근: <li><a href="/article/…"> <h2>title</h2> <p>summary</p> <time>yyyy-MM-dd HH:mm:ss
+        new("news.mtn.co.kr", ["/reporter/"], "li", "a[href^='/article/']", "time", Title: "h2"),
     ];
 
     static readonly TimeSpan Kst = TimeSpan.FromHours(9);
@@ -31,7 +34,7 @@ public static class HtmlList
 
     public static bool Handles(string url) => Find(url) != null;
 
-    /// Items in page order; links resolved against the page and de-duplicated; dates read as KST ("yyyy.MM.dd HH:mm" or "yyyy.MM.dd").
+    /// Items in page order; links resolved against the page and de-duplicated; dates read as KST ("yyyy.MM.dd HH:mm", "yyyy.MM.dd" or "yyyy-MM-dd HH:mm:ss").
     public static SyndicationFeed Parse(string url, Stream html)
     {
         var site = Find(url) ?? throw new InvalidOperationException($"no list rule for {url}");
@@ -46,7 +49,7 @@ public static class HtmlList
         {
             if (el.QuerySelector(site.Link) is not { } a || a.GetAttribute("href") is not { } href) continue;
             if (!Uri.TryCreate(page, href, out var link) || link.Scheme is not ("http" or "https") || !seen.Add(link.AbsoluteUri)) continue;
-            var title = string.Join(' ', a.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            var title = string.Join(' ', ((site.Title is { } ts ? a.QuerySelector(ts) : null) ?? a).TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             if (title == "") continue;
             var item = new SyndicationItem { Id = link.AbsoluteUri, Title = new TextSyndicationContent(title) };
             item.Links.Add(SyndicationLink.CreateAlternateLink(link));
@@ -61,7 +64,7 @@ public static class HtmlList
     static DateTimeOffset? Date(IElement? el)
     {
         var s = el?.TextContent.Trim() ?? "";
-        foreach (var f in new[] { "yyyy.MM.dd HH:mm", "yyyy.MM.dd" })
+        foreach (var f in new[] { "yyyy.MM.dd HH:mm", "yyyy.MM.dd", "yyyy-MM-dd HH:mm:ss" })
             if (DateTime.TryParseExact(s, f, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
                 return new DateTimeOffset(d, Kst);
         return null; // e.g. "수시": Fetcher falls back to fetch time

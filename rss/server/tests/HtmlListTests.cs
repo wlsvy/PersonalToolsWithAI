@@ -55,6 +55,29 @@ public class HtmlListTests
     }
 
     [Fact]
+    public void MtnReporterPageBecomesFeedItems()
+    {
+        const string url = "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC";
+        Assert.True(HtmlList.Handles(url));
+        Assert.False(HtmlList.Handles("https://news.mtn.co.kr/rss"));
+
+        var feed = HtmlList.Parse(url, new MemoryStream(Encoding.UTF8.GetBytes("""
+            <html><head><title>MTN NEWS - 서정근 기자</title></head><body>
+            <ul><li><a href="/category-news/all">전체</a></li></ul>
+            <ul><li><a href="/article/2026120811551248764"><figure><img src="x.jpg"/></figure>
+              <h2>[단독]웹젠 &#x27;메틴2&#x27; IP 신작 개발</h2><p><span>웹젠이 신작 개발에 나섰다.</span></p>
+              <time>2026-12-08 12:08:44</time></a></li></ul>
+            </body></html>
+            """)));
+
+        Assert.Equal("MTN NEWS - 서정근 기자", feed.Title.Text);
+        var item = Assert.Single(feed.Items);
+        Assert.Equal("https://news.mtn.co.kr/article/2026120811551248764", item.Id);
+        Assert.Equal("[단독]웹젠 '메틴2' IP 신작 개발", item.Title.Text);
+        Assert.Equal(new DateTimeOffset(2026, 12, 8, 12, 8, 44, TimeSpan.FromHours(9)), item.PublishDate);
+    }
+
+    [Fact]
     public void EmptyListIsAnError() =>
         Assert.Throws<FormatException>(() => HtmlList.Parse("https://www.hankyung.com/mr", new MemoryStream("<html><body>바뀐 화면</body></html>"u8.ToArray())));
 }
