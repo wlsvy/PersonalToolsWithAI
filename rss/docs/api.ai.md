@@ -13,7 +13,7 @@ Single source of truth for the contract. Server (`internal/api`) and every clien
 
 ## Types
 ```ts
-Feed  = { id, url, title, siteUrl, category, lastFetched, error, unread }  // category = folder path "a/b" ("" = none)
+Feed  = { id, url, title, siteUrl, category, lastFetched, error, unread, kind }  // category = folder path "a/b" ("" = none); kind = "html" (server turns an HTML list page into the feed, HtmlList.cs) | "rss", computed from url, not stored
 Entry = { id, feedId, url, title, author, published, read, starred, content?, image }  // content only in GET /entries/{id}; image = representative image url or ""
 Page  = { entries: Entry[], next: string | null }   // next = opaque cursor "<published>:<id>"
 ```

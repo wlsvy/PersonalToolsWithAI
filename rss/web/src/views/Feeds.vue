@@ -40,6 +40,7 @@ onMounted(vm.load)
         <span class="title">{{ f.title || f.url }}</span>
         <span class="meta">
           {{ f.category }}
+          <span v-if="f.kind === 'html'" class="kind" title="서버가 HTML 페이지를 읽어 만든 피드">HTML</span>
           <span v-if="f.error" class="error" :title="f.error">· 가져오기 실패</span>
         </span>
       </RouterLink>

@@ -10,7 +10,11 @@ public sealed class DuplicateException() : Exception("duplicate");
 
 public sealed record Feed(
     long Id, string Url, string Title, string SiteUrl, string Category, long LastFetched, string Error, int Unread,
-    [property: JsonIgnore] string ETag, [property: JsonIgnore] string LastModified);
+    [property: JsonIgnore] string ETag, [property: JsonIgnore] string LastModified)
+{
+    /// "html" when the server builds this feed from an HTML list page (HtmlList), else "rss". Computed, not stored.
+    public string Kind => HtmlList.Handles(Url) ? "html" : "rss";
+}
 
 /// What a fetch writes back to a feed.
 public sealed record FeedMeta(string Title, string SiteUrl, string ETag, string LastModified, long LastFetched, string Error);

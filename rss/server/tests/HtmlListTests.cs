@@ -78,6 +78,15 @@ public class HtmlListTests
     }
 
     [Fact]
+    public void FeedKindFollowsListRules()
+    {
+        static Feed F(string url) => new(1, url, "", "", "", 0, "", 0, "", "");
+        Assert.Equal("html", F("https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC").Kind);
+        Assert.Equal("rss", F("https://www.hankyung.com/feed/all-news").Kind);
+        Assert.Contains("\"kind\":\"html\"", System.Text.Json.JsonSerializer.Serialize(F("https://www.hankyung.com/mr"), System.Text.Json.JsonSerializerOptions.Web));
+    }
+
+    [Fact]
     public void EmptyListIsAnError() =>
         Assert.Throws<FormatException>(() => HtmlList.Parse("https://www.hankyung.com/mr", new MemoryStream("<html><body>바뀐 화면</body></html>"u8.ToArray())));
 }

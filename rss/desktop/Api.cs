@@ -10,7 +10,8 @@ using Avalonia.Media.Imaging;
 
 namespace RssDesktop;
 
-public sealed record Feed(long Id, string Url, string Title, string SiteUrl, string Category, long LastFetched, string Error, int Unread);
+/// Kind: "html" when the server builds the feed from an HTML list page; defaults to "rss" for servers that don't send it.
+public sealed record Feed(long Id, string Url, string Title, string SiteUrl, string Category, long LastFetched, string Error, int Unread, string Kind = "rss");
 
 public sealed record EntryDto(long Id, long FeedId, string Url, string Title, string Author, long Published, bool Read, bool Starred, string? Content, string Image = "");
 
@@ -131,6 +132,7 @@ public sealed record FeedRow(Feed Feed, string Title)
     public string Group => Feed.Category == "" ? "—" : Feed.Category;
     public int Unread => Feed.Unread;
     public bool HasError => Feed.Error != "";
+    public bool IsHtml => Feed.Kind == "html";
     public string Status => HasError ? "⚠ " + Feed.Error
         : Feed.LastFetched == 0 ? "아직 안 가져옴"
         : "갱신 " + DateTimeOffset.FromUnixTimeSeconds(Feed.LastFetched).ToLocalTime().ToString("MM-dd HH:mm");

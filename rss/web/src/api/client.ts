@@ -12,6 +12,7 @@ export interface Feed {
   lastFetched: number
   error: string
   unread: number
+  kind: "rss" | "html"
 }
 
 export interface Entry {
