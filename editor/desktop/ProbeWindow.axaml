@@ -1,0 +1,24 @@
+<!-- Stage 1 IME probe (editor/docs/ime.md): editor + key event log, normal/insert with hjkl only. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ae="using:AvaloniaEdit"
+        x:Class="EditorDesktop.ProbeWindow"
+        Title="vim IME 프로브" Width="1200" Height="680" MinWidth="720" MinHeight="400">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Padding="10,6" BorderThickness="0,1,0,0" BorderBrush="#40808080">
+      <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
+    </Border>
+    <Grid ColumnDefinitions="*,4,480">
+      <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" ShowLineNumbers="True" Padding="6" />
+      <GridSplitter Grid.Column="1" />
+      <DockPanel Grid.Column="2">
+        <!-- Buttons don't take focus so the editor keeps receiving keys. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6">
+          <Button Content="로그 복사" Click="OnCopyLog" Focusable="False" />
+          <Button Content="로그 지우기" Click="OnClearLog" Focusable="False" />
+        </StackPanel>
+        <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>
