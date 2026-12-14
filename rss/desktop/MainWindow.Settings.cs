@@ -184,6 +184,7 @@ partial class MainWindow
             Profiles = [.. _settings.Profiles!.Select(p => p.Name == _settings.ActiveProfile ? p with { ServerUrl = url, Token = token } : p)],
         };
         _api = new ApiClient(s.ServerUrl, s.Token);
+        _keywordHits = null;
         Summarizer.Profile = s.ActiveProfile == DefaultProfile ? "" : s.ActiveProfile;
         await LoadFeeds();
         SaveSettings();

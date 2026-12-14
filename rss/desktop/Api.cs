@@ -63,9 +63,10 @@ public sealed class ApiClient
         (await Send(HttpMethod.Post, "categories/rename", new { from, to })).Dispose();
 
     /// feed or category (folder incl. subfolders) narrows the list; neither = everything.
-    public Task<Page> Entries(long? feed, string? category, IReadOnlyList<string>? exclude, bool unread, string? before, bool oldest = false, bool starred = false)
+    public Task<Page> Entries(long? feed, string? category, IReadOnlyList<string>? exclude, bool unread, string? before, bool oldest = false, bool starred = false, int? limit = null)
     {
         var q = new List<string>();
+        if (limit != null) q.Add($"limit={limit}");
         if (feed != null) q.Add($"feed={feed}");
         if (category != null) q.Add("category=" + Uri.EscapeDataString(category));
         foreach (var x in exclude ?? []) q.Add("exclude=" + Uri.EscapeDataString(x));
@@ -244,7 +245,10 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
 
     /// The "Starred" row: starred entries of the current view.
     public bool IsStarred { get; init; }
-    public string Key => IsStarred ? "starred" : FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
+    /// Keyword group (keywords.md) for a row under a feed: that feed's entries whose title matches the group.
+    public string? Keyword { get; init; }
+    public bool IsKeyword => Keyword != null;
+    public string Key => IsStarred ? "starred" : FeedId is { } id ? Keyword is { } k ? $"f{id}k{k}" : $"f{id}" : Group is { } g ? "c" + g : "all";
     public bool IsGroup => Group != null;
     public bool IsPictures => ViewOf(Category) == "pictures";
     public bool IsVideos => ViewOf(Category) == "videos";

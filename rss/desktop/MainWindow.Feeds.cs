@@ -22,8 +22,10 @@ partial class MainWindow
         _feedIcons = feeds.ToDictionary(f => f.Id, FeedNode.IconUrl);
         var keep = SelectedNode?.Key ?? "all";
         var expanded = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.IsExpanded).Select(n => n.Key).ToHashSet();
+        var hadKeywords = _feedRoots.SelectMany(n => n.Descendants()).Where(n => n.IsKeyword).Select(n => $"f{n.FeedId}").ToHashSet();
         UpdateViewBar(feeds);
         _feedRoots = FeedNode.Build([.. feeds.Where(f => _view == "all" || FeedNode.ViewOf(f.Category) == _view)], _feedTitles, expanded);
+        await AddKeywordNodes(_feedRoots, expanded, hadKeywords);
         _suppressFeedSelection = true;
         FeedTree.ItemsSource = _feedRoots;
         FeedTree.SelectedItem = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).FirstOrDefault(n => n.Key == keep) ?? _feedRoots[0];
@@ -47,8 +49,10 @@ partial class MainWindow
         var starred = node?.IsStarred == true;
         if (reset) SetGridMode(node is { Key: "all" } || starred ? _view is "pictures" or "videos" : node?.IsMedia == true);
         // Starred lists read entries too: the unread-only filter doesn't apply there.
-        var page = await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true && !starred, reset ? null : _next,
-            _oldestFirst, starred);
+        var page = node is { Keyword: { } kw, FeedId: { } fid }
+            ? await KeywordPage(fid, kw, UnreadOnly.IsChecked == true)
+            : await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true && !starred, reset ? null : _next,
+                _oldestFirst, starred);
         if (reset) _entries.Clear();
         foreach (var dto in page.Entries)
         {
@@ -60,6 +64,7 @@ partial class MainWindow
         MoreButton.IsVisible = _next != null;
         ListEmpty.IsVisible = _entries.Count == 0;
         ListTitle.Text = node is null or { Key: "all" } ? ViewTitle.Text : node.Title;
+        RefreshCategories();
     }
 
     /// What a tree node lists: a folder, or for the view's "전체" / "Starred" rows the view's top folder (Articles = all minus Pictures/Videos).
@@ -111,7 +116,7 @@ partial class MainWindow
     {
         if (GridMode == on) return;
         EntryList.Classes.Set("grid", on);
-        MainGrid.ColumnDefinitions[2].Width = on ? new GridLength(1, GridUnitType.Star) : new GridLength(420);
+        MainGrid.ColumnDefinitions[2].Width = on ? new GridLength(1, GridUnitType.Star) : new GridLength(ListWidth);
         MainGrid.ColumnDefinitions[4].Width = on ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         ReaderSplitter.IsVisible = ReaderPane.IsVisible = !on;
     }
@@ -142,13 +147,13 @@ partial class MainWindow
     void OnFeedMenuOpening(object? sender, CancelEventArgs e)
     {
         var n = SelectedNode;
-        var movable = n is { IsGroup: true } || n is { FeedId: not null };
+        var movable = n is { IsGroup: true } || n is { FeedId: not null, IsKeyword: false };
         ToPicturesItem.IsVisible = movable && !n!.IsPictures && n.Group != FeedNode.Videos;
         ToVideosItem.IsVisible = movable && !n!.IsVideos && n.Group != FeedNode.Pictures;
         // The Pictures/Videos folders themselves stay; their subfolders and feeds can leave.
         FromPicturesItem.IsVisible = movable && n!.IsMedia && n.Group is not (FeedNode.Pictures or FeedNode.Videos);
         RenameGroupItem.IsVisible = n is { IsGroup: true };
-        ChangeCategoryItem.IsVisible = n is { FeedId: not null };
+        ChangeCategoryItem.IsVisible = n is { FeedId: not null, IsKeyword: false };
     }
 
     /// Moves the selected folder or feed under (or out of) Pictures, which switches it to the picture grid.

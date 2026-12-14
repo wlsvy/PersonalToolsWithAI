@@ -19,7 +19,8 @@ public partial class MainWindow : Window
     /// ServerUrl/Token = the active profile's connection. Profiles: named server + token pairs (one server per profile).
     sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto",
         string Browser = "default", string BrowserProfile = "", string View = "all",
-        List<Profile>? Profiles = null, string ActiveProfile = DefaultProfile);
+        List<Profile>? Profiles = null, string ActiveProfile = DefaultProfile,
+        bool Categorize = false, CategoryWeights? Weights = null);
 
     sealed record Profile(string Name, string ServerUrl, string Token);
 
@@ -76,6 +77,7 @@ public partial class MainWindow : Window
         BrowserBox.SelectedIndex = Math.Max(0, Array.IndexOf(Browsers.Kinds, s.Browser));
         FillProfiles();
         _view = s.View;
+        InitCategories();
         _backgroundReady = true;
         _weatherTimer.Tick += async (_, _) => await ApplyBackground();
         _weatherTimer.Start();
@@ -124,6 +126,7 @@ public partial class MainWindow : Window
         {
             await _api.Patch(i.Dto.Id, read: read);
             i.Read = read;
+            TrackRead(i, read);
         }
         await LoadFeeds();
     }
@@ -238,6 +241,7 @@ public partial class MainWindow : Window
         {
             var (category, exclude) = Scope(SelectedNode);
             await _api.ReadAll(SelectedNode?.FeedId, category, exclude);
+            _keywordHits = null; // ponytail: read-all on a keyword row marks the whole feed read, as before
             await LoadFeeds();
             await LoadEntries(reset: true);
         });
@@ -248,6 +252,7 @@ public partial class MainWindow : Window
         if (_api == null) return;
         await Run(async () =>
         {
+            _keywordHits = null;
             if (SelectedNode is { FeedId: { } id })
             {
                 var fd = await _api.RefreshFeed(id);
