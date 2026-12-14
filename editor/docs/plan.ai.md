@@ -2,7 +2,7 @@
 
 요약: [plan.md](plan.md)
 
-Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine).
+Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine), [workspace.ai.md](workspace.ai.md) (stage 8: cwd, files, buffers, vertical tab, help, rss/desk rules).
 
 ## Decisions
 - Approach A: AvaloniaEdit + own vim layer. No nvim embedding.
@@ -28,7 +28,11 @@ editor/
     AvaloniaEditBuffer.cs       IVimBuffer over AvaloniaEdit TextArea/Document (stage 3)
     HopRenderer.cs              hop labels over the text (stage 3)
     ProbeWindow.axaml(.cs)      editor + mode label + event log (stage 1)
-    ProbeWindow.Palette.cs      command palette
+    ProbeWindow.Palette.cs      command palette / choice + text prompt / global keys
+    ProbeWindow.Buffers.cs      cwd, buffers, files, vertical tab, toast (stage 8)
+    ProbeWindow.Help.cs         shortcut guide (stage 8)
+    EditorBuffer.cs             buffer (document + file I/O) and Settings (stage 8)
+  core/BufferTree.cs            buffer list as folder tree (stage 8)
     PreeditInputMethodClient.cs inline Hangul preedit (stage 1)
     ImeIndicator.cs             한/A badge right of the caret; OS IME state via P/Invoke (stage 1)
 ```
@@ -52,7 +56,8 @@ Key decoding split: `desktop/KeyNormalizer` turns `KeyEventArgs` into a chord (b
 - Overlay `Border x:Name="Palette"` over `Grid x:Name="Layout"` (axaml `Panel`); background `PaletteBg` theme resource (Light/Dark).
 - Shortcut: window-level tunnel KeyDown, `Control+Shift` (Windows) / `Meta+Shift` (macOS) + `PhysicalKey.P` (or `Key.P`) — runs before AvaloniaEdit and the vim layer, toggles the palette.
 - `PaletteCommand(Func<string> Title, Action Run)` list; filter = case-insensitive substring of the title; ↑/↓ wrap, Enter runs, Esc closes, tap runs; focusing the editor closes it. Palette input is a normal TextBox (IME works).
-- Commands: "디버그 로그 창 열기/닫기" → hides `LogPanel` + `LogSplitter`, column widths 0, restores the previous log width.
+- Modes: command list (`ShowList`), choice prompt (`ShowChoices(title, items)`, first item preselected → put the safe choice first), text prompt (`ShowInput(title, initial, submit)`, list hidden). Global keys live in `OnGlobalKey` (see workspace.ai.md).
+- Commands: cwd, open, new, save, close buffer, delete file, next/prev buffer, help, "디버그 로그 창 열기/닫기" (hides `LogPanel` + `LogSplitter`, columns 3/4 → 0, restores the previous log width).
 - Add commands by appending to `_commands` in `InitPalette`; move them to core only when something non-UI needs them.
 
 ## Planned, not designed (user request 2026-12-14)

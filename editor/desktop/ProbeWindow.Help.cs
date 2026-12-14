@@ -1,0 +1,94 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+
+namespace EditorDesktop;
+
+/// Shortcut guide (rss/desk: one popup on ? / F1). Keep in step with docs/vim.md and the palette commands.
+public partial class ProbeWindow
+{
+    static readonly (string Group, (string Keys, string What)[] Rows)[] HelpSections =
+    [
+        ("모드", [
+            ("i a I A o O", "입력 모드로 (커서 앞 · 뒤 · 줄 처음 · 줄 끝 · 아래 줄 · 위 줄)"),
+            ("Esc · Ctrl+[", "normal 모드로"),
+            ("v · V", "비주얼 (글자 · 줄)  —  선택 후 d x y c, o 반대쪽 끝"),
+        ]),
+        ("이동", [
+            ("h j k l", "왼쪽 · 아래 · 위 · 오른쪽"),
+            ("w W b B e E", "다음 단어 · 이전 단어 · 단어 끝 (대문자는 공백 기준)"),
+            ("0 ^ $", "줄 처음 · 첫 글자 · 줄 끝"),
+            ("gg G", "문서 처음 · 마지막 줄"),
+        ]),
+        ("편집", [
+            ("d c y + 이동", "지우기 · 바꾸기 · 복사 (dw, cw, y$ …)"),
+            ("dd cc yy", "줄 지우기 · 바꾸기 · 복사"),
+            ("x X D C", "글자 지우기 · 앞 글자 · 줄 끝까지 지우기 · 바꾸기"),
+            ("p P", "뒤 · 앞에 붙여넣기"),
+            ("J", "아래 줄 합치기"),
+            ("u · Ctrl+r", "실행 취소 · 다시 실행"),
+        ]),
+        ("hop (leader = Space)", [
+            ("Space W", "화면의 단어로"),
+            ("Space w", "현재 줄의 단어로"),
+            ("Space l", "각 줄의 첫 글자로"),
+            ("Space P", "패턴을 입력하고 Enter → 일치하는 곳으로"),
+        ]),
+        ("버퍼 · 파일", [
+            ("Ctrl+Tab · Ctrl+Shift+Tab", "다음 · 이전 버퍼 (왼쪽 목록 클릭도 됨)"),
+            (OperatingSystem.IsMacOS() ? "Cmd+S" : "Ctrl+S", "저장"),
+            ("팔레트", "작업 디렉터리 설정, 파일 열기 · 새 파일 · 버퍼 닫기 · 파일 지우기"),
+        ]),
+        ("앱", [
+            (OperatingSystem.IsMacOS() ? "Cmd+Shift+P" : "Ctrl+Shift+P", "명령어 팔레트"),
+            ("F1 · ? (normal)", "이 안내"),
+            ("F2", "IME 입력 전략 바꾸기 (디버그)"),
+        ]),
+    ];
+
+    void InitHelp()
+    {
+        foreach (var (group, rows) in HelpSections)
+        {
+            HelpBody.Children.Add(new TextBlock { Text = group, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 10, 0, 2) });
+            foreach (var (keys, what) in rows)
+            {
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("200,*") };
+                row.Children.Add(new TextBlock { Text = keys, FontFamily = new FontFamily("Menlo, Consolas, monospace"), FontWeight = FontWeight.SemiBold });
+                var desc = new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap };
+                Grid.SetColumn(desc, 1);
+                row.Children.Add(desc);
+                HelpBody.Children.Add(row);
+            }
+        }
+        Help.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is Key.Escape or Key.Q || e.KeySymbol == "?" || e.Key == Key.F1)
+            {
+                CloseHelp();
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+    }
+
+    void OpenHelp()
+    {
+        ClosePalette(focusEditor: false);
+        Help.IsVisible = true;
+        Help.Focus();
+    }
+
+    void CloseHelp()
+    {
+        Help.IsVisible = false;
+        Editor.Focus();
+    }
+
+    void ToggleHelp()
+    {
+        if (Help.IsVisible) CloseHelp();
+        else OpenHelp();
+    }
+}

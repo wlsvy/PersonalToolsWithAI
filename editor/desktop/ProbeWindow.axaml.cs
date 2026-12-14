@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using AvaloniaEdit.Rendering;
 using EditorCore;
 
@@ -23,8 +24,11 @@ public partial class ProbeWindow : Window
     {
         InitializeComponent();
         Log.ItemsSource = _log;
-        Editor.Text = "hello world\n한글 입력 테스트 문장이에요.\nThe quick brown fox jumps over the lazy dog.\n\nfoo.bar(baz, qux) // punctuation\n마지막 줄";
         var area = Editor.TextArea;
+        // Low-saturation light blue that reads on both themes; text keeps its own color.
+        area.SelectionBrush = new SolidColorBrush(Color.FromArgb(0x48, 0x7C, 0x9E, 0xC9));
+        area.SelectionForeground = null;
+        area.SelectionBorder = null;
         _vim = new VimEngine(new AvaloniaEditBuffer(area));
         _vim.Changed += OnVimChanged;
         area.TextView.BackgroundRenderers.Add(new HopRenderer(_vim));
@@ -32,13 +36,14 @@ public partial class ProbeWindow : Window
         area.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         area.AddHandler(KeyUpEvent, (_, e) => Add($"KeyUp     key={e.Key} phys={e.PhysicalKey}"), RoutingStrategies.Tunnel, handledEventsToo: true);
         area.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
-        // Shows whether IME text actually landed in the document.
-        Editor.Document.Changed += (_, e) => Add($"DocChange -{e.RemovalLength} +\"{Show(e.InsertedText.Text)}\"");
         _ime = new PreeditInputMethodClient(area);
         _ime.PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
         _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
         new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
         InitPalette();
+        InitHelp();
+        InitBuffers();
+        Closing += OnClosing;
         Opened += (_, _) =>
         {
             ApplyMode();
@@ -65,6 +70,13 @@ public partial class ProbeWindow : Window
         }
         var vim = KeyNormalizer.ToVim(e, _strategy);
         if (vim != null) Add($"  → {vim}");
+        // rss/desk: ? opens the shortcut guide (vim's backward search isn't implemented).
+        if (vim == "?" && _vim is { Mode: VimMode.Normal, Pending: "", Hop: null, Prompt: null })
+        {
+            OpenHelp();
+            e.Handled = true;
+            return;
+        }
         if (vim != null && _vim.Handle(vim))
         {
             e.Handled = true;
@@ -129,8 +141,45 @@ public partial class ProbeWindow : Window
             _ => "NORMAL",
         };
         var pending = _vim.Pending is { Length: > 0 } p ? $" {p}" : "";
-        Status.Text = $"{mode}{pending}  ·  전략 {_strategy} (F2로 변경)  ·  IME {(InputMethod.GetIsInputMethodEnabled(Editor.TextArea) ? "on" : "off")}"
-            + $"  ·  {(OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : "other")}";
+        // The vim mode line stays (an editor needs it); debug details live in the log panel.
+        var file = _current is { } b ? $"  ·  {(b.Path is { } path ? Relative(path) : b.Name)}{(b.IsModified ? " ●" : "")}" : "";
+        Status.Text = $"{mode}{pending}{file}";
+        LogInfo.Text = $"전략 {_strategy} (F2로 변경) · IME {(InputMethod.GetIsInputMethodEnabled(Editor.TextArea) ? "on" : "off")}"
+            + $" · {(OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : "other")}";
+    }
+
+    bool _closeConfirmed;
+
+    /// Unsaved buffers: ask before quitting (save all / quit anyway / cancel).
+    void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        var unsaved = _buffers.Where(b => b.IsModified).ToList();
+        if (_closeConfirmed || unsaved.Count == 0) return;
+        e.Cancel = true;
+        ShowChoices($"저장하지 않은 버퍼가 {unsaved.Count}개 있어요: {string.Join(", ", unsaved.Select(b => b.Name))}",
+        [
+            new(() => "취소", () => { }),
+            new(() => "모두 저장하고 종료", () =>
+            {
+                foreach (var buffer in unsaved)
+                {
+                    if (buffer.Path == null)
+                    {
+                        Toast($"{buffer.Name}은 파일 이름이 없어요. 먼저 저장해 주세요", error: true);
+                        ShowBuffer(buffer);
+                        return;
+                    }
+                    if (!TrySave(() => buffer.Save(), "저장")) return;
+                }
+                _closeConfirmed = true;
+                Close();
+            }),
+            new(() => "저장하지 않고 종료", () =>
+            {
+                _closeConfirmed = true;
+                Close();
+            }),
+        ]);
     }
 
     void Add(string line)

@@ -9,11 +9,12 @@ Updated: 2026-12-14
 |---|---|---|
 | 1 IME probe | done; preedit verified on macOS | [ime.ai.md](ime.ai.md) |
 | 2 checklist → strategy | checklist not run; default set to `PhysicalImeReset` by user | [ime-results.md](ime-results.md) |
-| 3 vim engine | implemented; unit tests pass; no manual key test yet | [vim.ai.md](vim.ai.md) |
+| 3 vim engine | implemented; user checked the basics (2026-12-14) | [vim.ai.md](vim.ai.md) |
 | 4 virtual text | planned, open questions | [plan.ai.md](plan.ai.md) |
 | 5 grep + right reference panel | planned; method to come from user | [plan.ai.md](plan.ai.md) |
 | 6 rendering (markdown, highlight) | planned | [plan.ai.md](plan.ai.md) |
 | 7 web | possible | [plan.ai.md](plan.ai.md) |
+| 8 workspace (cwd, files, buffers, vertical tab, help) | implemented; build + launch only | [workspace.ai.md](workspace.ai.md) |
 
 ## Files (current)
 ```
@@ -25,7 +26,11 @@ editor/core.tests/VimEngineTests.cs         table tests + StringVimBuffer
 editor/desktop/Program.cs                   App + AvaloniaEdit Fluent theme include
 editor/desktop/KeyNormalizer.cs             Strategy {Symbol, Physical, PhysicalImeOff, PhysicalImeReset}; KeyEventArgs -> chord (letters, digits, punctuation)
 editor/desktop/ProbeWindow.axaml(.cs)       editor + event log; keys → VimEngine; F2 cycles strategy; insert Enter inserts "\n"
-editor/desktop/ProbeWindow.Palette.cs       command palette (Ctrl/Cmd+Shift+P); toggle debug log
+editor/desktop/ProbeWindow.Palette.cs       palette / choice + text prompt / global keys
+editor/desktop/ProbeWindow.Buffers.cs       cwd, buffers, files, vertical tab, toast
+editor/desktop/ProbeWindow.Help.cs          shortcut guide
+editor/desktop/EditorBuffer.cs              buffer document + file I/O; Settings json
+editor/core/BufferTree.cs                   buffer list as folder tree (+ core.tests/BufferTreeTests.cs)
 editor/desktop/AvaloniaEditBuffer.cs        IVimBuffer over TextArea
 editor/desktop/HopRenderer.cs               hop labels
 editor/desktop/PreeditInputMethodClient.cs  replaces AvaloniaEdit IME client; inline zero-length preedit element; DiscardComposition (RequestReset) for PhysicalImeReset
@@ -34,12 +39,14 @@ editor/desktop/ImeIndicator.cs              한/A badge right of caret; Windows 
 
 ## Verified
 - macOS: build, core tests (9/9 at the time), app launch, preedit + caret (user, 2026-12-14).
-- Windows: `dotnet run --project editor/core.tests` 92/92, `dotnet build editor/desktop` 0 warnings, app starts (2026-12-14, after hop config + palette).
+- Windows: `dotnet run --project editor/core.tests` 95/95, `dotnet build editor/desktop` 0 warnings, app starts (2026-12-14, after workspace).
+- User checked the basic vim/hop/palette behaviour (2026-12-14).
 - AvaloniaEdit 12.0.0 builds with Avalonia 12.2.0.
 - Instance handler on `TextInputMethodClientRequestedEvent` does override AvaloniaEdit's class handler (macOS called our `SetPreeditText`).
 
 ## Not verified
-- Pressing keys in the app on either OS: vim keys, hop labels, undo grouping, IME badge, `PhysicalImeReset`, command palette.
+- Workspace interactions (open/save/delete/switch/help/toast) on either OS; macOS pickers and settings path.
+- IME badge and `PhysicalImeReset` on macOS.
 - macOS build of everything after the preedit work.
 - ime.md checklist items 1–5 on either OS.
 
@@ -48,4 +55,4 @@ editor/desktop/ImeIndicator.cs              한/A badge right of caret; Windows 
 2. `FormattedTextElement(FormattedText, int)`: `CreateTextRun` reads `Text` (null) instead of the `FormattedText` → `ArgumentNullException('text')`.
 
 ## Next
-Manual key test on both OS → ime.md checklist → answer plan.md 열린 질문 → design stage 4 (virtual text) / 5 (grep) docs.
+Manual workspace test on both OS → ime.md checklist → answer plan.md 열린 질문 → design stage 4 (virtual text) / 5 (grep) docs.

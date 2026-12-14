@@ -1,0 +1,78 @@
+using System.Text;
+using System.Text.Json;
+using AvaloniaEdit.Document;
+
+namespace EditorDesktop;
+
+/// An open file (or unnamed text): its own document, undo history and caret. Line breaks are "\n" in the document;
+/// the file's own line break and UTF-8 BOM are restored on save.
+sealed class EditorBuffer
+{
+    static readonly byte[] Bom = [0xEF, 0xBB, 0xBF];
+    // Throws on invalid bytes: a non-UTF-8 file (e.g. CP949) must not open, or saving would corrupt it.
+    static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    public int Id { get; }
+    public string? Path { get; private set; }
+    public TextDocument Document { get; }
+    public int Caret { get; set; }
+    string _newLine = Environment.NewLine;
+    bool _bom;
+
+    EditorBuffer(int id, string? path, string text)
+    {
+        Id = id;
+        Path = path;
+        Document = new TextDocument(text);
+    }
+
+    public bool IsModified => !Document.UndoStack.IsOriginalFile;
+    public string Name => Path == null ? EditorCore.BufferTree.NoName : System.IO.Path.GetFileName(Path);
+
+    public static EditorBuffer Empty(int id) => new(id, null, "");
+
+    public static EditorBuffer Load(int id, string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var bom = bytes.AsSpan().StartsWith(Bom);
+        var text = StrictUtf8.GetString(bom ? bytes[3..] : bytes); // DecoderFallbackException for non-UTF-8
+        var newLine = text.Contains("\r\n") ? "\r\n" : text.Contains('\n') ? "\n" : Environment.NewLine;
+        return new EditorBuffer(id, path, text.Replace("\r\n", "\n")) { _newLine = newLine, _bom = bom };
+    }
+
+    /// Writes to a temp file next to the target, then swaps it in, so a failed write never leaves a half-written file.
+    public void Save(string? path = null)
+    {
+        path ??= Path ?? throw new InvalidOperationException("no path");
+        var text = Document.Text;
+        if (_newLine != "\n") text = text.Replace("\n", _newLine);
+        var bytes = Encoding.UTF8.GetBytes(text);
+        if (_bom) bytes = [.. Bom, .. bytes];
+        var temp = path + ".saving~";
+        File.WriteAllBytes(temp, bytes);
+        File.Move(temp, path, overwrite: true);
+        Path = path;
+        Document.UndoStack.MarkAsOriginalFile();
+    }
+}
+
+/// Settings kept between runs: ApplicationData/editor/settings.json (%APPDATA% on Windows, ~/.config on macOS).
+sealed class Settings
+{
+    static readonly string File = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "settings.json");
+
+    public string? WorkingDirectory { get; set; }
+
+    public static Settings Load()
+    {
+        try { return JsonSerializer.Deserialize<Settings>(System.IO.File.ReadAllText(File)) ?? new(); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, JsonSerializer.Serialize(this));
+    }
+}
