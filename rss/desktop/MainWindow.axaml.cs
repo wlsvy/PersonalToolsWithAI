@@ -239,9 +239,19 @@ public partial class MainWindow : Window
         if (_api == null || SelectedNode?.IsStarred == true || MarketsPage.IsVisible) return;
         await Run(async () =>
         {
-            var (category, exclude) = Scope(SelectedNode);
-            await _api.ReadAll(SelectedNode?.FeedId, category, exclude);
-            _keywordHits = null; // ponytail: read-all on a keyword row marks the whole feed read, as before
+            if (SelectedNode is { Keyword: { } kw, FeedId: { } fid })
+            {
+                // Keyword row: only the feed's unread entries matching the group.
+                var ids = (await KeywordPage(fid, kw, unread: true)).Entries.Select(e => e.Id).ToList();
+                await Task.WhenAll(ids.Select(id => _api.Patch(id, read: true)));
+                _readSinceScan.UnionWith(ids);
+            }
+            else
+            {
+                var (category, exclude) = Scope(SelectedNode);
+                await _api.ReadAll(SelectedNode?.FeedId, category, exclude);
+                _keywordHits = null;
+            }
             await LoadFeeds();
             await LoadEntries(reset: true);
         });

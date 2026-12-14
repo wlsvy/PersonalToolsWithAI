@@ -25,6 +25,13 @@ partial class MainWindow
         var hadKeywords = _feedRoots.SelectMany(n => n.Descendants()).Where(n => n.IsKeyword).Select(n => $"f{n.FeedId}").ToHashSet();
         UpdateViewBar(feeds);
         _feedRoots = FeedNode.Build([.. feeds.Where(f => _view == "all" || FeedNode.ViewOf(f.Category) == _view)], _feedTitles, expanded);
+        // Videos view: the lone "Videos" folder adds nothing, so its children sit at the top level.
+        if (_view == "videos" && _feedRoots.FirstOrDefault(n => n.Group == FeedNode.Videos) is { } top)
+        {
+            var i = _feedRoots.IndexOf(top);
+            _feedRoots.RemoveAt(i);
+            _feedRoots.InsertRange(i, top.Children);
+        }
         await AddKeywordNodes(_feedRoots, expanded, hadKeywords);
         _suppressFeedSelection = true;
         FeedTree.ItemsSource = _feedRoots;
