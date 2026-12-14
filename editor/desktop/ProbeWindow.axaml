@@ -108,6 +108,9 @@
     <Style Selector="Border#EditorPane.dashboard ae|TextEditor">
       <Setter Property="Opacity" Value="0" />
     </Style>
+    <Style Selector="Border#EditorPane.dashboard local|EditorSurfaceBackdrop">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </Window.Styles>
   <Panel>
     <!-- E14: weather scene behind everything except the editor text; dimmed in the dark theme. -->
@@ -189,19 +192,23 @@
           <Border Classes="divider" Grid.Column="1" />
           <!-- E22: the editor sheet lies on top of the side panes (shadow, drawn above its neighbours). -->
           <Border x:Name="EditorPane" Grid.Column="2" ZIndex="1" Background="{DynamicResource EditorBg}" BoxShadow="0 0 22 0 #40000000">
-          <DockPanel>
-            <TextBlock x:Name="EditorTitle" Classes="paneTitle" DockPanel.Dock="Top" />
-            <!-- E21: line between the file name and the text. -->
-            <Border Classes="divider" DockPanel.Dock="Top" Height="1" />
-            <Panel>
-              <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
-                             ShowLineNumbers="True" Padding="6" Background="{DynamicResource EditorBg}" />
-              <!-- Start-up dashboard (weather) over the editor; keys still go to the editor (ProbeWindow.Dashboard.cs). -->
-              <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
-                <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />
-              </ScrollViewer>
-            </Panel>
-          </DockPanel>
+          <Panel ClipToBounds="True">
+            <!-- E29: subtle bottom-up metallic gradient and animated corner waves behind the editor text. -->
+            <local:EditorSurfaceBackdrop x:Name="EditorSurface" IsHitTestVisible="False" />
+            <DockPanel>
+              <TextBlock x:Name="EditorTitle" Classes="paneTitle" DockPanel.Dock="Top" />
+              <!-- E21: line between the file name and the text. -->
+              <Border Classes="divider" DockPanel.Dock="Top" Height="1" />
+              <Panel>
+                <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
+                               ShowLineNumbers="True" Padding="6" Background="Transparent" />
+                <!-- Start-up dashboard (weather) over the editor; keys still go to the editor (ProbeWindow.Dashboard.cs). -->
+                <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
+                  <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />
+                </ScrollViewer>
+              </Panel>
+            </DockPanel>
+          </Panel>
           </Border>
           <Border x:Name="LogDivider" Classes="divider" Grid.Column="3" />
           <!-- E23 image panel (default right pane): web images of the current file, top to bottom; the one nearest the caret is centered. -->

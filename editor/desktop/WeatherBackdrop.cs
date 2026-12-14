@@ -1,4 +1,4 @@
-// Animated weather scene drawn behind the translucent chrome panels (E14, E24).
+// Animated weather scene drawn behind the translucent chrome panels (E14, E28).
 // Tuned for Light theme: layered multi-stop sky gradients, flowing silk/aurora/mist/water waves,
 // sunbeams, concentric raindrop ripples, crystal snowflakes, shooting stars and forked lightning.
 using Avalonia;

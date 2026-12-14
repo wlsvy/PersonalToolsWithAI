@@ -15,13 +15,15 @@ Rules for agents:
 | E7 | workspace (`<leader>cd`) | done |
 | E9 | workspace (toast) | done |
 | E10, E13, E14 | chrome | done 2026-12-15 (macOS run only; Windows title bar unverified) |
+| E11 | sessions | done 2026-12-15 |
 | E12 | chrome | superseded by E16 (rounded frames removed) |
 | E15, E16, E17, E18 | chrome | done 2026-12-15 (E18: one shared `ChromeTint` layer over the backdrop — title bar, side panes, status, dashboard transparent; `PaneBg` and `DarkVeil` removed; weather badge; flat panes + corner name tags without brackets; `<leader>e` sidebar fold to icon rail) |
 | E19 | chrome | done 2026-12-15: pane name tags (`Border.chip`, `ChipBg`) replaced by `TextBlock.paneTitle` (default font, 16 Bold, no background, like the RSS "Starred" column title); `SetTitle(target, name, detail, modified)` adds ` ●` (Modified) and a muted 12px detail (cwd with `~`, file's relative folder) |
-| E20, E21, E22 | chrome | done 2026-12-15: `GlowLeft`/`GlowRight` Borders above `ChromeTint`, `RadialGradientBrush` centered on the bottom corners (RadiusX 0.55 / RadiusY 0.75, alpha 0x59→0x1F→0), colors `SceneLook.Accent` (left) / `.Top` (right), set in `SetScene(scene)` with the backdrop; 1px `Border.divider` under `EditorTitle`; `EditorPane` is a `Border` with `BoxShadow "0 0 22 0 #40000000"` (25 %, user 2026-12-15) and `ZIndex 1` (splitters `ZIndex 2` so their 7px hit area stays on top), shadow `none` in `.dashboard` |
+| E20, E21, E22 | chrome | done 2026-12-15: `GlowLeft`/`GlowRight` Borders above `ChromeTint`, `RadialGradientBrush` centered on the bottom corners (RadiusX 0.56 / RadiusY 0.74, updated in E28 to `Accent` `0x42` / `Mid` `0x52`), set in `SetScene(scene)` with the backdrop; 1px `Border.divider` under `EditorTitle`; `EditorPane` is a `Border` with `BoxShadow "0 0 22 0 #40000000"` (25 %, user 2026-12-15) and `ZIndex 1` (splitters `ZIndex 2` so their 7px hit area stays on top), shadow `none` in `.dashboard` |
 | E23 | images | done 2026-12-15 (`core/MarkdownImages.cs` + tests, `desktop/ImageCache.cs`, `desktop/ProbeWindow.Images.cs`; `Settings.LogVisible` replaced by `RightPanel`) |
 | E24 | rendering | test version 2026-12-15 (headings, emphasis, inline code, code-block band, list markers, indent guides; no code highlighting) |
 | E25 | rendering | done 2026-12-15 (link conceal + anti-conceal on caret / selected lines; `VimEngine.IsHidden` for hop) |
 | E26 | rendering | done 2026-12-15 (`MarkdownModel.Hides` = LinkHidden or Marker; concealer picks the nearest span, spans are not sorted) |
 | E27 | vim | done 2026-12-15 (`<C-d>/<C-u>`, j/k = gj/gk via `IVimBuffer.ScreenRow`, `<leader>vw` wrap toggle) |
-| E11 | sessions | done 2026-12-15 |
+| E28 | chrome | done 2026-12-15: Light-theme enriched `WeatherBackdrop` (3-stop sky gradients, flowing silk/aurora/mist/water/snowdrift waves, sunbeams+bokeh, 4-pt stars+shooting star, concentric raindrop ripples, rotating 6-arm snowflakes, forked lightning), `ChromeTint` Light `#94F3F5F9` + `Muted` `#6B7280`, `GlowRight` uses `look.Mid`, palette "날씨 배경 미리보기" (`PreviewWeatherScene`) |
+| E29 | chrome | done 2026-12-15: `EditorSurfaceBackdrop` inside `EditorPane` (behind transparent `ae:TextEditor` + `TextArea`), bottom-up pearlescent metallic diffusion + 2-layer sculpted animated liquid-glass waves in bottom-left/right corners harmonized with `Scene` (Clear = champagne-peach / ice-blue-lavender reference palette), hidden in `.dashboard` and pauses when not visible |

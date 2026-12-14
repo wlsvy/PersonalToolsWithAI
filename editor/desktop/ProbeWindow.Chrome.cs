@@ -74,6 +74,7 @@ public partial class ProbeWindow
     {
         var look = SceneLook.Of(scene);
         Backdrop.Scene = scene;
+        EditorSurface.Scene = scene;
         GlowLeft.Background = CornerGlow(look.Accent, 0, 0x42);
         GlowRight.Background = CornerGlow(look.Mid, 1, 0x52);
     }

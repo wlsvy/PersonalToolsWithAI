@@ -25,6 +25,7 @@ public partial class ProbeWindow : Window
         InitializeComponent();
         Log.ItemsSource = _log;
         var area = Editor.TextArea;
+        area.Background = Brushes.Transparent; // let EditorSurfaceBackdrop show behind the text (E29)
         // Low-saturation light blue that reads on both themes; text keeps its own color.
         area.SelectionBrush = new SolidColorBrush(Color.FromArgb(0x48, 0x7C, 0x9E, 0xC9));
         area.SelectionForeground = null;
