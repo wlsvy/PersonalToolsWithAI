@@ -1,0 +1,19 @@
+namespace EditorCore;
+
+/// The text the vim engine edits. Offsets are into Text; lines end with '\n'.
+public interface IVimBuffer
+{
+    string Text { get; }
+    int Caret { get; set; }
+    void Replace(int offset, int length, string text);
+    /// Shows [start, end) as selected; start == end clears it.
+    void Select(int start, int end);
+    /// Groups edits (and typing in insert mode) into one undo step. Calls nest.
+    void BeginUndoGroup();
+    void EndUndoGroup();
+    /// Offset of the undone/redone change, or null when there was nothing to undo/redo.
+    int? Undo();
+    int? Redo();
+    /// [start, end) of the text on screen, for hop labels.
+    (int Start, int End) Visible { get; }
+}

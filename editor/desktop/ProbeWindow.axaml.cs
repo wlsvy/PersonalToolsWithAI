@@ -3,26 +3,31 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using AvaloniaEdit.Rendering;
 using EditorCore;
 
 namespace EditorDesktop;
 
-/// Logs every key/text event the editor sees and runs a two-mode (normal/insert, hjkl) vim subset,
-/// so IME behaviour can be judged per OS and per Strategy. The real engine is stage 3 (editor/docs/vim.ai.md).
+/// The editor window: AvaloniaEdit driven by the core VimEngine, plus a log of every key/text event so IME
+/// behaviour can still be judged per OS and per Strategy (editor/docs/ime.md).
 public partial class ProbeWindow : Window
 {
     const int MaxLog = 300;
     readonly ObservableCollection<string> _log = [];
-    bool _insert;
-    Strategy _strategy = Strategy.Physical;
+    readonly VimEngine _vim;
     readonly PreeditInputMethodClient _ime;
+    VimMode _mode;
+    Strategy _strategy = Strategy.PhysicalImeReset;
 
     public ProbeWindow()
     {
         InitializeComponent();
         Log.ItemsSource = _log;
-        Editor.Text = "hello world\n한글 입력 테스트 문장이에요.\nThe quick brown fox\n\n마지막 줄";
+        Editor.Text = "hello world\n한글 입력 테스트 문장이에요.\nThe quick brown fox jumps over the lazy dog.\n\nfoo.bar(baz, qux) // punctuation\n마지막 줄";
         var area = Editor.TextArea;
+        _vim = new VimEngine(new AvaloniaEditBuffer(area));
+        _vim.Changed += OnVimChanged;
+        area.TextView.BackgroundRenderers.Add(new HopRenderer(_vim));
         // Tunnel + handledEventsToo: see each event before AvaloniaEdit does, even ones something already handled.
         area.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         area.AddHandler(KeyUpEvent, (_, e) => Add($"KeyUp     key={e.Key} phys={e.PhysicalKey}"), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -35,7 +40,7 @@ public partial class ProbeWindow : Window
         new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
         Opened += (_, _) =>
         {
-            SetMode(insert: false);
+            ApplyMode();
             Editor.Focus();
         };
     }
@@ -50,63 +55,56 @@ public partial class ProbeWindow : Window
             e.Handled = true;
             return;
         }
+        if (_vim.Mode == VimMode.Insert && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+        {
+            // AvaloniaEdit picks "\r\n" on Windows when the document has no line break yet; the engine expects "\n".
+            InsertLineBreak();
+            e.Handled = true;
+            return;
+        }
         var vim = KeyNormalizer.ToVim(e, _strategy);
         if (vim != null) Add($"  → {vim}");
-        if (_insert)
+        if (vim != null && _vim.Handle(vim))
         {
-            if (vim == VimKey.Esc)
-            {
-                SetMode(insert: false);
-                MoveCaret(0, -1); // vim steps back one char when leaving insert
-                e.Handled = true;
-            }
+            e.Handled = true;
             return;
         }
-        if (vim == null)
-        {
-            // Normal mode edits nothing: let only navigation keys and Cmd/Win shortcuts through.
-            if (!e.KeyModifiers.HasFlag(KeyModifiers.Meta) && !IsNavigation(e.Key)) e.Handled = true;
-            return;
-        }
-        e.Handled = true;
-        switch (vim)
-        {
-            case "h": MoveCaret(0, -1); break;
-            case "l": MoveCaret(0, 1); break;
-            case "j": MoveCaret(1, 0); break;
-            case "k": MoveCaret(-1, 0); break;
-            case "i": SetMode(insert: true); break;
-            default: Add("  (unmapped)"); break;
-        }
+        // Outside insert mode nothing edits the text: let only navigation keys and Cmd/Win shortcuts through.
+        if (_vim.Mode != VimMode.Insert && !e.KeyModifiers.HasFlag(KeyModifiers.Meta) && !IsNavigation(e.Key)) e.Handled = true;
     }
 
     void OnTextInput(object? sender, TextInputEventArgs e)
     {
         Add($"TextInput \"{Show(e.Text)}\"{(e.Handled ? " (already handled)" : "")}");
-        if (_insert) return;
+        if (_vim.Mode == VimMode.Insert) return;
         e.Handled = true;
-        Add("  blocked (normal mode)");
+        Add("  blocked (not insert mode)");
     }
 
     static bool IsNavigation(Key key) => key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown;
 
-    void MoveCaret(int lines, int columns)
+    void InsertLineBreak()
     {
-        var caret = Editor.TextArea.Caret;
-        var doc = Editor.Document;
-        var line = Math.Clamp(caret.Line + lines, 1, doc.LineCount);
-        var length = doc.GetLineByNumber(line).Length;
-        // Normal mode sits on a char, never past the last one; insert may sit after it.
-        var maxColumn = _insert ? length + 1 : Math.Max(1, length);
-        caret.Line = line;
-        caret.Column = Math.Clamp(caret.Column + columns, 1, maxColumn);
-        caret.BringCaretToView();
+        var area = Editor.TextArea;
+        var at = area.Selection.IsEmpty ? area.Caret.Offset : area.Selection.SurroundingSegment.Offset;
+        area.Document.Replace(at, area.Selection.IsEmpty ? 0 : area.Selection.Length, "\n");
+        area.ClearSelection();
+        area.Caret.Offset = at + 1;
+        area.Caret.BringCaretToView();
     }
 
-    void SetMode(bool insert)
+    void OnVimChanged()
     {
-        _insert = insert;
-        Editor.TextArea.OverstrikeMode = !insert; // block caret in normal mode
+        if (_vim.Mode != _mode) ApplyMode();
+        else UpdateStatus();
+        Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Caret); // hop labels
+    }
+
+    void ApplyMode()
+    {
+        _mode = _vim.Mode;
+        var insert = _mode == VimMode.Insert;
+        Editor.TextArea.OverstrikeMode = !insert; // block caret outside insert mode
         if (_strategy == Strategy.PhysicalImeOff) InputMethod.SetIsInputMethodEnabled(Editor.TextArea, insert);
         _ime.DiscardComposition = !insert && _strategy == Strategy.PhysicalImeReset;
         UpdateStatus();
@@ -116,13 +114,23 @@ public partial class ProbeWindow : Window
     {
         _strategy = (Strategy)(((int)_strategy + 1) % Enum.GetValues<Strategy>().Length);
         InputMethod.SetIsInputMethodEnabled(Editor.TextArea, true);
-        SetMode(_insert);
+        ApplyMode();
         Add($"── strategy = {_strategy}");
     }
 
-    void UpdateStatus() =>
-        Status.Text = $"{(_insert ? "INSERT" : "NORMAL")}  ·  전략 {_strategy} (F2로 변경)  ·  IME {(InputMethod.GetIsInputMethodEnabled(Editor.TextArea) ? "on" : "off")}"
+    void UpdateStatus()
+    {
+        var mode = _vim.Hop != null ? "HOP" : _vim.Mode switch
+        {
+            VimMode.Insert => "INSERT",
+            VimMode.Visual => "VISUAL",
+            VimMode.VisualLine => "VISUAL LINE",
+            _ => "NORMAL",
+        };
+        var pending = _vim.Pending is { Length: > 0 } p ? $" {p}" : "";
+        Status.Text = $"{mode}{pending}  ·  전략 {_strategy} (F2로 변경)  ·  IME {(InputMethod.GetIsInputMethodEnabled(Editor.TextArea) ? "on" : "off")}"
             + $"  ·  {(OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : "other")}";
+    }
 
     void Add(string line)
     {

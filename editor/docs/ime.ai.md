@@ -5,7 +5,8 @@
 ## Window (`desktop/ProbeWindow.axaml`)
 - `Grid` 2 columns: left `AvaloniaEdit.TextEditor` (monospace font, `ShowLineNumbers=true`), right `ListBox` log (last 200 lines, newest at bottom, auto-scroll). Button "Copy log" → clipboard (all lines joined `\n`).
 - Status bar: `NORMAL|INSERT · strategy=<name> · ime=<on|off>`.
-- Initial mode NORMAL, strategy `Physical`.
+- Initial mode NORMAL, strategy `PhysicalImeReset` (was `Physical` until stage 3).
+- Since stage 3 the "Mode logic" below is replaced by `core/VimEngine` (see vim.ai.md); event capture and strategies are unchanged.
 
 ## Event capture
 Attach to `editor.TextArea` with `AddHandler(..., RoutingStrategies.Tunnel, handledEventsToo: true)` so the probe sees events before AvaloniaEdit:

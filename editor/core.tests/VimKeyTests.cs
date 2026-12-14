@@ -6,6 +6,9 @@ public class VimKeyTests
     [InlineData('h', false, false, false, "h")]
     [InlineData('g', true, false, false, "G")]
     [InlineData('$', true, false, false, "$")]   // typed symbol arrives already shifted
+    [InlineData('4', true, false, false, "$")]   // physical Shift+4
+    [InlineData('6', true, false, false, "^")]
+    [InlineData('0', false, false, false, "0")]
     [InlineData('r', false, true, false, "<C-r>")]
     [InlineData('R', true, true, false, "<C-r>")]
     [InlineData('[', false, true, false, VimKey.Esc)]

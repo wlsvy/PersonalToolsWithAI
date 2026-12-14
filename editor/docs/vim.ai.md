@@ -2,41 +2,40 @@
 
 요약: [vim.md](vim.md)
 
-Starts only after stage 1 results pick a strategy.
+Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before the checklist ran).
 
-## IVimBuffer (core)
-```csharp
-public interface IVimBuffer
-{
-    string Text { get; }                 // or line accessors if perf matters; start simple
-    int Caret { get; set; }              // offset
-    int LineOf(int offset); int LineStart(int line); int LineEnd(int line); int LineCount { get; }
-    void Replace(int offset, int length, string text);
-    void Select(int start, int end, bool linewise); void ClearSelection();
-    void BeginUndoGroup(); void EndUndoGroup(); void Undo(); void Redo();
-    void SetCaretStyle(bool block);
-}
-```
-- Test double: `StringVimBuffer` in core.tests (string + simple undo stack of snapshots).
-- Desktop impl `AvaloniaEditBuffer`: `TextDocument.Replace`, `TextDocument.UndoStack.StartUndoGroup/EndUndoGroup/Undo/Redo` (verify names in AvaloniaEdit 12 xml), `TextArea.Selection = Selection.Create(...)`; linewise → extend to full lines.
-- Block caret: set `TextArea.Caret.CaretBrush` transparent in NORMAL and draw a char-cell rectangle via `IBackgroundRenderer` (KnownLayer.Caret) at caret; INSERT restores. Verify AvaloniaEdit 12 caret API first; if a built-in overstrike/block caret exists, use it.
+## Files
+| file | role |
+|---|---|
+| `core/IVimBuffer.cs` | `Text`, `Caret`, `Replace`, `Select(start,end)` (equal = clear), `BeginUndoGroup/EndUndoGroup` (nest), `int? Undo()/Redo()` (offset of change), `Visible` (start,end) |
+| `core/VimEngine.cs` | `Handle(token) -> bool`, `Mode`, `Register`, `Hop`/`HopTyped`, `Pending`, `Changed` event, static `HopLabels(n)` |
+| `core/VimKey.cs` | chord → token; US shift map (`4`+Shift → `$`) |
+| `core.tests/VimEngineTests.cs` | `StringVimBuffer` (snapshot undo, `Visible` = whole text); table tests with `|` as caret |
+| `desktop/AvaloniaEditBuffer.cs` | `Document.Replace`, `Selection.Create`/`ClearSelection`, `UndoStack.StartUndoGroup/EndUndoGroup/Undo/Redo` (void; guarded by `CanUndo/CanRedo`; change offset tracked via `Document.Changed`), `Visible` from `TextView.VisualLines` fully inside the viewport |
+| `desktop/HopRenderer.cs` | `IBackgroundRenderer` on `KnownLayer.Caret`; `#FDE047` box + bold label rest at `GetVisualPosition(..., LineTop) - ScrollOffset` |
+| `desktop/ProbeWindow.axaml.cs` | KeyDown → `KeyNormalizer.ToVim` → `_vim.Handle`; handled → `e.Handled`. Non-insert: swallow everything but navigation keys and Meta chords; `TextInput` blocked unless Insert. `Changed` → caret style (`OverstrikeMode`), IME strategy, status, `InvalidateLayer(Caret)` |
 
-## Engine
-- `VimEngine.Handle(VimKey key) -> bool handled`. Modes: Normal, Insert, Visual(charwise|linewise).
-- Pending-prefix buffer for `g`, `d`, `y` (same idea as `_keyPrefix` in `rss/desk/MainWindow.Keys.cs`). Any non-continuing key clears it.
-- Shape: `Motion` = func(buffer, caret) -> (target, linewise, inclusive). `Operator` (d, y) applied to [caret, target). `dd`/`yy` = operator + "current line" motion. Keep this shape so counts/text objects slot in later; do not implement them.
-- Register: one unnamed `(string text, bool linewise)`. `p`: linewise → insert after current line end + "\n"; charwise → after caret.
-- Motions:
-  - `w` next word start, `b` prev word start, `e` word end. Word classes: whitespace / word chars (`char.IsLetterOrDigit || '_'`, Hangul counts as word) / punctuation. Cross lines.
-  - `0` line start, `$` last char of line, `gg` doc start, `G` last line start.
-  - `j/k` keep desired column (sticky column reset by horizontal moves).
-- Normal mode caret never sits on the "\n" (clamp to last char unless empty line).
-- Insert: `i` before caret, `a` after, `A` line end, `o` new line below. Enter Insert → `BeginUndoGroup`; Esc → `EndUndoGroup`, caret left 1.
-- `x` deletes char under caret into register (charwise). `u`/`<C-r>` → Undo/Redo.
-- Visual: anchor + caret; motions extend; `d`/`y` operate then back to Normal; `<Esc>` cancels.
+## Engine rules
+- Insert mode: only `<Esc>` is handled (EndUndoGroup, caret left 1 unless at line start); everything else returns false → AvaloniaEdit types it (IME included).
+- Insert Enter is handled by the window: inserts `"\n"` itself, because AvaloniaEdit uses `Environment.NewLine` ("\r\n" on Windows) when the document has no line break. Engine assumes `\n` line ends; `\r` only counts as blank for word classes.
+- Pending state: `_op` (d/c/y), `_g`. `<Esc>` clears both (and leaves visual). `g` + non-`g` drops the operator.
+- `Motion(Target, Linewise, Inclusive, Want)`; `Motion.Fail` (Target -1) cancels a pending operator (`dj` on last line does nothing).
+- Sticky column `_want` (null = caret column; `$` sets int.MaxValue); only j/k keep it.
+- Normal/visual caret never on `\n` unless the line is empty (`MoveTo`).
+- Word classes: blank / word (`char.IsLetterOrDigit` incl. Hangul, `_`) / punctuation; big words = any non-blank. Empty line counts as a word for `w`/`b`.
+- Exclusive charwise motion ending at a later line's start ends at the previous line's end (`dw` on last word).
+- `cw`/`cW` on a non-blank → `ce`/`cE`.
+- `$` on an empty line is an empty exclusive motion (so `D`/`C` keep the line).
+- Linewise register text always ends with `\n`. `dd` on the last line removes the preceding `\n`. `p` after the last line inserts `"\n" + text[..^1]`.
+- `J`: removes `\n` + leading blanks of next line, inserts one space unless current line is empty/ends in blank or next line is empty.
+- Undo groups: every insert entry (`i a I A o O c C cc`) opens one group, closed by Esc; single edits are one undo step each.
+- Visual: `_anchor`; charwise selection `[min, max+1)`, linewise full lines incl. `\n`. `d x y c` → exit visual then `Operate` with an inclusive (or linewise) motion. `o` swaps ends.
+- Hop (`s`, HopWord): targets = word starts (class change, non-blank) within `Visible`, excluding the caret. 0 targets → cancel; 1 → jump at once. Labels from `asdfghjklqweruiopzxcvnm` (same as rss `Hop.Keys`), fixed length so none is a prefix. Typed lowercase letters narrow; exact match → `Apply(new Motion(target))` (exclusive, so it works after an operator and in visual); any other key cancels hop and pending operator. Duplicated from rss on purpose (plan: no shared code).
 
-## Tests (core.tests, xunit.v3)
-Table tests on `StringVimBuffer`: each motion incl. line/doc edges and empty lines; `dd` on last line; `yy`+`p` linewise; `x`+`p` charwise; insert session undone by single `u`; visual `V`+`d`; prefix cleared by unrelated key; Hangul word motion.
+## Verified
+- `dotnet run --project editor/core.tests` on Windows: 77/77.
+- `dotnet build editor/desktop` on Windows (0 warnings); the app starts.
+- Not verified: pressing keys in the app on either OS, hop label placement, undo grouping with AvaloniaEdit typing, macOS anything for this stage.
 
 ## Not doing
-Counts, text objects, `.`, search, ex line, multiple registers, system clipboard (unless answer #2 changes it), replace mode `R`.
+Counts, text objects, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants other than HopWord.

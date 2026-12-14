@@ -34,7 +34,12 @@ static class KeyNormalizer
     static char? Physical(KeyEventArgs e) => e.PhysicalKey switch
     {
         >= PhysicalKey.A and <= PhysicalKey.Z => (char)('a' + (e.PhysicalKey - PhysicalKey.A)),
-        PhysicalKey.BracketLeft => '[',
+        PhysicalKey.Digit0 => '0', PhysicalKey.Digit1 => '1', PhysicalKey.Digit2 => '2', PhysicalKey.Digit3 => '3', PhysicalKey.Digit4 => '4',
+        PhysicalKey.Digit5 => '5', PhysicalKey.Digit6 => '6', PhysicalKey.Digit7 => '7', PhysicalKey.Digit8 => '8', PhysicalKey.Digit9 => '9',
+        PhysicalKey.Backquote => '`', PhysicalKey.Minus => '-', PhysicalKey.Equal => '=',
+        PhysicalKey.BracketLeft => '[', PhysicalKey.BracketRight => ']', PhysicalKey.Backslash => '\\',
+        PhysicalKey.Semicolon => ';', PhysicalKey.Quote => '\'',
+        PhysicalKey.Comma => ',', PhysicalKey.Period => '.', PhysicalKey.Slash => '/',
         // Platform didn't report a physical key: Key A–Z is layout-independent too (same as rss/desk HopKey).
         PhysicalKey.None when e.Key is >= Key.A and <= Key.Z => (char)('a' + (e.Key - Key.A)),
         _ => null,
