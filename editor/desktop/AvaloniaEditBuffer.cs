@@ -1,3 +1,4 @@
+using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using EditorCore;
@@ -42,6 +43,43 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         try { act(); }
         finally { area.Document.Changed -= OnChanged; }
         return at;
+    }
+
+    double _stickyX;
+    int _stickyAt = -1; // offset ScreenRow last returned; moving again from there keeps the x
+
+    /// gj / gk by geometry: the point just below / above the caret's screen row at the remembered x. Works the same
+    /// with or without word wrap, and with taller heading rows or concealed text.
+    public int? ScreenRow(int offset, int dir)
+    {
+        var view = area.TextView;
+        view.EnsureVisualLines();
+        var location = new TextViewPosition(area.Document.GetLocation(offset));
+        var top = view.GetVisualPosition(location, AvaloniaEdit.Rendering.VisualYPosition.LineTop);
+        var bottom = view.GetVisualPosition(location, AvaloniaEdit.Rendering.VisualYPosition.LineBottom);
+        if (offset != _stickyAt) _stickyX = top.X;
+        var y = dir > 0 ? bottom.Y + 1 : top.Y - 1;
+        if (y < 0 || y >= view.DocumentHeight) return offset; // first / last row: stay
+        var target = view.GetPosition(new Avalonia.Point(_stickyX, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
+        _stickyAt = target;
+        return target;
+    }
+
+    /// Ctrl+D / Ctrl+U: the caret keeps its place on screen while the view scrolls half a screen (vim's 'scroll').
+    public int? HalfPage(int offset, int dir)
+    {
+        var view = area.TextView;
+        view.EnsureVisualLines();
+        var half = view.Bounds.Height / 2;
+        var at = view.GetVisualPosition(new TextViewPosition(area.Document.GetLocation(offset)), AvaloniaEdit.Rendering.VisualYPosition.LineMiddle);
+        var y = Math.Clamp(at.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - 1));
+        var scroll = Math.Clamp(view.ScrollOffset.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
+        var target = view.GetPosition(new Avalonia.Point(at.X, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
+        // After the caret is set (its BringCaretToView may nudge the view), put the view where vim would.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Avalonia.Vector(view.ScrollOffset.X, scroll),
+            Avalonia.Threading.DispatcherPriority.Background);
+        _stickyAt = -1;
+        return target;
     }
 
     /// Lines fully inside the viewport.

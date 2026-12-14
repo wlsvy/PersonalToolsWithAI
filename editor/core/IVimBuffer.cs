@@ -16,4 +16,9 @@ public interface IVimBuffer
     int? Redo();
     /// [start, end) of the text on screen, for hop labels.
     (int Start, int End) Visible { get; }
+    /// gj / gk: the offset one screen row below (dir 1) or above (-1), keeping the on-screen x across repeated moves.
+    /// null = no screen rows here (e.g. tests) → j / k move by text lines.
+    int? ScreenRow(int offset, int dir) => null;
+    /// Ctrl+D / Ctrl+U: scrolls half a screen down (1) or up (-1) and returns where the caret goes; null = not supported.
+    int? HalfPage(int offset, int dir) => null;
 }

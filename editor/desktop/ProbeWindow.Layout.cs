@@ -2,32 +2,35 @@ using Avalonia.Controls;
 
 namespace EditorDesktop;
 
-/// Pane widths: the buffer tab and the log are resized with the splitters (they light up on hover) and the widths,
-/// plus whether the log is shown and whether the buffer tab is folded to its icon rail (Space e), are remembered in
-/// settings.json (saved on Closed, together with the session).
+/// Pane widths: the buffer tab and the right pane are resized with the splitters (they light up on hover). The widths,
+/// what the right pane shows (images / debug log / nothing) and whether the buffer tab is folded to its icon rail
+/// (Space e) are remembered in settings.json (saved on Closed, together with the session).
 public partial class ProbeWindow
 {
-    const int SidebarColumn = 0, LogSplitterColumn = 3, LogColumn = 4;
-    const double SidebarMin = 140, LogMin = 220, RailWidth = 44;
-    double _logWidth = 480, _sidebarWidth = 280;
+    const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4;
+    const double SidebarMin = 140, RightMin = 220, RailWidth = 44;
+    public const string RightImages = "images", RightLog = "log", RightNone = "none";
+    double _rightWidth = 480, _sidebarWidth = 280;
     bool _sidebarFolded;
+    string _rightPanel = RightImages;
 
     void InitLayout()
     {
         var columns = Layout.ColumnDefinitions;
         columns[2].MinWidth = 240; // the editor
         if (_settings.SidebarWidth is { } sidebar) _sidebarWidth = Math.Max(SidebarMin, sidebar);
-        if (_settings.LogWidth is { } log) _logWidth = Math.Max(LogMin, log);
+        if (_settings.LogWidth is { } right) _rightWidth = Math.Max(RightMin, right);
         SetSidebarFolded(_settings.SidebarFolded ?? false);
-        SetLogVisible(_settings.LogVisible ?? true);
+        // E23: the image panel is the default; an unknown value falls back to it too.
+        SetRightPanel(_settings.RightPanel is RightLog or RightNone ? _settings.RightPanel : RightImages);
         Closed += (_, _) =>
         {
             if (!_sidebarFolded) _sidebarWidth = columns[SidebarColumn].ActualWidth;
             _settings.SidebarWidth = _sidebarWidth;
             _settings.SidebarFolded = _sidebarFolded;
-            if (LogPanel.IsVisible) _logWidth = columns[LogColumn].ActualWidth;
-            _settings.LogWidth = _logWidth;
-            _settings.LogVisible = LogPanel.IsVisible;
+            if (_rightPanel != RightNone) _rightWidth = columns[RightColumn].ActualWidth;
+            _settings.LogWidth = _rightWidth;
+            _settings.RightPanel = _rightPanel;
             SaveSession(); // final carets
             try { _settings.Save(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // widths and carets are a convenience
@@ -40,30 +43,33 @@ public partial class ProbeWindow
         SetSidebarFolded(!_sidebarFolded);
     }
 
-    /// Folded = a narrow rail with one icon per buffer (tooltip = name); the tree, its name tag and the splitter go away.
+    /// Folded = a narrow rail with one icon per buffer (tooltip = name); the tree, its heading and the splitter go away.
     void SetSidebarFolded(bool fold)
     {
         _sidebarFolded = fold;
         var column = Layout.ColumnDefinitions[SidebarColumn];
         column.MinWidth = fold ? 0 : SidebarMin;
         column.Width = new GridLength(fold ? RailWidth : _sidebarWidth);
-        BufferList.IsVisible = SidebarTitle.IsVisible =SidebarSplitter.IsVisible = !fold;
+        BufferList.IsVisible = SidebarTitle.IsVisible = SidebarSplitter.IsVisible = !fold;
         BufferRail.IsVisible = fold;
     }
 
-    void ToggleLog()
-    {
-        if (LogPanel.IsVisible) _logWidth = Layout.ColumnDefinitions[LogColumn].ActualWidth; // keep what the splitter left
-        SetLogVisible(!LogPanel.IsVisible);
-    }
+    /// Picking what is already shown closes the right pane, so the same command toggles.
+    void ToggleRightPanel(string kind) => SetRightPanel(_rightPanel == kind ? RightNone : kind);
 
-    void SetLogVisible(bool show)
+    void SetRightPanel(string kind)
     {
         var columns = Layout.ColumnDefinitions;
-        LogPanel.IsVisible = LogSplitter.IsVisible = LogDivider.IsVisible = show;
-        columns[LogSplitterColumn].Width = new GridLength(show ? 1 : 0);
+        if (_rightPanel != RightNone && columns[RightColumn].ActualWidth > 0) _rightWidth = columns[RightColumn].ActualWidth; // keep what the splitter left
+        _rightPanel = kind;
+        var show = kind != RightNone;
+        LogPanel.IsVisible = kind == RightLog;
+        ImagePanel.IsVisible = kind == RightImages;
+        LogSplitter.IsVisible = LogDivider.IsVisible = show;
+        columns[RightSplitterColumn].Width = new GridLength(show ? 1 : 0);
         // MinWidth would keep a hidden column open, so it only applies while shown.
-        columns[LogColumn].MinWidth = show ? LogMin : 0;
-        columns[LogColumn].Width = new GridLength(show ? _logWidth : 0);
+        columns[RightColumn].MinWidth = show ? RightMin : 0;
+        columns[RightColumn].Width = new GridLength(show ? _rightWidth : 0);
+        if (kind == RightImages) RefreshImages(force: true);
     }
 }

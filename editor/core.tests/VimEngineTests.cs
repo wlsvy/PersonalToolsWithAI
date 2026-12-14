@@ -109,6 +109,42 @@ public class VimEngineTests
     }
 
     [Fact]
+    public void JkUseScreenRowsWhenTheHostHasThem()
+    {
+        // One long line "abcdefgh" wrapped every 4 chars on screen: j goes 1 → 5, k back.
+        var (buffer, engine) = Create("a|bcdefgh\nxy");
+        buffer.Rows = (offset, dir) => Math.Clamp(offset + 4 * dir, 0, 7);
+        Feed(buffer, engine, "j");
+        Assert.Equal("abcde|fgh\nxy", Show(buffer));
+        Feed(buffer, engine, "k");
+        Assert.Equal("a|bcdefgh\nxy", Show(buffer));
+        Feed(buffer, engine, "dj"); // an operator stays linewise over text lines
+        Assert.Equal("|", Show(buffer));
+    }
+
+    [Fact]
+    public void CtrlDuMoveByTheHostsHalfPage()
+    {
+        var (buffer, engine) = Create("|a\nb\nc\nd\ne");
+        buffer.HalfPages = (offset, dir) => Math.Clamp(offset + 4 * dir, 0, 8);
+        Feed(buffer, engine, "<C-d>");
+        Assert.Equal("a\nb\n|c\nd\ne", Show(buffer));
+        Feed(buffer, engine, "<C-u>");
+        Assert.Equal("|a\nb\nc\nd\ne", Show(buffer));
+        Feed(buffer, engine, "d<C-d>x"); // d + Ctrl+D is not supported: the operator is dropped, x still works
+        Assert.Equal("|\nb\nc\nd\ne", Show(buffer));
+    }
+
+    [Fact]
+    public void HopSkipsHiddenOffsets()
+    {
+        var (buffer, engine) = Create("|aa bb cc");
+        engine.IsHidden = p => p is >= 3 and < 5; // "bb" is concealed
+        Feed(buffer, engine, "<Space>W");          // only "cc" is left: jumps at once
+        Assert.Equal("aa bb |cc", Show(buffer));
+    }
+
+    [Fact]
     public void ModesAndRegister()
     {
         var (buffer, engine) = Create("|ab\ncd");
@@ -180,6 +216,10 @@ sealed class StringVimBuffer(string text, int caret) : IVimBuffer
     public int Caret { get; set; } = caret;
     public (int Start, int End) Selection { get; private set; }
     public (int Start, int End) Visible => (0, Text.Length);
+    /// Stand-ins for the host's screen geometry; null = not supported (the interface default).
+    public Func<int, int, int?>? Rows, HalfPages;
+    public int? ScreenRow(int offset, int dir) => Rows?.Invoke(offset, dir);
+    public int? HalfPage(int offset, int dir) => HalfPages?.Invoke(offset, dir);
 
     public void Replace(int offset, int length, string text)
     {

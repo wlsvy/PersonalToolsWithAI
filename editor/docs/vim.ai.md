@@ -41,6 +41,13 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - Typed lowercase letters narrow; exact match → `Apply(new Motion(target))` (exclusive charwise); any other key cancels hop and pending operator. `multi_windows` n/a (no window management).
 - Pattern prompt is ASCII-only in practice: normal mode discards IME compositions, so Hangul can't be typed there.
 
+## Screen rows, half page, wrap (E27, 2026-12-15; mirrors TIL/neovimConfig/init.lua)
+- `IVimBuffer` default members (tests need not implement): `int? ScreenRow(int offset, int dir)`, `int? HalfPage(int offset, int dir)`; null = unsupported → j/k fall back to `Vertical` (text lines), `<C-d>/<C-u>` do nothing.
+- Engine: `j`/`k` with no operator → `ScreenRow` (init.lua maps j/k to gj/gk when count == 0; this engine has no counts). With an operator → `Vertical` (linewise). `<C-d>`/`<C-u>` only without an operator; `d<C-d>` drops the operator. Screen moves reset `_want`.
+- Host (`AvaloniaEditBuffer`): ScreenRow = `TextView.GetVisualPosition(..., LineTop/LineBottom)` of the caret row, then `GetPosition(stickyX, bottom + 1 | top − 1)`; sticky x kept while the caret stays at the offset it last returned. HalfPage = caret target `GetPosition(x, y ± Bounds.Height/2)`; view `IScrollable.Offset` set by a Background-priority post so the caret's `BringCaretToView` cannot undo it.
+- Wrap: `<leader>vw` (`ProbeWindow.Markdown.cs ToggleWrap`) flips `TextEditor.WordWrap` with `Options.InheritWordWrapIndentation = true` (breakindent); off by default, not persisted (as in nvim). Toast like nvim's print.
+- Tests: `VimEngineTests.JkUseScreenRowsWhenTheHostHasThem`, `CtrlDuMoveByTheHostsHalfPage` (fake geometry via `StringVimBuffer.Rows/HalfPages`).
+
 ## Verified
 - `dotnet run --project editor/core.tests` on Windows: 92/92 (after hop config).
 - `dotnet build editor/desktop` on Windows (0 warnings); the app starts.

@@ -16,15 +16,27 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="PaletteBg" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="Muted" Color="#8A8F98" />
+          <SolidColorBrush x:Key="Muted" Color="#6B7280" />
           <SolidColorBrush x:Key="Heading" Color="#2F6FD0" />
           <SolidColorBrush x:Key="BufferNumber" Color="#C2559A" />
           <SolidColorBrush x:Key="Modified" Color="#D9822B" />
           <SolidColorBrush x:Key="ToastBg" Color="#F0303540" />
           <SolidColorBrush x:Key="ToastErrorBg" Color="#F0C0392B" />
           <SolidColorBrush x:Key="PaneBorder" Color="#C9CDD4" />
-          <SolidColorBrush x:Key="ChromeTint" Color="#BFF1F2F5" />
+          <SolidColorBrush x:Key="ChromeTint" Color="#94F3F5F9" />
           <SolidColorBrush x:Key="EditorBg" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MdHeading" Color="#1F2A44" />
+          <SolidColorBrush x:Key="MdCode" Color="#B83A7E" />
+          <SolidColorBrush x:Key="MdCodeBg" Color="#0F303540" />
+          <SolidColorBrush x:Key="MdGuide" Color="#26303540" />
+          <SolidColorBrush x:Key="MdBold" Color="#C62828" />
+          <!-- Heading bands by level: blue, purple, green, orange, then gray. -->
+          <SolidColorBrush x:Key="MdH1Bg" Color="#242F6FD0" />
+          <SolidColorBrush x:Key="MdH2Bg" Color="#228E5BD6" />
+          <SolidColorBrush x:Key="MdH3Bg" Color="#222E9E6B" />
+          <SolidColorBrush x:Key="MdH4Bg" Color="#22D98A2B" />
+          <SolidColorBrush x:Key="MdH5Bg" Color="#18808890" />
+          <SolidColorBrush x:Key="MdH6Bg" Color="#12808890" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PaletteBg" Color="#2B2B2E" />
@@ -37,6 +49,17 @@
           <SolidColorBrush x:Key="PaneBorder" Color="#3A3F47" />
           <SolidColorBrush x:Key="ChromeTint" Color="#D91E1E1E" />
           <SolidColorBrush x:Key="EditorBg" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="MdHeading" Color="#E8EDF5" />
+          <SolidColorBrush x:Key="MdCode" Color="#F08CC8" />
+          <SolidColorBrush x:Key="MdCodeBg" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="MdGuide" Color="#2EFFFFFF" />
+          <SolidColorBrush x:Key="MdBold" Color="#FF6B6B" />
+          <SolidColorBrush x:Key="MdH1Bg" Color="#385B8FE8" />
+          <SolidColorBrush x:Key="MdH2Bg" Color="#34A07BE8" />
+          <SolidColorBrush x:Key="MdH3Bg" Color="#3047B77F" />
+          <SolidColorBrush x:Key="MdH4Bg" Color="#30E8A050" />
+          <SolidColorBrush x:Key="MdH5Bg" Color="#22FFFFFF" />
+          <SolidColorBrush x:Key="MdH6Bg" Color="#18FFFFFF" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -63,6 +86,19 @@
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
       <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <!-- Image panel rows; .current = the image nearest the caret (accent bar on the left, light fill). -->
+    <Style Selector="Border.imageRow">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.imageRow.current">
+      <Setter Property="BorderBrush" Value="{DynamicResource Heading}" />
+      <Setter Property="Background" Value="#1A6E8FD0" />
     </Style>
     <!-- Dashboard over the editor: the weather backdrop shows through; the editor keeps focus (keys) but is not drawn. -->
     <Style Selector="Border#EditorPane.dashboard">
@@ -168,7 +204,14 @@
           </DockPanel>
           </Border>
           <Border x:Name="LogDivider" Classes="divider" Grid.Column="3" />
-          <DockPanel x:Name="LogPanel" Grid.Column="4">
+          <!-- E23 image panel (default right pane): web images of the current file, top to bottom; the one nearest the caret is centered. -->
+          <DockPanel x:Name="ImagePanel" Grid.Column="4" IsVisible="False">
+            <TextBlock x:Name="ImageTitle" Classes="paneTitle" DockPanel.Dock="Top" />
+            <ScrollViewer x:Name="ImageScroll" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="ImageList" Spacing="14" Margin="12,0,12,12" />
+            </ScrollViewer>
+          </DockPanel>
+          <DockPanel x:Name="LogPanel" Grid.Column="4" IsVisible="False">
             <TextBlock Classes="paneTitle" DockPanel.Dock="Top" Text="Log" />
             <!-- Buttons don't take focus so the editor keeps receiving keys. -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,0,6,6">

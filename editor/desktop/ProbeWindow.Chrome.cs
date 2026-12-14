@@ -36,7 +36,8 @@ public partial class ProbeWindow
                 },
                 new Separator(),
                 MenuItem("단축키 안내 (F1)", OpenHelp),
-                MenuItem("디버그 로그 창 열기/닫기", ToggleLog),
+                MenuItem("이미지 패널 열기/닫기", () => ToggleRightPanel(RightImages)),
+                MenuItem("디버그 로그 창 열기/닫기", () => ToggleRightPanel(RightLog)),
                 MenuItem($"명령어 팔레트 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+Shift+P)", () => ShowList(null, _commands)),
             },
         };
@@ -68,28 +69,52 @@ public partial class ProbeWindow
     }
 
     /// Backdrop scene plus the two bottom-corner glows (E20, like Microsoft Loop's landing page): the scene's accent
-    /// bottom-left, its sky color bottom-right, fading out toward the middle so the light tint stays calm.
+    /// bottom-left, its luminous mid-sky color bottom-right, fading out toward the middle so the light tint stays calm.
     void SetScene(Scene scene)
     {
         var look = SceneLook.Of(scene);
         Backdrop.Scene = scene;
-        GlowLeft.Background = CornerGlow(look.Accent, 0);
-        GlowRight.Background = CornerGlow(look.Top, 1);
+        GlowLeft.Background = CornerGlow(look.Accent, 0, 0x42);
+        GlowRight.Background = CornerGlow(look.Mid, 1, 0x52);
     }
 
-    static RadialGradientBrush CornerGlow(Color c, double x) => new()
+    static RadialGradientBrush CornerGlow(Color c, double x, byte peakAlpha) => new()
     {
         Center = new RelativePoint(x, 1, RelativeUnit.Relative),
         GradientOrigin = new RelativePoint(x, 1, RelativeUnit.Relative),
-        RadiusX = new RelativeScalar(0.55, RelativeUnit.Relative),
-        RadiusY = new RelativeScalar(0.75, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.56, RelativeUnit.Relative),
+        RadiusY = new RelativeScalar(0.74, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.FromArgb(0x59, c.R, c.G, c.B), 0),
-            new GradientStop(Color.FromArgb(0x1F, c.R, c.G, c.B), 0.5),
+            new GradientStop(Color.FromArgb(peakAlpha, c.R, c.G, c.B), 0),
+            new GradientStop(Color.FromArgb((byte)(peakAlpha / 3), c.R, c.G, c.B), 0.52),
             new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1),
         },
     };
+
+    /// Palette picker to preview each weather backdrop scene immediately without waiting for real weather changes.
+    void PreviewWeatherScene()
+    {
+        var items = Enum.GetValues<Scene>().Select(s =>
+        {
+            var look = SceneLook.Of(s);
+            return new PaletteCommand(
+                () => $"{look.Icon}  {look.Label}",
+                () =>
+                {
+                    SetScene(s);
+                    Toast($"배경 미리보기: {look.Icon} {look.Label}");
+                },
+                s.ToString());
+        }).ToList();
+        if (_report?.Main is not null && _settings.WeatherPlaces is { Count: > 0 } places)
+            items.Add(new(() => "↻  실제 날씨로 돌아가기", () =>
+            {
+                ApplyWeatherScene(_report, places[0].Name);
+                Toast("실제 날씨 배경으로 돌아갔어요");
+            }, "Reset live weather"));
+        ShowList("날씨 배경 미리보기", items);
+    }
 
     /// Pane headings like the RSS app's column titles: the name in bold, then a small muted detail
     /// ("Buffers  ~/cwd", "plan.md ●  editor/docs", "Dashboard").

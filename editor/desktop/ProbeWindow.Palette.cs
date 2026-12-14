@@ -30,6 +30,7 @@ public partial class ProbeWindow
             new(() => "버퍼 찾기 (Space fb)", FindBuffers, "Find buffers"),
             new(() => "작업 디렉터리 설정 (Space cd)", SetWorkingDirectory, "Set working directory root cd"),
             new(() => "대시보드", ShowDashboard, "Dashboard home start weather"),
+            new(() => "날씨 배경 미리보기", PreviewWeatherScene, "Weather scene preview backdrop theme"),
             new(() => _sidebarFolded ? "버퍼 목록 펴기 (Space e)" : "버퍼 목록 접기 (Space e)", ToggleSidebar, "Toggle sidebar buffer list fold collapse expand"),
             new(() => "세션 저장 (Space ss)", SaveNamedSession, "Session save"),
             new(() => "세션 불러오기 (Space sl)", LoadSessionCommand, "Session load list restore"),
@@ -42,7 +43,10 @@ public partial class ProbeWindow
             new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
             new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1), "Previous buffer"),
             new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
-            new(() => LogPanel.IsVisible ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", ToggleLog, "Toggle debug log"),
+            new(() => Editor.WordWrap ? "줄바꿈 끄기 (Space vw)" : "줄바꿈 켜기 (Space vw)", ToggleWrap, "Toggle text wrap word wrap line wrapping"),
+            new(() => _markdownOn ? "마크다운 꾸밈 끄기" : "마크다운 꾸밈 켜기", ToggleMarkdown, "Markdown render highlight toggle"),
+            new(() => _rightPanel == RightImages ? "이미지 패널 닫기" : "이미지 패널 열기", () => ToggleRightPanel(RightImages), "Image panel pictures toggle"),
+            new(() => _rightPanel == RightLog ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", () => ToggleRightPanel(RightLog), "Toggle debug log"),
         ];
         // Tunnel on the window so these work whatever has focus, before AvaloniaEdit or the vim layer see them.
         AddHandler(KeyDownEvent, OnGlobalKey, RoutingStrategies.Tunnel);
@@ -56,7 +60,7 @@ public partial class ProbeWindow
         };
         PaletteList.Tapped += (_, _) => RunSelected();
         // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua).
-        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e"]);
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw"]);
         _vim.LeaderCommand += seq =>
         {
             Action? run = seq switch
@@ -68,6 +72,7 @@ public partial class ProbeWindow
                 "sl" => LoadSessionCommand,
                 "sd" => DeleteSessionCommand,
                 "e" => ToggleSidebar,
+                "vw" => ToggleWrap,
                 _ => null,
             };
             run?.Invoke();

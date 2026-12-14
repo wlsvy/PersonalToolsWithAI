@@ -35,6 +35,8 @@ public sealed class VimEngine(IVimBuffer buffer)
     /// Leader sequences the host handles (e.g. "ff" for <leader>ff); a typed match raises LeaderCommand.
     public ISet<string> HostLeaderSequences { get; } = new HashSet<string>(StringComparer.Ordinal);
     public event Action<string>? LeaderCommand;
+    /// Offsets the host does not draw (concealed text); hop never puts a label there.
+    public Func<int, bool>? IsHidden { get; set; }
     /// The pattern being typed after <leader>P (null when not prompting).
     public string? Prompt { get; private set; }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
@@ -184,8 +186,12 @@ public sealed class VimEngine(IVimBuffer buffer)
         {
             "h" => new Motion(Math.Max(LineStart(c), c - 1)),
             "l" => new Motion(Math.Min(c + 1, LineEnd(c))),
-            "j" => Vertical(c, 1),
-            "k" => Vertical(c, -1),
+            // The user's nvim maps j / k to gj / gk (no counts here): screen rows when wrapped, text lines otherwise.
+            // With an operator (dj, yk) they stay linewise over text lines, as in vim.
+            "j" => _op == null && buffer.ScreenRow(c, 1) is { } down ? new Motion(down) : Vertical(c, 1),
+            "k" => _op == null && buffer.ScreenRow(c, -1) is { } up ? new Motion(up) : Vertical(c, -1),
+            "<C-d>" when _op == null => buffer.HalfPage(c, 1) is { } t ? new Motion(t) : null,
+            "<C-u>" when _op == null => buffer.HalfPage(c, -1) is { } t ? new Motion(t) : null,
             "w" => new Motion(WordForward(c, false)),
             "W" => new Motion(WordForward(c, true)),
             "b" => new Motion(WordBackward(c, false)),
@@ -458,6 +464,7 @@ public sealed class VimEngine(IVimBuffer buffer)
                 break;
         }
         targets.Remove(c);
+        if (IsHidden is { } hidden) targets.RemoveAll(p => hidden(p)); // e.g. a concealed link URL: no label there
         if (targets.Count <= 1)
         {
             if (targets.Count == 1) Apply(new Motion(targets[0]));

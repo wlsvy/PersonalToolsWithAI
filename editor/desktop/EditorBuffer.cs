@@ -68,7 +68,8 @@ sealed class Settings
     /// Pane widths in pixels as the splitters left them; null = default.
     public double? SidebarWidth { get; set; }
     public double? LogWidth { get; set; }
-    public bool? LogVisible { get; set; }
+    /// What the right pane shows: "images" (default), "log" or "none". LogWidth is that pane's width.
+    public string? RightPanel { get; set; }
     /// Buffer tab folded to its icon rail (Space e).
     public bool? SidebarFolded { get; set; }
     /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
