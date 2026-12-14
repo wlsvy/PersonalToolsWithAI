@@ -1,0 +1,200 @@
+using EditorCore;
+
+/// Buffers are written with '|' at the caret. Keys are vim tokens; "<...>" is one token, any other char is one key.
+/// In insert mode keys the engine doesn't take are typed into the buffer, like the host does.
+public class VimEngineTests
+{
+    [Theory]
+    // word motions
+    [InlineData("|foo bar", "w", "foo |bar")]
+    [InlineData("|foo.bar baz", "w", "foo|.bar baz")]
+    [InlineData("|foo.bar baz", "W", "foo.bar |baz")]
+    [InlineData("|a\n\nb", "w", "a\n|\nb")]
+    [InlineData("foo |bar\nbaz", "w", "foo bar\n|baz")]
+    [InlineData("foo b|ar", "b", "foo |bar")]
+    [InlineData("foo.bar |baz", "b", "foo.|bar baz")]
+    [InlineData("foo.bar |baz", "B", "|foo.bar baz")]
+    [InlineData("|foo bar", "e", "fo|o bar")]
+    [InlineData("|foo.bar baz", "E", "foo.ba|r baz")]
+    [InlineData("|한글 단어", "w", "한글 |단어")]
+    // line motions
+    [InlineData("  a|bc", "0", "|  abc")]
+    [InlineData("  a|bc", "^", "  |abc")]
+    [InlineData("|abc\n", "$", "ab|c\n")]
+    [InlineData("a\nb\n|c", "gg", "|a\nb\nc")]
+    [InlineData("|a\nb\n  c", "G", "a\nb\n  |c")]
+    [InlineData("abc|d\nx\nabcd", "jj", "abcd\nx\nabc|d")] // sticky column
+    [InlineData("a|bc\nabcdef", "$j", "abc\nabcde|f")]
+    [InlineData("a|bc", "l l l", "ab|c")]                  // never on the line break in normal mode
+    // operators
+    [InlineData("|foo bar", "dw", "|bar")]
+    [InlineData("foo |bar\nbaz", "dw", "foo| \nbaz")]       // dw on the last word stays on its line
+    [InlineData("|foo bar", "de", "| bar")]
+    [InlineData("|foo bar", "cwX<Esc>", "|X bar")]          // cw changes to the word end
+    [InlineData("a\n|b\nc", "dd", "a\n|c")]
+    [InlineData("a\n|b", "dd", "|a")]
+    [InlineData("a\n|b\nc", "dj", "|a")]
+    [InlineData("a\n|b", "dj", "a\n|b")]                    // no line below: nothing happens
+    [InlineData("a|bc d", "D", "|a")]
+    [InlineData("a\n|\nb", "D", "a\n|\nb")]                 // D on an empty line keeps the line
+    [InlineData("a|bc", "CX<Esc>", "a|X")]
+    [InlineData("|ab", "x", "|b")]
+    [InlineData("a|b", "X", "|b")]
+    [InlineData("|foo\nbar", "ccX<Esc>", "|X\nbar")]
+    [InlineData("|ab", "gx", "|ab")]                        // g + unrelated key does nothing
+    [InlineData("|ab", "d<Esc>x", "|b")]
+    // put
+    [InlineData("|a\nb", "yyp", "a\n|a\nb")]
+    [InlineData("a\n|b", "yyp", "a\nb\n|b")]
+    [InlineData("a\n|b", "yyP", "a\n|b\nb")]
+    [InlineData("|ab", "xp", "b|a")]
+    [InlineData("|ab cd", "ywwP", "ab ab| cd")]
+    // insert entries
+    [InlineData("|ab", "iX<Esc>", "|Xab")]
+    [InlineData("|ab", "aX<Esc>", "a|Xb")]
+    [InlineData("  a|b", "IX<Esc>", "  |Xab")]
+    [InlineData("|ab", "AX<Esc>", "ab|X")]
+    [InlineData("|a\nb", "oX<Esc>", "a\n|X\nb")]
+    [InlineData("a\n|b", "OX<Esc>", "a\n|X\nb")]
+    [InlineData("a|b\nc", "OX<Esc>", "|X\nab\nc")]
+    // join
+    [InlineData("|a\n  b", "J", "a| b")]
+    [InlineData("|a \nb", "J", "a |b")]
+    [InlineData("|\nb", "J", "|b")]
+    // visual
+    [InlineData("|abc def", "vld", "|c def")]
+    [InlineData("a\n|b\nc", "Vjd", "|a")]
+    [InlineData("|abc", "vly$p", "abca|b")]
+    [InlineData("ab|c", "vhhd", "|")]
+    [InlineData("a|bc", "vlohd", "|")]
+    [InlineData("|abc", "v<Esc>x", "|bc")]
+    // undo
+    [InlineData("|a", "ixyz<Esc>u", "|a")]
+    [InlineData("|a\nb", "ddu<C-r>", "|b")]
+    // hop (leader = Space): targets exclude the caret, closest first, labelled e, t, o, ...
+    [InlineData("|aa bb cc", "<Space>Wt", "aa bb |cc")]
+    [InlineData("|aa bb cc", "<Space>We", "aa |bb cc")]
+    [InlineData("aa bb |cc", "<Space>We", "aa |bb cc")]       // closest gets the first label
+    [InlineData("|aa bb cc", "d<Space>Wt", "|cc")]
+    [InlineData("|aa bb cc", "v<Space>Wtd", "|c")]
+    [InlineData("|aa bb cc", "<Space>Wm", "|aa bb cc")]       // m is no label: cancelled
+    [InlineData("|aa bb", "<Space>W", "aa |bb")]              // a single target jumps at once
+    [InlineData("|aa bb\ncc dd", "<Space>w", "aa |bb\ncc dd")] // w: caret line only
+    [InlineData("|a\n  b\nc", "<Space>le", "a\n  |b\nc")]      // l: first non-blank of each line
+    [InlineData("|a\n  b\nc", "<Space>lt", "a\n  b\n|c")]
+    [InlineData("|xfoo foo", "<Space>Pfoo<CR>t", "xfoo |foo")]
+    [InlineData("|foo bar foo", "<Space>Pfox<BS>o<CR>", "foo bar |foo")]
+    [InlineData("|foo foo", "<Space>Pfoo<Esc>x", "|oo foo")] // Esc leaves the prompt
+    [InlineData("|ab", "<Space>x", "|ab")]                    // leader + unmapped key does nothing
+    public void Keys(string before, string keys, string after)
+    {
+        var (buffer, engine) = Create(before);
+        Feed(buffer, engine, keys);
+        Assert.Equal(after, Show(buffer));
+    }
+
+    [Fact]
+    public void ModesAndRegister()
+    {
+        var (buffer, engine) = Create("|ab\ncd");
+        Feed(buffer, engine, "V");
+        Assert.Equal(VimMode.VisualLine, engine.Mode);
+        Assert.Equal((0, 3), buffer.Selection);
+        Feed(buffer, engine, "y");
+        Assert.Equal(VimMode.Normal, engine.Mode);
+        Assert.Equal(("ab\n", true), engine.Register);
+        Assert.Equal((0, 0), buffer.Selection);
+        Feed(buffer, engine, "i");
+        Assert.False(engine.Handle("q")); // insert mode leaves typing to the host
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(23)]
+    [InlineData(24)]
+    [InlineData(30)]
+    [InlineData(600)]
+    public void HopLabelsArePrefixFreeAndShortestFirst(int n)
+    {
+        var labels = VimEngine.HopLabels(n);
+        Assert.Equal(n, labels.Distinct().Count());
+        Assert.DoesNotContain(labels, a => labels.Any(b => b != a && b.StartsWith(a, StringComparison.Ordinal)));
+        Assert.Equal(labels.OrderBy(l => l.Length), labels); // stable: lengths never decrease
+        Assert.Equal(n <= 23 ? 1 : n <= 23 * 23 ? 2 : 3, labels.Max(l => l.Length));
+    }
+
+    [Fact]
+    public void HopLabelsStartWithTheConfigKeys() => Assert.Equal(["e", "t", "o"], VimEngine.HopLabels(3));
+
+    static (StringVimBuffer, VimEngine) Create(string text)
+    {
+        var buffer = new StringVimBuffer(text.Replace("|", ""), text.IndexOf('|'));
+        return (buffer, new VimEngine(buffer));
+    }
+
+    static void Feed(StringVimBuffer buffer, VimEngine engine, string keys)
+    {
+        for (var i = 0; i < keys.Length; i++)
+        {
+            string key;
+            if (keys[i] == '<' && keys.IndexOf('>', i) is var end and > 0)
+            {
+                key = keys[i..(end + 1)];
+                i = end;
+            }
+            else if (keys[i] == ' ') continue;
+            else key = keys[i].ToString();
+            if (!engine.Handle(key) && engine.Mode == VimMode.Insert)
+            {
+                buffer.Replace(buffer.Caret, 0, key);
+                buffer.Caret += key.Length;
+            }
+        }
+    }
+
+    static string Show(StringVimBuffer b) => b.Text.Insert(b.Caret, "|");
+}
+
+/// String-backed IVimBuffer with snapshot undo; everything is visible.
+sealed class StringVimBuffer(string text, int caret) : IVimBuffer
+{
+    readonly Stack<(string Text, int Caret)> _undo = new(), _redo = new();
+    int _depth;
+
+    public string Text { get; private set; } = text;
+    public int Caret { get; set; } = caret;
+    public (int Start, int End) Selection { get; private set; }
+    public (int Start, int End) Visible => (0, Text.Length);
+
+    public void Replace(int offset, int length, string text)
+    {
+        if (_depth == 0) Snapshot();
+        Text = Text.Remove(offset, length).Insert(offset, text);
+    }
+
+    public void Select(int start, int end) => Selection = start == end ? (0, 0) : (start, end);
+
+    public void BeginUndoGroup()
+    {
+        if (_depth++ == 0) Snapshot();
+    }
+
+    public void EndUndoGroup() => _depth--;
+
+    public int? Undo() => Swap(_undo, _redo);
+    public int? Redo() => Swap(_redo, _undo);
+
+    void Snapshot()
+    {
+        _undo.Push((Text, Caret));
+        _redo.Clear();
+    }
+
+    int? Swap(Stack<(string Text, int Caret)> from, Stack<(string Text, int Caret)> to)
+    {
+        if (from.Count == 0) return null;
+        to.Push((Text, Caret));
+        (Text, var c) = from.Pop();
+        return c;
+    }
+}
