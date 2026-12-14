@@ -78,6 +78,37 @@ public class HtmlListTests
     }
 
     [Fact]
+    public void KasiSkyEventsBecomeOneItemPerEvent()
+    {
+        const string url = "https://astro.kasi.re.kr/kor/life/pageView/7";
+        Assert.True(HtmlList.Handles(url));
+        Assert.False(HtmlList.Handles("https://astro.kasi.re.kr/kor/life/pageView/9"));
+
+        var feed = HtmlList.Parse(url, new MemoryStream(Encoding.UTF8.GetBytes("""
+            <div class="ephemeris_top_tit">
+              2026년 12월 천문현상
+            </div>
+            <table class="table ephemeris_table_list"><tbody>
+            <tr><th><div class="day"><strong>01<span class="sr-only">일</span></strong></div></th>
+              <td><ul class="notice"><li>달과 화성의 근접(3.4°) 04:32</li><li>하현 15:08</li></ul></td></tr>
+            <tr><th><div class="day"><strong>02<span class="sr-only">일</span></strong></div></th>
+              <td><ul class="notice"><li> </li></ul></td></tr>
+            <tr><th><div class="day"><strong>14<span class="sr-only">일</span></strong></div></th>
+              <td><ul class="notice"><li>쌍둥이자리 유성우 극대기(ZHR=150) (IMO 기준) 23:00</li></ul></td></tr>
+            </tbody></table>
+            """)));
+
+        var items = feed.Items.ToList();
+        Assert.Equal(3, items.Count);
+        Assert.Equal("12/1 달과 화성의 근접(3.4°) 04:32", items[0].Title.Text);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 4, 32, 0, TimeSpan.FromHours(9)), items[0].PublishDate);
+        Assert.Equal("12/14 쌍둥이자리 유성우 극대기(ZHR=150) (IMO 기준) 23:00", items[2].Title.Text);
+        Assert.Equal(new DateTimeOffset(2026, 12, 14, 23, 0, 0, TimeSpan.FromHours(9)), items[2].PublishDate);
+        Assert.Equal(url, items[2].Links[0].Uri.AbsoluteUri);
+        Assert.Equal(3, items.Select(i => i.Id).Distinct().Count());
+    }
+
+    [Fact]
     public void FeedKindFollowsListRules()
     {
         static Feed F(string url) => new(1, url, "", "", "", 0, "", 0, "", "");
