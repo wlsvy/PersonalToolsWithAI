@@ -99,7 +99,7 @@ partial class MainWindow
             e.Handled = true;
             return;
         }
-        var key = _keyPrefix + e.KeySymbol;
+        var key = _keyPrefix + ShiftedSymbol(e);
         _keyPrefix = null;
         switch (key)
         {

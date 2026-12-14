@@ -156,4 +156,8 @@ partial class MainWindow
             if (_aiRunning.GetValueOrDefault(kind) == item) _aiRunning.Remove(kind);
         }
     }
+
+    /// KeySymbol with Shift applied: Avalonia on macOS reports Shift+S as "s", so S (summary) read as s (star).
+    static string? ShiftedSymbol(KeyEventArgs e) =>
+        e.KeyModifiers == KeyModifiers.Shift && e.KeySymbol is [>= 'a' and <= 'z'] ? e.KeySymbol.ToUpperInvariant() : e.KeySymbol;
 }
