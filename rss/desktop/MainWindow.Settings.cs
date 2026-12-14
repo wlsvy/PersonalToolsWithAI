@@ -31,7 +31,6 @@ partial class MainWindow
             TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur];
             PlainLayer.IsVisible = ActualTransparencyLevel == WindowTransparencyLevel.None;
             WeatherChip.IsVisible = false;
-            AiGlow.Background = null;
             return;
         }
 
@@ -67,7 +66,6 @@ partial class MainWindow
         Resources["AccentSoft"] = new SolidColorBrush(look.AccentSoft);
         Resources["AccentInk"] = new SolidColorBrush(look.AccentInk);
         WeatherChip.Background = Acrylic(look);
-        AiGlow.Background = Acrylic(look); // Claude panel's turning layer (Border.glow)
         WeatherChip.BorderBrush = new SolidColorBrush(WithAlpha(look.Accent, 0x66));
         WeatherLabel.Foreground = new SolidColorBrush(look.AccentInk);
         WeatherChip.IsVisible = true;
@@ -82,14 +80,6 @@ partial class MainWindow
         EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
         GradientStops = { new GradientStop(WithAlpha(look.Accent, 0x48), 0), new GradientStop(WithAlpha(look.AccentSoft, 0xB0), 1) },
     };
-
-    /// Grows the turning gradient layer to a square of the panel's diagonal (negative margins), so no corner shows through.
-    void OnAiPanelSizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        var (w, h) = (e.NewSize.Width, e.NewSize.Height);
-        var d = Math.Sqrt(w * w + h * h);
-        AiGlow.Margin = new Thickness(-(d - w) / 2, -(d - h) / 2);
-    }
 
     async void OnSceneChanged(object? sender, SelectionChangedEventArgs e)
     {
