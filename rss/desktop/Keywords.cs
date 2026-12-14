@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RssDesktop;
 
 /// Keyword groups from rss/keywords.md: "## group" headings, each followed by "- keyword" lines.
@@ -32,8 +34,10 @@ public static class Keywords
         Groups.Where(g => g.Words.Any(w => Contains(title, w))).Select(g => g.Name);
 
     /// Korean keywords match anywhere ("반도체주"); ASCII ones only as whole words, so "AI" skips "said".
+    /// "/pattern/" is a case-insensitive regex.
     public static bool Contains(string title, string word)
     {
+        if (IsRegex(word)) return Regex.IsMatch(title, word[1..^1], RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (!word.All(char.IsAscii)) return title.Contains(word, StringComparison.OrdinalIgnoreCase);
         for (var i = title.IndexOf(word, StringComparison.OrdinalIgnoreCase); i >= 0; i = title.IndexOf(word, i + 1, StringComparison.OrdinalIgnoreCase))
         {
@@ -41,6 +45,14 @@ public static class Keywords
             if ((i == 0 || !IsWordChar(title[i - 1])) && (end == title.Length || !IsWordChar(title[end]))) return true;
         }
         return false;
+    }
+
+    static bool IsRegex(string w) => w.Length > 2 && w[0] == '/' && w[^1] == '/';
+
+    static bool ValidRegex(string w)
+    {
+        try { _ = new Regex(w[1..^1]); return true; }
+        catch (ArgumentException) { return false; }
     }
 
     // ASCII letters/digits only: "AI반도체" still matches "AI".
@@ -54,7 +66,7 @@ public static class Keywords
             var line = raw.Trim();
             if (line.StartsWith("## ")) groups.Add(new(line[3..].Trim(), []));
             else if (groups.Count > 0 && (line.StartsWith("- ") || line.StartsWith("* ")) && line[2..].Trim() is { Length: > 0 } w)
-                groups[^1].Words.Add(w.Trim('`'));
+                if (w.Trim('`') is var k && (!IsRegex(k) || ValidRegex(k))) groups[^1].Words.Add(k); // a broken regex is skipped
         }
         return [.. groups.Where(g => g.Name != "" && g.Words.Count > 0)];
     }
