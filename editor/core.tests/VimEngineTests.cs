@@ -94,6 +94,21 @@ public class VimEngineTests
     }
 
     [Fact]
+    public void HostLeaderSequences()
+    {
+        var (buffer, engine) = Create("|ab cd");
+        engine.HostLeaderSequences.UnionWith(["ff", "fb"]);
+        var raised = new List<string>();
+        engine.LeaderCommand += raised.Add;
+        Feed(buffer, engine, "<Space>f");
+        Assert.Equal("<leader>f", engine.Pending);
+        Feed(buffer, engine, "f<Space>fb<Space>fx<Space>W");
+        Assert.Equal(["ff", "fb"], raised);   // <leader>fx is no sequence: dropped
+        Assert.Equal("", engine.Pending);
+        Assert.Equal("ab |cd", Show(buffer));  // <leader>W still hops (single target)
+    }
+
+    [Fact]
     public void ModesAndRegister()
     {
         var (buffer, engine) = Create("|ab\ncd");

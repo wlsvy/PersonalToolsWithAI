@@ -30,6 +30,16 @@
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Window.Resources>
+  <Window.Styles>
+    <!-- rss/desk: no divider lines; the splitter only shows while the pointer is on it. -->
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+    </Style>
+    <Style Selector="GridSplitter:pointerover">
+      <Setter Property="Background" Value="#508A8F98" />
+    </Style>
+  </Window.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Padding="10,5">
       <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
@@ -60,10 +70,10 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
-        <GridSplitter Grid.Column="1" Background="Transparent" />
+        <GridSplitter Grid.Column="1" />
         <ae:TextEditor x:Name="Editor" Grid.Column="2" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
                        ShowLineNumbers="True" Padding="6" />
-        <GridSplitter x:Name="LogSplitter" Grid.Column="3" Background="Transparent" />
+        <GridSplitter x:Name="LogSplitter" Grid.Column="3" />
         <DockPanel x:Name="LogPanel" Grid.Column="4">
           <!-- Buttons don't take focus so the editor keeps receiving keys. -->
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6">

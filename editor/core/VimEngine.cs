@@ -22,7 +22,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
-    bool _leader;   // pending <leader> (Space)
+    string? _leader; // keys typed after <leader> (Space); null = no leader pending
     int _anchor;    // visual start
     int? _want;     // sticky column for j/k (int.MaxValue after $); null = the caret's column
     List<(string Label, int Offset)>? _hop;
@@ -32,10 +32,13 @@ public sealed class VimEngine(IVimBuffer buffer)
     /// Hop labels on screen (null when not hopping) and what has been typed of them.
     public IReadOnlyList<(string Label, int Offset)>? Hop => _hop;
     public string HopTyped { get; private set; } = "";
+    /// Leader sequences the host handles (e.g. "ff" for <leader>ff); a typed match raises LeaderCommand.
+    public ISet<string> HostLeaderSequences { get; } = new HashSet<string>(StringComparer.Ordinal);
+    public event Action<string>? LeaderCommand;
     /// The pattern being typed after <leader>P (null when not prompting).
     public string? Prompt { get; private set; }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
-    public string Pending => $"{_op}{(_g ? "g" : "")}{(_leader ? "<leader>" : "")}";
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
@@ -77,17 +80,24 @@ public sealed class VimEngine(IVimBuffer buffer)
             else _op = null;
             return true;
         }
-        if (_leader)
+        if (_leader is { } typed)
         {
-            _leader = false;
-            switch (key)
+            var seq = typed + key;
+            _leader = null;
+            switch (seq)
             {
-                case "W": StartHop(HopKind.Words); break;
-                case "w": StartHop(HopKind.LineWords); break;
-                case "l": StartHop(HopKind.Lines); break;
-                case "P": Prompt = ""; break;
-                default: _op = null; break;
+                case "W": StartHop(HopKind.Words); return true;
+                case "w": StartHop(HopKind.LineWords); return true;
+                case "l": StartHop(HopKind.Lines); return true;
+                case "P": Prompt = ""; return true;
             }
+            if (HostLeaderSequences.Contains(seq))
+            {
+                _op = null;
+                LeaderCommand?.Invoke(seq);
+            }
+            else if (HostLeaderSequences.Any(s => s.StartsWith(seq, StringComparison.Ordinal))) _leader = seq; // wait for more
+            else _op = null;
             return true;
         }
         // cw / cW on a word change to its end, like ce (vim's documented special case).
@@ -100,7 +110,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         switch (key)
         {
             case "g": _g = true; return true;
-            case VimKey.Space: _leader = true; return true;
+            case VimKey.Space: _leader = ""; return true;
         }
         if (_op is { } op)
         {
@@ -528,7 +538,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         _op = null;
         _g = false;
-        _leader = false;
+        _leader = null;
     }
 
     void Edit(int offset, int length, string text)

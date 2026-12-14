@@ -16,7 +16,8 @@ dotnet run --project editor/core.tests
 - 처음에는 NORMAL 모드예요. 쓸 수 있는 vim 키와 hop(`<Space>W` 등)은 [docs/vim.md](docs/vim.md)에 있어요. `Esc`나 `Ctrl+[`를 누르면 NORMAL 모드로 돌아와요.
 - `F1`(normal 모드에서는 `?`도)로 단축키 안내를 띄워요.
 - `Ctrl+Shift+P`(macOS는 `Cmd+Shift+P`)로 명령어 팔레트를 열어요. 작업 디렉터리 설정, 파일 열기·새 파일·저장·버퍼 닫기·파일 지우기, 디버그 로그 창 열기/닫기가 있어요.
-- 저장은 `Ctrl+S`(macOS는 `Cmd+S`), 버퍼 이동은 `Ctrl+Tab` / `Ctrl+Shift+Tab`이나 왼쪽 목록 클릭이에요. 자세한 내용은 [docs/workspace.md](docs/workspace.md)에 있어요.
+- `Space ff`로 작업 디렉터리의 파일을, `Space fb`로 열린 버퍼를 퍼지 검색해요(nvim telescope와 같은 키). 팔레트도 한글·영문 이름을 퍼지 검색해요.
+- 저장은 `Ctrl+S`(macOS는 `Cmd+S`), 버퍼 이동은 `Ctrl+Tab` / `Ctrl+Shift+Tab`이나 왼쪽 목록 클릭이에요. 버퍼 목록과 로그 창 폭은 칸 사이를 끌어서 바꾸고, 다음 실행에도 유지돼요. 자세한 내용은 [docs/workspace.md](docs/workspace.md)에 있어요.
 - 기본 전략은 `PhysicalImeReset`이에요. `F2`를 누르면 키를 읽는 전략이 `Symbol` → `Physical` → `PhysicalImeOff` → `PhysicalImeReset` 순서로 바뀌어요. 현재 전략과 IME 상태는 오른쪽 로그 창 위에 보여요. 커서 오른쪽의 작은 `한` / `A`는 지금 입력기가 한글인지 영문인지 알려 줘요.
 - 오른쪽 로그에는 `KeyDown`, `TextInput`, `DocChange`(문서에 실제로 들어간 글자)가 순서대로 쌓여요. **로그 복사** 버튼으로 복사해서 [docs/ime-results.md](docs/ime-results.md)에 붙여 넣으면 돼요.
 - 확인할 항목은 [docs/ime.md](docs/ime.md)의 체크리스트예요.

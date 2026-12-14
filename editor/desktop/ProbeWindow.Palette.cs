@@ -1,37 +1,43 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using EditorCore;
 
 namespace EditorDesktop;
 
-/// Command palette and app-wide shortcuts. The palette also serves as the text prompt (new file name) and the
-/// choice prompt (unsaved changes, delete): Ctrl+Shift+P (Cmd+Shift+P on macOS) opens commands, typing filters,
-/// ↑/↓ pick, Enter runs, Esc closes.
+/// Command palette, pickers and app-wide shortcuts. One overlay serves as the command list, the fuzzy pickers
+/// (files, buffers), the choice prompt (unsaved changes, delete) and the text prompt (new file name).
+/// Ctrl+Shift+P (Cmd+Shift+P on macOS) opens commands; typing filters fuzzily (fzf-style, Korean or English names);
+/// ↑/↓ or Ctrl+N/Ctrl+P pick, Enter runs, Esc closes.
 public partial class ProbeWindow
 {
-    /// Title is a function so a toggle can say what it will do now.
-    sealed record PaletteCommand(Func<string> Title, Action Run);
+    /// Title is a function so a toggle can say what it will do now. Hint (English name, buffer number) is searched too.
+    sealed record PaletteCommand(Func<string> Title, Action Run, string Hint = "");
 
+    const int MaxShown = 200;
     List<PaletteCommand> _commands = [];
     List<PaletteCommand> _items = [];
     List<PaletteCommand> _shown = [];
     Action<string>? _submit; // set while the palette is a text prompt
-    GridLength _logWidth;
 
     void InitPalette()
     {
         _commands =
         [
-            new(() => "작업 디렉터리 설정", SetWorkingDirectory),
-            new(() => "파일 열기", OpenFiles),
-            new(() => "새 파일", NewFile),
-            new(() => "파일 저장 (Ctrl+S)", () => SaveCurrent()),
-            new(() => "버퍼 닫기", CloseCurrent),
-            new(() => "파일 지우기", DeleteCurrentFile),
-            new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1)),
-            new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1)),
-            new(() => "단축키 안내 (F1)", OpenHelp),
-            new(() => LogPanel.IsVisible ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", ToggleLog),
+            new(() => "파일 찾기 (Space ff)", FindFiles, "Find files"),
+            new(() => "버퍼 찾기 (Space fb)", FindBuffers, "Find buffers"),
+            new(() => "작업 디렉터리 설정", SetWorkingDirectory, "Set working directory cd"),
+            new(() => "파일 열기", OpenFiles, "Open file"),
+            new(() => "새 파일", NewFile, "New file"),
+            new(() => "파일 저장 (Ctrl+S)", () => SaveCurrent(), "Save file write"),
+            new(() => "버퍼 닫기", CloseCurrent, "Close buffer"),
+            new(() => "파일 지우기", DeleteCurrentFile, "Delete file"),
+            new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
+            new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1), "Previous buffer"),
+            new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
+            new(() => LogPanel.IsVisible ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", ToggleLog, "Toggle debug log"),
         ];
         // Tunnel on the window so these work whatever has focus, before AvaloniaEdit or the vim layer see them.
         AddHandler(KeyDownEvent, OnGlobalKey, RoutingStrategies.Tunnel);
@@ -44,6 +50,13 @@ public partial class ProbeWindow
             Help.IsVisible = false;
         };
         PaletteList.Tapped += (_, _) => RunSelected();
+        // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua).
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb"]);
+        _vim.LeaderCommand += seq =>
+        {
+            if (seq == "ff") FindFiles();
+            else if (seq == "fb") FindBuffers();
+        };
     }
 
     void OnGlobalKey(object? sender, KeyEventArgs e)
@@ -65,17 +78,17 @@ public partial class ProbeWindow
         e.Handled = true;
     }
 
-    void ShowList(string? title, List<PaletteCommand> items)
+    void ShowList(string? title, List<PaletteCommand> items, string placeholder = "검색 (퍼지, 한글·영문)")
     {
         _submit = null;
         _items = items;
-        OpenPalette(title, title == null ? "명령 검색" : "고르세요 (↑/↓, Enter)", "");
+        OpenPalette(title, placeholder, "");
         PaletteList.IsVisible = true;
         FilterPalette();
     }
 
     /// The choice prompt; the first item is selected, so put the safe one first for destructive actions.
-    void ShowChoices(string title, List<PaletteCommand> choices) => ShowList(title, choices);
+    void ShowChoices(string title, List<PaletteCommand> choices) => ShowList(title, choices, "고르세요 (↑/↓, Enter)");
 
     void ShowInput(string title, string initial, Action<string> submit)
     {
@@ -102,6 +115,8 @@ public partial class ProbeWindow
         if (!Palette.IsVisible) return;
         Palette.IsVisible = false;
         _submit = null;
+        _items = _shown = [];
+        PaletteList.ItemsSource = null;
         if (focusEditor) Editor.Focus();
     }
 
@@ -109,22 +124,70 @@ public partial class ProbeWindow
     {
         if (_submit != null) return;
         var query = PaletteInput.Text?.Trim() ?? "";
-        _shown = _items.Where(c => c.Title().Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
-        PaletteList.ItemsSource = _shown.Select(c => c.Title()).ToList();
+        var matches = Fuzzy.Filter(query, _items, c => SearchText(c), MaxShown);
+        _shown = matches.Select(x => x.Item).ToList();
+        PaletteList.ItemsSource = matches.Select(x => Render(x.Item, x.Match.Positions)).ToList();
         PaletteList.SelectedIndex = _shown.Count > 0 ? 0 : -1;
+    }
+
+    static string SearchText(PaletteCommand c) => c.Hint == "" ? c.Title() : $"{c.Title()} {c.Hint}";
+
+    /// Title, then the hint in a muted color; matched characters bold in the heading color (like telescope).
+    Control Render(PaletteCommand c, int[] positions)
+    {
+        var title = c.Title();
+        var text = new TextBlock();
+        var hit = new HashSet<int>(positions);
+        var accent = this.TryFindResource("Heading", ActualThemeVariant, out var h) && h is IBrush hb ? hb : Brushes.DodgerBlue;
+        var muted = this.TryFindResource("Muted", ActualThemeVariant, out var mu) && mu is IBrush mb ? mb : Brushes.Gray;
+        void Append(string s, int offset, IBrush? baseBrush)
+        {
+            var i = 0;
+            while (i < s.Length)
+            {
+                var on = hit.Contains(offset + i);
+                var j = i;
+                while (j < s.Length && hit.Contains(offset + j) == on) j++;
+                var run = new Run(s[i..j]);
+                if (on)
+                {
+                    run.FontWeight = FontWeight.Bold;
+                    run.Foreground = accent;
+                }
+                else if (baseBrush != null) run.Foreground = baseBrush;
+                text.Inlines!.Add(run);
+                i = j;
+            }
+        }
+        Append(title, 0, null);
+        if (c.Hint != "")
+        {
+            text.Inlines!.Add(new Run("   ") { Foreground = muted });
+            Append(c.Hint, title.Length + 1, muted);
+        }
+        return text;
     }
 
     void OnPaletteKey(object? sender, KeyEventArgs e)
     {
+        var ctrl = e.KeyModifiers == KeyModifiers.Control;
         switch (e.Key)
         {
             case Key.Escape: ClosePalette(); break;
             case Key.Enter: RunSelected(); break;
-            case Key.Down when _shown.Count > 0: PaletteList.SelectedIndex = (PaletteList.SelectedIndex + 1) % _shown.Count; break;
-            case Key.Up when _shown.Count > 0: PaletteList.SelectedIndex = (PaletteList.SelectedIndex - 1 + _shown.Count) % _shown.Count; break;
+            case Key.Down when _shown.Count > 0: Move(1); break;
+            case Key.Up when _shown.Count > 0: Move(-1); break;
+            case Key.N when ctrl && _shown.Count > 0: Move(1); break;
+            case Key.P when ctrl && _shown.Count > 0: Move(-1); break;
             default: return;
         }
         e.Handled = true;
+    }
+
+    void Move(int step)
+    {
+        PaletteList.SelectedIndex = (PaletteList.SelectedIndex + step + _shown.Count) % _shown.Count;
+        PaletteList.ScrollIntoView(PaletteList.SelectedIndex);
     }
 
     void RunSelected()
@@ -144,13 +207,59 @@ public partial class ProbeWindow
         Add($"── palette: {title}");
     }
 
-    void ToggleLog()
+    // ---- pickers
+
+    static readonly HashSet<string> SkippedDirectories = new(StringComparer.OrdinalIgnoreCase) { "node_modules", "bin", "obj", "Library", "TestResults" };
+    const int MaxFiles = 50_000;
+
+    /// telescope find_files: every file under the working directory, fuzzy by relative path.
+    /// ponytail: skips hidden entries (incl. .git) and common build folders instead of reading .gitignore.
+    async void FindFiles()
     {
-        var show = !LogPanel.IsVisible;
-        var columns = Layout.ColumnDefinitions;
-        if (!show) _logWidth = columns[4].Width; // keep what the splitter left
-        LogPanel.IsVisible = LogSplitter.IsVisible = show;
-        columns[3].Width = new GridLength(show ? 4 : 0);
-        columns[4].Width = show ? _logWidth : new GridLength(0);
+        var root = _cwd;
+        OpenPalette($"파일 찾기 — {root}", "파일을 모으는 중…", "");
+        PaletteList.IsVisible = true;
+        _items = [];
+        var (files, capped) = await Task.Run(() => ListFiles(root));
+        if (!Palette.IsVisible || root != _cwd) return; // closed or moved on meanwhile
+        var items = files.Select(path =>
+        {
+            var rel = Path.GetRelativePath(root, path);
+            return new PaletteCommand(() => rel, () => OpenPath(path));
+        }).ToList();
+        PaletteInput.PlaceholderText = $"파일 {files.Count:N0}개{(capped ? $" (최대 {MaxFiles:N0}개까지만)" : "")} — 퍼지 검색";
+        _items = items;
+        FilterPalette();
     }
+
+    static (List<string> Files, bool Capped) ListFiles(string root)
+    {
+        var files = new List<string>();
+        var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
+        var pending = new Stack<string>([root]);
+        while (pending.Count > 0)
+        {
+            var dir = pending.Pop();
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*", options))
+                {
+                    if (Path.GetFileName(file).StartsWith('.')) continue;
+                    files.Add(file);
+                    if (files.Count >= MaxFiles) return (files, true);
+                }
+                foreach (var sub in Directory.EnumerateDirectories(dir, "*", options))
+                {
+                    var name = Path.GetFileName(sub);
+                    if (!name.StartsWith('.') && !SkippedDirectories.Contains(name)) pending.Push(sub);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return (files, false);
+    }
+
+    /// telescope buffers: open buffers, fuzzy by relative path; the buffer number is searchable too.
+    void FindBuffers() => ShowList("버퍼 찾기", _buffers.Select(b => new PaletteCommand(
+        () => b.Path is { } p ? Relative(p) : b.Name, () => SwitchTo(b), $"#{b.Id}{(b.IsModified ? " ●" : "")}")).ToList());
 }

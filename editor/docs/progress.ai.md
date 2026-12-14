@@ -31,6 +31,8 @@ editor/desktop/ProbeWindow.Buffers.cs       cwd, buffers, files, vertical tab, t
 editor/desktop/ProbeWindow.Help.cs          shortcut guide
 editor/desktop/EditorBuffer.cs              buffer document + file I/O; Settings json
 editor/core/BufferTree.cs                   buffer list as folder tree (+ core.tests/BufferTreeTests.cs)
+editor/core/Fuzzy.cs                        fzf-style matcher (+ core.tests/FuzzyTests.cs)
+editor/desktop/ProbeWindow.Layout.cs        pane widths, log toggle, persisted
 editor/desktop/AvaloniaEditBuffer.cs        IVimBuffer over TextArea
 editor/desktop/HopRenderer.cs               hop labels
 editor/desktop/PreeditInputMethodClient.cs  replaces AvaloniaEdit IME client; inline zero-length preedit element; DiscardComposition (RequestReset) for PhysicalImeReset
@@ -39,13 +41,13 @@ editor/desktop/ImeIndicator.cs              한/A badge right of caret; Windows 
 
 ## Verified
 - macOS: build, core tests (9/9 at the time), app launch, preedit + caret (user, 2026-12-14).
-- Windows: `dotnet run --project editor/core.tests` 95/95, `dotnet build editor/desktop` 0 warnings, app starts (2026-12-14, after workspace).
+- Windows: `dotnet run --project editor/core.tests` 107/107, `dotnet build editor/desktop` 0 warnings, app starts (2026-12-14, after fuzzy pickers + pane widths).
 - User checked the basic vim/hop/palette behaviour (2026-12-14).
 - AvaloniaEdit 12.0.0 builds with Avalonia 12.2.0.
 - Instance handler on `TextInputMethodClientRequestedEvent` does override AvaloniaEdit's class handler (macOS called our `SetPreeditText`).
 
 ## Not verified
-- Workspace interactions (open/save/delete/switch/help/toast) on either OS; macOS pickers and settings path.
+- Workspace interactions (open/save/delete/switch/help/toast, fuzzy pickers, splitter widths) on either OS; macOS pickers and settings path.
 - IME badge and `PhysicalImeReset` on macOS.
 - macOS build of everything after the preedit work.
 - ime.md checklist items 1–5 on either OS.

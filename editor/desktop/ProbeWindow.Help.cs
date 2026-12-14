@@ -37,12 +37,16 @@ public partial class ProbeWindow
             ("Space P", "패턴을 입력하고 Enter → 일치하는 곳으로"),
         ]),
         ("버퍼 · 파일", [
+            ("Space ff", "파일 찾기 (작업 디렉터리, 퍼지 검색)"),
+            ("Space fb", "버퍼 찾기 (퍼지 검색)"),
             ("Ctrl+Tab · Ctrl+Shift+Tab", "다음 · 이전 버퍼 (왼쪽 목록 클릭도 됨)"),
             (OperatingSystem.IsMacOS() ? "Cmd+S" : "Ctrl+S", "저장"),
             ("팔레트", "작업 디렉터리 설정, 파일 열기 · 새 파일 · 버퍼 닫기 · 파일 지우기"),
         ]),
         ("앱", [
-            (OperatingSystem.IsMacOS() ? "Cmd+Shift+P" : "Ctrl+Shift+P", "명령어 팔레트"),
+            (OperatingSystem.IsMacOS() ? "Cmd+Shift+P" : "Ctrl+Shift+P", "명령어 팔레트 (한글·영문 이름 퍼지 검색)"),
+            ("↑↓ · Ctrl+N/P · Enter", "팔레트·찾기 목록에서 고르기 · 실행"),
+            ("칸 사이 드래그", "버퍼 목록 · 로그 창 폭 조정 (다음 실행에도 유지)"),
             ("F1 · ? (normal)", "이 안내"),
             ("F2", "IME 입력 전략 바꾸기 (디버그)"),
         ]),

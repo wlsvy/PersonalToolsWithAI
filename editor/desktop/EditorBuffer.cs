@@ -63,6 +63,10 @@ sealed class Settings
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "settings.json");
 
     public string? WorkingDirectory { get; set; }
+    /// Pane widths in pixels as the splitters left them; null = default.
+    public double? SidebarWidth { get; set; }
+    public double? LogWidth { get; set; }
+    public bool? LogVisible { get; set; }
 
     public static Settings Load()
     {

@@ -31,8 +31,10 @@ editor/
     ProbeWindow.Palette.cs      command palette / choice + text prompt / global keys
     ProbeWindow.Buffers.cs      cwd, buffers, files, vertical tab, toast (stage 8)
     ProbeWindow.Help.cs         shortcut guide (stage 8)
+    ProbeWindow.Layout.cs       pane widths, log toggle (stage 8)
     EditorBuffer.cs             buffer (document + file I/O) and Settings (stage 8)
   core/BufferTree.cs            buffer list as folder tree (stage 8)
+  core/Fuzzy.cs                 fzf-style matcher for palette / pickers (stage 8)
     PreeditInputMethodClient.cs inline Hangul preedit (stage 1)
     ImeIndicator.cs             한/A badge right of the caret; OS IME state via P/Invoke (stage 1)
 ```
@@ -57,7 +59,7 @@ Key decoding split: `desktop/KeyNormalizer` turns `KeyEventArgs` into a chord (b
 - Shortcut: window-level tunnel KeyDown, `Control+Shift` (Windows) / `Meta+Shift` (macOS) + `PhysicalKey.P` (or `Key.P`) — runs before AvaloniaEdit and the vim layer, toggles the palette.
 - `PaletteCommand(Func<string> Title, Action Run)` list; filter = case-insensitive substring of the title; ↑/↓ wrap, Enter runs, Esc closes, tap runs; focusing the editor closes it. Palette input is a normal TextBox (IME works).
 - Modes: command list (`ShowList`), choice prompt (`ShowChoices(title, items)`, first item preselected → put the safe choice first), text prompt (`ShowInput(title, initial, submit)`, list hidden). Global keys live in `OnGlobalKey` (see workspace.ai.md).
-- Commands: cwd, open, new, save, close buffer, delete file, next/prev buffer, help, "디버그 로그 창 열기/닫기" (hides `LogPanel` + `LogSplitter`, columns 3/4 → 0, restores the previous log width).
+- Commands: find files, find buffers, cwd, open, new, save, close buffer, delete file, next/prev buffer, help, "디버그 로그 창 열기/닫기" (`ProbeWindow.Layout.cs`). Each has an English hint; filtering is `core/Fuzzy` (see workspace.ai.md).
 - Add commands by appending to `_commands` in `InitPalette`; move them to core only when something non-UI needs them.
 
 ## Planned, not designed (user request 2026-12-14)

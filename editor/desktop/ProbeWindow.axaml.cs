@@ -43,6 +43,7 @@ public partial class ProbeWindow : Window
         InitPalette();
         InitHelp();
         InitBuffers();
+        InitLayout();
         Closing += OnClosing;
         Opened += (_, _) =>
         {
