@@ -34,12 +34,13 @@ public partial class ProbeWindow
     void InitBuffers()
     {
         _cwd = _settings.WorkingDirectory is { } d && Directory.Exists(d) ? d : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        BufferList.Tapped += (_, _) =>
-        {
-            if (!_syncingSidebar && BufferList.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
-            Editor.Focus();
-        };
-        ShowBuffer(NewBuffer(EditorBuffer.Empty));
+        foreach (var list in new[] { BufferList, BufferRail })
+            list.Tapped += (_, _) =>
+            {
+                if (!_syncingSidebar && list.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
+                Editor.Focus();
+            };
+        LoadSession(Sessions.Read(Sessions.Last) ?? new Session(null, [], null));
     }
 
     EditorBuffer NewBuffer(Func<int, EditorBuffer> create)
@@ -69,11 +70,14 @@ public partial class ProbeWindow
         Editor.CaretOffset = Math.Min(buffer.Caret, buffer.Document.TextLength);
         Editor.TextArea.Caret.BringCaretToView();
         RefreshBuffers();
+        HideDashboard();
+        SaveSession();
     }
 
     void SwitchTo(EditorBuffer buffer)
     {
         if (buffer != _current) ShowBuffer(buffer);
+        else HideDashboard(); // picking the shown buffer still means "take me to it"
     }
 
     void CycleBuffer(int step)
@@ -85,7 +89,6 @@ public partial class ProbeWindow
     /// Redraws the vertical tab, window title and status line.
     void RefreshBuffers()
     {
-        SidebarHeader.Text = $"OPEN BUFFERS in {_cwd}";
         var rows = BufferTree.Build(_cwd, _buffers.Select(b => (b.Id, b.Path))).Select(r =>
         {
             var buffer = r.BufferId is { } id ? _buffers.First(b => b.Id == id) : null;
@@ -93,11 +96,20 @@ public partial class ProbeWindow
             return new SidebarRow(r.Prefix, r.Label, icon, brush, buffer == _current ? FontWeight.Bold : FontWeight.Medium,
                 buffer != null ? $"#{buffer.Id}" : "", buffer?.IsModified == true ? "●" : "", r.BufferId);
         }).ToList();
+        // Folded rail: buffers only, in open order (the tree's folders don't fit in 44px).
+        var rail = _buffers.Select(b =>
+        {
+            var (icon, brush) = IconFor(b.Name);
+            return new SidebarRow("", b.Path is { } p ? Relative(p) : b.Name, icon, brush, FontWeight.Medium, $"#{b.Id}", b.IsModified ? "●" : "", b.Id);
+        }).ToList();
         _syncingSidebar = true;
         BufferList.ItemsSource = rows;
         BufferList.SelectedItem = rows.FirstOrDefault(r => r.BufferId == _current.Id);
+        BufferRail.ItemsSource = rail;
+        BufferRail.SelectedItem = rail.FirstOrDefault(r => r.BufferId == _current.Id);
         _syncingSidebar = false;
-        Title = $"{_current.Name}{(_current.IsModified ? " ●" : "")} — editor";
+        Title = TitleText.Text = $"{_current.Name}{(_current.IsModified ? " ●" : "")} — editor";
+        RefreshFrameTitles();
         UpdateStatus();
     }
 
@@ -125,6 +137,7 @@ public partial class ProbeWindow
             _settings.WorkingDirectory = path;
             TrySave(_settings.Save, "설정 저장");
             RefreshBuffers();
+            SaveSession();
             Toast($"작업 디렉터리: {path}");
         }
         Editor.Focus();
@@ -201,6 +214,7 @@ public partial class ProbeWindow
                     }, "저장"))
                 {
                     RefreshBuffers();
+                    SaveSession(); // a [No Name] just got a path
                     Toast($"저장했어요: {Relative(path)}");
                     then?.Invoke();
                 }
@@ -256,6 +270,7 @@ public partial class ProbeWindow
         if (buffer != _current)
         {
             RefreshBuffers();
+            SaveSession();
             return;
         }
         _current = null!; // the closed buffer's caret / undo group need not be kept

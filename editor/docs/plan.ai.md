@@ -2,11 +2,12 @@
 
 요약: [plan.md](plan.md)
 
-Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine), [workspace.ai.md](workspace.ai.md) (stage 8: cwd, files, buffers, vertical tab, help, rss/desk rules).
+Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine), [workspace.ai.md](workspace.ai.md) (stage 8: cwd, files, buffers, vertical tab, help, rss/desk rules), [startup.ai.md](startup.ai.md) (stage 9: weather dashboard, session restore, `<leader>cd`), [sessions.ai.md](sessions.ai.md) (stage 10), [chrome.ai.md](chrome.ai.md) (stage 11). Request log: [requirements.ai.md](requirements.ai.md) (E numbers).
 
 ## Decisions
 - Approach A: AvaloniaEdit + own vim layer. No nvim embedding.
 - Location: `editor/` (user-confirmed 2026-12-14). Standalone; no shared code with `rss/*`, `gcal/*`.
+  Code taken from rss (backdrop, MacAppIcon, title bar pattern) is copied, never linked (user 2026-12-15).
 - Normal-mode keys read from layout-independent key (`e.PhysicalKey`, fallback `e.Key`), not `e.KeySymbol`. Precedent: `rss/desk/MainWindow.Keys.cs` `HopKey` uses `e.Key` A–Z "works with the Korean IME on". Existing `OnShortcut` uses `KeySymbol` (likely breaks under Korean IME — the probe will show it).
 
 ## Extensibility answers (user, 2026-12-14)

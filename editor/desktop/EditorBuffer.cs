@@ -56,27 +56,36 @@ sealed class EditorBuffer
     }
 }
 
-/// Settings kept between runs: ApplicationData/editor/settings.json (%APPDATA% on Windows, ~/.config on macOS).
+/// Settings kept between runs: ApplicationData/editor/settings.json (%APPDATA% on Windows, ~/Library/Application Support on macOS).
 sealed class Settings
 {
     static readonly string File = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "settings.json");
+    // Indented, Korean unescaped: the weather places are meant to be edited by hand.
+    public static readonly JsonSerializerOptions Options =new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public string? WorkingDirectory { get; set; }
     /// Pane widths in pixels as the splitters left them; null = default.
     public double? SidebarWidth { get; set; }
     public double? LogWidth { get; set; }
     public bool? LogVisible { get; set; }
+    /// Buffer tab folded to its icon rail (Space e).
+    public bool? SidebarFolded { get; set; }
+    /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
+    public List<WeatherPlace>? WeatherPlaces { get; set; }
 
     public static Settings Load()
     {
-        try { return JsonSerializer.Deserialize<Settings>(System.IO.File.ReadAllText(File)) ?? new(); }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+        Settings s;
+        try { s = JsonSerializer.Deserialize<Settings>(System.IO.File.ReadAllText(File)) ?? new(); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { s = new(); }
+        s.WeatherPlaces ??= [.. WeatherService.DefaultPlaces];
+        return s;
     }
 
     public void Save()
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(File)!);
-        System.IO.File.WriteAllText(File, JsonSerializer.Serialize(this));
+        System.IO.File.WriteAllText(File, JsonSerializer.Serialize(this, Options));
     }
 }

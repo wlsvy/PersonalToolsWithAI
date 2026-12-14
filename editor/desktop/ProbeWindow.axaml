@@ -1,11 +1,16 @@
-<!-- Editor window: buffer list | vim editor | key event log (editor/docs/ime.md), with palette, help and toast overlays. -->
+<!-- Editor window (editor/docs/chrome.md): weather backdrop, custom title bar with the E menu, and framed panes
+     buffer list | vim editor | key event log (editor/docs/ime.md), with palette, help and toast overlays. -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ae="using:AvaloniaEdit"
         xmlns:local="using:EditorDesktop"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="EditorDesktop.ProbeWindow"
-        Title="editor" Width="1400" Height="800" MinWidth="720" MinHeight="400"
-        FontFamily="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Segoe UI" FontWeight="Medium">
+        Title="editor" Icon="/Assets/icon.png" Width="1400" Height="800" MinWidth="720" MinHeight="400"
+        FontFamily="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Segoe UI" FontWeight="Medium"
+        ExtendClientAreaToDecorationsHint="{OnPlatform False, Windows=True, macOS=True}"
+        ExtendClientAreaTitleBarHeightHint="{OnPlatform 28, Windows=36}"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton">
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -17,6 +22,9 @@
           <SolidColorBrush x:Key="Modified" Color="#D9822B" />
           <SolidColorBrush x:Key="ToastBg" Color="#F0303540" />
           <SolidColorBrush x:Key="ToastErrorBg" Color="#F0C0392B" />
+          <SolidColorBrush x:Key="PaneBorder" Color="#C9CDD4" />
+          <SolidColorBrush x:Key="ChromeTint" Color="#BFF1F2F5" />
+          <SolidColorBrush x:Key="EditorBg" Color="#FFFFFF" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PaletteBg" Color="#2B2B2E" />
@@ -26,94 +34,185 @@
           <SolidColorBrush x:Key="Modified" Color="#F0A050" />
           <SolidColorBrush x:Key="ToastBg" Color="#F04A4F5A" />
           <SolidColorBrush x:Key="ToastErrorBg" Color="#F0C0392B" />
+          <SolidColorBrush x:Key="PaneBorder" Color="#3A3F47" />
+          <SolidColorBrush x:Key="ChromeTint" Color="#D91E1E1E" />
+          <SolidColorBrush x:Key="EditorBg" Color="#1E1E1E" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Window.Resources>
   <Window.Styles>
-    <!-- rss/desk: no divider lines; the splitter only shows while the pointer is on it. -->
+    <!-- Splitters sit over the 1px divider lines (wider hit area via negative margin); they light up only on hover. -->
     <Style Selector="GridSplitter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Margin" Value="-3,0" />
     </Style>
     <Style Selector="GridSplitter:pointerover">
       <Setter Property="Background" Value="#508A8F98" />
     </Style>
+    <!-- E16: panes are told apart by tone (translucent side panes, opaque editor) and a 1px line, no rims.
+         Each pane has a plain heading at its top-left, like the RSS app's column titles (E19). -->
+    <Style Selector="Border.divider">
+      <Setter Property="Background" Value="{DynamicResource PaneBorder}" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.paneTitle">
+      <Setter Property="Margin" Value="14,10,12,8" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <!-- Dashboard over the editor: the weather backdrop shows through; the editor keeps focus (keys) but is not drawn. -->
+    <Style Selector="Border#EditorPane.dashboard">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Border#EditorPane.dashboard ae|TextEditor">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
   </Window.Styles>
-  <DockPanel>
-    <Border DockPanel.Dock="Bottom" Padding="10,5">
-      <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
-    </Border>
-    <Panel>
-      <Grid x:Name="Layout" ColumnDefinitions="280,4,*,4,480">
-        <!-- Vertical tab: open buffers as a folder tree under the working directory. -->
-        <DockPanel Grid.Column="0">
-          <TextBlock x:Name="SidebarHeader" DockPanel.Dock="Top" Margin="10,8,8,6" FontWeight="Bold"
-                     Foreground="{DynamicResource Heading}" TextTrimming="CharacterEllipsis" />
-          <ListBox x:Name="BufferList" Focusable="False" Background="Transparent" Padding="0">
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem">
-                <Setter Property="Padding" Value="10,1" />
-                <Setter Property="MinHeight" Value="0" />
-              </Style>
-            </ListBox.Styles>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="local:SidebarRow">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <TextBlock Text="{Binding Prefix}" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                  <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="14" Height="14" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Label}" FontWeight="{Binding Weight}" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Number}" Foreground="{DynamicResource BufferNumber}" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Modified}" Foreground="{DynamicResource Modified}" VerticalAlignment="Center" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </DockPanel>
-        <GridSplitter Grid.Column="1" />
-        <ae:TextEditor x:Name="Editor" Grid.Column="2" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
-                       ShowLineNumbers="True" Padding="6" />
-        <GridSplitter x:Name="LogSplitter" Grid.Column="3" />
-        <DockPanel x:Name="LogPanel" Grid.Column="4">
-          <!-- Buttons don't take focus so the editor keeps receiving keys. -->
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6">
-            <Button Content="로그 복사" Click="OnCopyLog" Focusable="False" />
-            <Button Content="로그 지우기" Click="OnClearLog" Focusable="False" />
+  <Panel>
+    <!-- E14: weather scene behind everything except the editor text; dimmed in the dark theme. -->
+    <local:WeatherBackdrop x:Name="Backdrop" />
+    <!-- One shared tint over the sky: title bar, side panes and status line show the same layer (E18), only the editor is opaque. -->
+    <Border Background="{DynamicResource ChromeTint}" />
+    <!-- E20: soft glows in the bottom corners over the light tint, colored by the weather scene (ApplySceneGlows). -->
+    <Border x:Name="GlowLeft" IsHitTestVisible="False" />
+    <Border x:Name="GlowRight" IsHitTestVisible="False" />
+    <DockPanel>
+      <!-- E13 title bar: macOS traffic lights on the left (72px inset), Windows caption buttons drawn on the right. -->
+      <Border x:Name="TitleBar" DockPanel.Dock="Top" Height="{OnPlatform 28, Windows=36}" Background="Transparent"
+              IsVisible="{OnPlatform False, Windows=True, macOS=True}"
+              Padding="{OnPlatform '8,0', Windows='8,0,150,0', macOS='72,0,8,0'}"
+              chrome:WindowDecorationProperties.ElementRole="TitleBar">
+        <Panel>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <Button x:Name="AppMenuButton" VerticalAlignment="Center" Padding="2" Focusable="False"
+                    Background="Transparent" BorderThickness="0" ToolTip.Tip="메뉴"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+              <Image Source="/Assets/icon.png" Width="{OnPlatform 20, Windows=24}" Height="{OnPlatform 20, Windows=24}"
+                     RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Button>
+            <!-- E15 weather badge (Desk WeatherChip): icon · place · weather · temperature, colored by the scene. -->
+            <Border x:Name="WeatherBadge" IsVisible="False" CornerRadius="10" Padding="8,1" BorderThickness="1" VerticalAlignment="Center">
+              <TextBlock x:Name="WeatherBadgeText" FontSize="11" FontWeight="SemiBold" />
+            </Border>
           </StackPanel>
-          <TextBlock x:Name="LogInfo" DockPanel.Dock="Top" Margin="8,0,8,4" FontFamily="Menlo, Consolas, monospace" FontSize="11"
-                     Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
-          <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" />
-        </DockPanel>
-      </Grid>
-
-      <Border x:Name="Palette" IsVisible="False" Width="560" Margin="0,48,0,0" Padding="8"
-              HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="8"
-              Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
-              BoxShadow="0 6 24 0 #50000000">
-        <DockPanel>
-          <TextBlock x:Name="PaletteTitle" DockPanel.Dock="Top" Margin="2,0,2,6" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False" />
-          <TextBox x:Name="PaletteInput" DockPanel.Dock="Top" PlaceholderText="명령 검색" />
-          <ListBox x:Name="PaletteList" MaxHeight="320" Margin="0,6,0,0" Focusable="False" />
-        </DockPanel>
+          <TextBlock x:Name="TitleText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" IsHitTestVisible="False" />
+        </Panel>
       </Border>
-
-      <Border x:Name="Help" IsVisible="False" Focusable="True" Width="640" Margin="0,40" Padding="16,12"
-              HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8"
-              Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
-              BoxShadow="0 6 24 0 #50000000">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="단축키 안내" FontWeight="Bold" FontSize="16" Margin="0,0,0,4" />
-          <TextBlock DockPanel.Dock="Bottom" Text="Esc · F1 · ? 로 닫기" Foreground="{DynamicResource Muted}" Margin="0,8,0,0" />
-          <ScrollViewer MaxHeight="560">
-            <StackPanel x:Name="HelpBody" Spacing="2" />
-          </ScrollViewer>
-        </DockPanel>
+      <Border DockPanel.Dock="Bottom" Padding="10,4"
+              BorderBrush="{DynamicResource PaneBorder}" BorderThickness="0,1,0,0">
+        <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
       </Border>
+      <Panel>
+        <Grid x:Name="Layout" ColumnDefinitions="280,1,*,1,480">
+          <!-- Vertical tab: open buffers as a folder tree under the working directory; Space e folds it to an icon rail (E17). -->
+          <DockPanel Grid.Column="0">
+            <TextBlock x:Name="SidebarTitle" Classes="paneTitle" DockPanel.Dock="Top" />
+            <ListBox x:Name="BufferRail" DockPanel.Dock="Top" IsVisible="False" Focusable="False" Background="Transparent" Padding="0,6">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="0,7" />
+                  <Setter Property="MinHeight" Value="0" />
+                  <Setter Property="HorizontalContentAlignment" Value="Center" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:SidebarRow">
+                  <Panel ToolTip.Tip="{Binding Label}" Background="Transparent">
+                    <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="18" Height="18" />
+                    <TextBlock Text="{Binding Modified}" Foreground="{DynamicResource Modified}" FontSize="9"
+                               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-7,0" />
+                  </Panel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+              <ListBox x:Name="BufferList" Focusable="False" Background="Transparent" Padding="0">
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="10,1" />
+                    <Setter Property="MinHeight" Value="0" />
+                  </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="local:SidebarRow">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="{Binding Prefix}" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                      <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="14" Height="14" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Label}" FontWeight="{Binding Weight}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Number}" Foreground="{DynamicResource BufferNumber}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Modified}" Foreground="{DynamicResource Modified}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+          </DockPanel>
+          <Border Classes="divider" Grid.Column="1" />
+          <!-- E22: the editor sheet lies on top of the side panes (shadow, drawn above its neighbours). -->
+          <Border x:Name="EditorPane" Grid.Column="2" ZIndex="1" Background="{DynamicResource EditorBg}" BoxShadow="0 0 22 0 #40000000">
+          <DockPanel>
+            <TextBlock x:Name="EditorTitle" Classes="paneTitle" DockPanel.Dock="Top" />
+            <!-- E21: line between the file name and the text. -->
+            <Border Classes="divider" DockPanel.Dock="Top" Height="1" />
+            <Panel>
+              <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
+                             ShowLineNumbers="True" Padding="6" Background="{DynamicResource EditorBg}" />
+              <!-- Start-up dashboard (weather) over the editor; keys still go to the editor (ProbeWindow.Dashboard.cs). -->
+              <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
+                <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />
+              </ScrollViewer>
+            </Panel>
+          </DockPanel>
+          </Border>
+          <Border x:Name="LogDivider" Classes="divider" Grid.Column="3" />
+          <DockPanel x:Name="LogPanel" Grid.Column="4">
+            <TextBlock Classes="paneTitle" DockPanel.Dock="Top" Text="Log" />
+            <!-- Buttons don't take focus so the editor keeps receiving keys. -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,0,6,6">
+              <Button Content="로그 복사" Click="OnCopyLog" Focusable="False" />
+              <Button Content="로그 지우기" Click="OnClearLog" Focusable="False" />
+            </StackPanel>
+            <TextBlock x:Name="LogInfo" DockPanel.Dock="Top" Margin="8,0,8,4" FontFamily="Menlo, Consolas, monospace" FontSize="11"
+                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+            <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" Background="Transparent" />
+          </DockPanel>
+          <!-- Declared last so they lie over the panes' edges. -->
+          <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" ZIndex="2" />
+          <GridSplitter x:Name="LogSplitter" Grid.Column="3" ZIndex="2" />
+        </Grid>
 
-      <Border x:Name="ToastBox" IsVisible="False" IsHitTestVisible="False" Margin="16" Padding="12,8" CornerRadius="6"
-              HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="480">
-        <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" />
-      </Border>
-    </Panel>
-  </DockPanel>
+        <Border x:Name="Palette" IsVisible="False" Width="560" Margin="0,48,0,0" Padding="8"
+                HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="8"
+                Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
+                BoxShadow="0 6 24 0 #50000000">
+          <DockPanel>
+            <TextBlock x:Name="PaletteTitle" DockPanel.Dock="Top" Margin="2,0,2,6" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False" />
+            <TextBox x:Name="PaletteInput" DockPanel.Dock="Top" PlaceholderText="명령 검색" />
+            <ListBox x:Name="PaletteList" MaxHeight="320" Margin="0,6,0,0" Focusable="False" />
+          </DockPanel>
+        </Border>
+
+        <Border x:Name="Help" IsVisible="False" Focusable="True" Width="640" Margin="0,40" Padding="16,12"
+                HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8"
+                Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
+                BoxShadow="0 6 24 0 #50000000">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="단축키 안내" FontWeight="Bold" FontSize="16" Margin="0,0,0,4" />
+            <TextBlock DockPanel.Dock="Bottom" Text="Esc · F1 · ? 로 닫기" Foreground="{DynamicResource Muted}" Margin="0,8,0,0" />
+            <ScrollViewer MaxHeight="560">
+              <StackPanel x:Name="HelpBody" Spacing="2" />
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+
+        <Border x:Name="ToastBox" IsVisible="False" IsHitTestVisible="False" Margin="16" Padding="12,8" CornerRadius="6"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="480">
+          <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" />
+        </Border>
+      </Panel>
+    </DockPanel>
+  </Panel>
 </Window>

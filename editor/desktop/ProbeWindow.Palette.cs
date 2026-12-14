@@ -28,7 +28,12 @@ public partial class ProbeWindow
         [
             new(() => "파일 찾기 (Space ff)", FindFiles, "Find files"),
             new(() => "버퍼 찾기 (Space fb)", FindBuffers, "Find buffers"),
-            new(() => "작업 디렉터리 설정", SetWorkingDirectory, "Set working directory cd"),
+            new(() => "작업 디렉터리 설정 (Space cd)", SetWorkingDirectory, "Set working directory root cd"),
+            new(() => "대시보드", ShowDashboard, "Dashboard home start weather"),
+            new(() => _sidebarFolded ? "버퍼 목록 펴기 (Space e)" : "버퍼 목록 접기 (Space e)", ToggleSidebar, "Toggle sidebar buffer list fold collapse expand"),
+            new(() => "세션 저장 (Space ss)", SaveNamedSession, "Session save"),
+            new(() => "세션 불러오기 (Space sl)", LoadSessionCommand, "Session load list restore"),
+            new(() => "세션 지우기 (Space sd)", DeleteSessionCommand, "Session delete"),
             new(() => "파일 열기", OpenFiles, "Open file"),
             new(() => "새 파일", NewFile, "New file"),
             new(() => "파일 저장 (Ctrl+S)", () => SaveCurrent(), "Save file write"),
@@ -51,11 +56,21 @@ public partial class ProbeWindow
         };
         PaletteList.Tapped += (_, _) => RunSelected();
         // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua).
-        _vim.HostLeaderSequences.UnionWith(["ff", "fb"]);
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e"]);
         _vim.LeaderCommand += seq =>
         {
-            if (seq == "ff") FindFiles();
-            else if (seq == "fb") FindBuffers();
+            Action? run = seq switch
+            {
+                "ff" => FindFiles,
+                "fb" => FindBuffers,
+                "cd" => SetWorkingDirectory,
+                "ss" => SaveNamedSession,
+                "sl" => LoadSessionCommand,
+                "sd" => DeleteSessionCommand,
+                "e" => ToggleSidebar,
+                _ => null,
+            };
+            run?.Invoke();
         };
     }
 

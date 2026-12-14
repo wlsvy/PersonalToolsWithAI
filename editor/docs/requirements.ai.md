@@ -1,0 +1,22 @@
+# Requirements (Editor, AI)
+
+요약: [requirements.md](requirements.md)
+
+Rules for agents:
+- Every editor request gets the next `E` number in `requirements.md` (human doc, 해요체) when it is handled; status updated when done. Design detail stays in the feature doc pair (`<feature>.md` / `.ai.md`), not here.
+- `rss/docs/requirements.md` is R/G/D only; do not add editor items there (user decision 2026-12-14).
+- E1–E9 were numbered retroactively on 2026-12-14.
+
+| # | doc | status |
+|---|---|---|
+| E1–E2 | ime, vim | done |
+| E3–E5 | workspace | done |
+| E6, E8 | startup | done (E6 storage is now sessions/last.json, E11) |
+| E7 | workspace (`<leader>cd`) | done |
+| E9 | workspace (toast) | done |
+| E10, E13, E14 | chrome | done 2026-12-15 (macOS run only; Windows title bar unverified) |
+| E12 | chrome | superseded by E16 (rounded frames removed) |
+| E15, E16, E17, E18 | chrome | done 2026-12-15 (E18: one shared `ChromeTint` layer over the backdrop — title bar, side panes, status, dashboard transparent; `PaneBg` and `DarkVeil` removed; weather badge; flat panes + corner name tags without brackets; `<leader>e` sidebar fold to icon rail) |
+| E19 | chrome | done 2026-12-15: pane name tags (`Border.chip`, `ChipBg`) replaced by `TextBlock.paneTitle` (default font, 16 Bold, no background, like the RSS "Starred" column title); `SetTitle(target, name, detail, modified)` adds ` ●` (Modified) and a muted 12px detail (cwd with `~`, file's relative folder) |
+| E20, E21, E22 | chrome | done 2026-12-15: `GlowLeft`/`GlowRight` Borders above `ChromeTint`, `RadialGradientBrush` centered on the bottom corners (RadiusX 0.55 / RadiusY 0.75, alpha 0x59→0x1F→0), colors `SceneLook.Accent` (left) / `.Top` (right), set in `SetScene(scene)` with the backdrop; 1px `Border.divider` under `EditorTitle`; `EditorPane` is a `Border` with `BoxShadow "0 0 22 0 #40000000"` (25 %, user 2026-12-15) and `ZIndex 1` (splitters `ZIndex 2` so their 7px hit area stays on top), shadow `none` in `.dashboard` |
+| E11 | sessions | done 2026-12-15 |

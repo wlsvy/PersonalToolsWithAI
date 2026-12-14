@@ -19,6 +19,7 @@ User request 2026-12-14; done before stages 4–7.
 | `desktop/ProbeWindow.axaml` | `Layout` columns `280,4,*,4,480` = sidebar, splitter, editor, splitter, log; overlays `Palette`, `Help`, `ToastBox` |
 
 ## Buffers
+- Session restore + start-up dashboard: see [startup.ai.md](startup.ai.md). `ShowBuffer` / `Remove` / naming a `[No Name]` call `SaveSession()`; `ShowBuffer` and `SwitchTo` hide the dashboard.
 - One `VimEngine` + one `AvaloniaEditBuffer` for the whole window; buffers swap `Editor.Document` (`AvaloniaEditBuffer` reads `area.Document` live). Register is shared (vim behaviour), undo stack is per `TextDocument`.
 - `ShowBuffer`: `_vim.Handle(<Esc>)` first (closes the old document's insert undo group, leaves visual/pending/hop), save caret, swap document, restore caret (clamped).
 - Ids from `_nextBufferId`, never reused. Order for Ctrl+Tab = open order.
@@ -36,7 +37,7 @@ User request 2026-12-14; done before stages 4–7.
 - IO errors → red toast, buffer state unchanged.
 
 ## Working directory
-- Palette "작업 디렉터리 설정" → `StorageProvider.OpenFolderPickerAsync` (starts at current cwd) → `Settings.WorkingDirectory` saved to `ApplicationData/editor/settings.json` (`%APPDATA%` Windows, `~/.config` macOS). Default: user profile.
+- Palette "작업 디렉터리 설정" or `<leader>cd` → `StorageProvider.OpenFolderPickerAsync` (starts at current cwd) → `Settings.WorkingDirectory` saved to `ApplicationData/editor/settings.json` (`%APPDATA%` Windows, `~/Library/Application Support` macOS). Default: user profile.
 - Used for: sidebar root/header, new-file / save-as base, file picker start, relative names in status/toasts.
 
 ## Vertical tab
@@ -80,4 +81,4 @@ Help popup `?`/F1 · Ctrl+Tab tabs · toast bottom-right (2.5 s, error red 6 s) 
 - Not verified: any interaction (open/save/delete/switch/help/toast) on either OS; macOS pickers and settings path.
 
 ## Not doing
-File explorer tree, `.gitignore`-aware file listing, file preview pane (telescope preview), terminals section, session restore, recycle bin, encodings other than UTF-8, file watching (external changes).
+File explorer tree, `.gitignore`-aware file listing, file preview pane (telescope preview), terminals section, recycle bin, encodings other than UTF-8, file watching (external changes).

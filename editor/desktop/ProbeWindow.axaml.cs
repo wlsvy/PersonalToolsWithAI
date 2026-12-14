@@ -41,9 +41,11 @@ public partial class ProbeWindow : Window
         _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
         new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
         InitPalette();
+        InitChrome();
         InitHelp();
         InitBuffers();
         InitLayout();
+        InitDashboard();
         Closing += OnClosing;
         Opened += (_, _) =>
         {
@@ -56,6 +58,7 @@ public partial class ProbeWindow : Window
     {
         Add($"KeyDown   key={e.Key} phys={e.PhysicalKey} sym={Show(e.KeySymbol)} text={Show(e.KeyText)} alt={Show(e.AlternateKeyText)} "
             + $"mods={e.KeyModifiers}{(e.Handled ? " (already handled)" : "")}");
+        if (Dashboard.IsVisible && OnDashboardKey(e)) return;
         if (e.Key == Key.F2)
         {
             CycleStrategy();
@@ -162,16 +165,7 @@ public partial class ProbeWindow : Window
             new(() => "취소", () => { }),
             new(() => "모두 저장하고 종료", () =>
             {
-                foreach (var buffer in unsaved)
-                {
-                    if (buffer.Path == null)
-                    {
-                        Toast($"{buffer.Name}은 파일 이름이 없어요. 먼저 저장해 주세요", error: true);
-                        ShowBuffer(buffer);
-                        return;
-                    }
-                    if (!TrySave(() => buffer.Save(), "저장")) return;
-                }
+                if (!SaveAll(unsaved)) return;
                 _closeConfirmed = true;
                 Close();
             }),
@@ -181,6 +175,22 @@ public partial class ProbeWindow : Window
                 Close();
             }),
         ]);
+    }
+
+    /// Saves each buffer; stops (false) at a [No Name], showing it so the user can name it, or at a failed write.
+    bool SaveAll(List<EditorBuffer> unsaved)
+    {
+        foreach (var buffer in unsaved)
+        {
+            if (buffer.Path == null)
+            {
+                Toast($"{buffer.Name}은 파일 이름이 없어요. 먼저 저장해 주세요", error: true);
+                ShowBuffer(buffer);
+                return false;
+            }
+            if (!TrySave(() => buffer.Save(), "저장")) return false;
+        }
+        return true;
     }
 
     void Add(string line)
