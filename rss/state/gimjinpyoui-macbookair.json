@@ -150,7 +150,7 @@
       "siteUrl": "https://news.hada.io",
       "category": "tech",
       "updated": 0,
-      "readUntil": 1797075441
+      "readUntil": 1797194698
     },
     {
       "url": "https://feeds.science.org/rss/science-aop.xml",
@@ -182,7 +182,7 @@
       "siteUrl": "https://news.ycombinator.com/",
       "category": "",
       "updated": 0,
-      "readUntil": 1796965221
+      "readUntil": 1797195988
     },
     {
       "url": "https://www.hankyung.com/feed/finance",
@@ -190,7 +190,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-finance",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797058802
+      "readUntil": 1797245095
     },
     {
       "url": "https://www.hankyung.com/feed/international",
@@ -198,7 +198,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-international",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797076081
+      "readUntil": 1797238800
     },
     {
       "url": "https://www.hankyung.com/feed/it",
@@ -206,7 +206,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-it",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797033613
+      "readUntil": 1797154020
     },
     {
       "url": "https://www.hankyung.com/feed/realestate",
@@ -214,7 +214,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-realestate",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797060931
+      "readUntil": 1797195610
     },
     {
       "url": "https://www.hankyung.com/mr",
@@ -222,7 +222,7 @@
       "siteUrl": "https://www.hankyung.com/mr",
       "category": "hankyung",
       "updated": 1796258475387,
-      "readUntil": 1796828400
+      "readUntil": 1797087600
     },
     {
       "url": "https://www.hankyung.com/premium9/0102001",
@@ -230,7 +230,7 @@
       "siteUrl": "https://www.hankyung.com/premium9/0102001",
       "category": "hankyung",
       "updated": 1796258475195,
-      "readUntil": 1797026400
+      "readUntil": 1797199200
     },
     {
       "url": "https://www.jejunews.com/rss/allArticle.xml",
@@ -246,7 +246,7 @@
       "siteUrl": "https://www.microsoft.com/en-us/research/",
       "category": "tech",
       "updated": 0,
-      "readUntil": 1796058054
+      "readUntil": 1796954419
     },
     {
       "url": "https://www.yna.co.kr/rss/culture.xml",
@@ -254,7 +254,7 @@
       "siteUrl": "https://www.yna.co.kr/culture/all",
       "category": "yna",
       "updated": 0,
-      "readUntil": 1797076200
+      "readUntil": 1797199555
     },
     {
       "url": "https://www.yna.co.kr/rss/entertainment.xml",
@@ -262,7 +262,7 @@
       "siteUrl": "https://www.yna.co.kr/entertainment/all",
       "category": "yna",
       "updated": 1796955786700,
-      "readUntil": 1797062834
+      "readUntil": 1797199201
     },
     {
       "url": "https://www.yna.co.kr/rss/health.xml",
@@ -270,7 +270,7 @@
       "siteUrl": "https://www.yna.co.kr/health/all",
       "category": "yna",
       "updated": 1796955786189,
-      "readUntil": 1797055540
+      "readUntil": 1797143239
     },
     {
       "url": "https://www.yna.co.kr/rss/international.xml",
@@ -278,7 +278,7 @@
       "siteUrl": "https://www.yna.co.kr/international/all",
       "category": "yna",
       "updated": 1796955785658,
-      "readUntil": 1797173146
+      "readUntil": 1797195943
     },
     {
       "url": "https://www.yna.co.kr/rss/opinion.xml",
@@ -286,7 +286,7 @@
       "siteUrl": "https://www.yna.co.kr/opinion/index",
       "category": "yna",
       "updated": 1796955787273,
-      "readUntil": 1797030481
+      "readUntil": 1797195301
     },
     {
       "url": "https://www.yna.co.kr/rss/society.xml",
@@ -294,7 +294,7 @@
       "siteUrl": "https://www.yna.co.kr/society/all",
       "category": "yna",
       "updated": 1796955784754,
-      "readUntil": 1797073201
+      "readUntil": 1797199555
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-Aj0XAlKdvhwo_Zpi5SMjA",
@@ -302,7 +302,7 @@
       "siteUrl": "https://www.youtube.com/channel/UC-Aj0XAlKdvhwo_Zpi5SMjA",
       "category": "Videos/youtube",
       "updated": 1796394526079,
-      "readUntil": 1796889615
+      "readUntil": 1797152404
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ",
@@ -342,7 +342,7 @@
       "siteUrl": "https://www.youtube.com/channel/UC2xkO7XCiStWfR3fKbzkbqw",
       "category": "Videos/youtube_thumbnailonly",
       "updated": 0,
-      "readUntil": 1796981302
+      "readUntil": 1797062736
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC5Znk83wpDdporFLdDWHARQ",
@@ -358,7 +358,7 @@
       "siteUrl": "https://www.youtube.com/channel/UC63J0Q5huHSlbNT3KxvAaHQ",
       "category": "Videos/tech",
       "updated": 0,
-      "readUntil": 1796352510
+      "readUntil": 1796924481
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9aUIOFL_OeARVA6MtBTZAQ",
@@ -398,7 +398,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCGCGxsbmG_9nincyI7xypow",
       "category": "Videos/hankyung",
       "updated": 0,
-      "readUntil": 1796374611
+      "readUntil": 1797157800
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGKEMK3s-ZPbjVOIuAV8clQ",
@@ -470,7 +470,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCT0ofHfS0aoHV7L7ytyfF4w",
       "category": "Videos/game",
       "updated": 0,
-      "readUntil": 1797060606
+      "readUntil": 1797147026
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTHCOPwqNfZ0uiKOvFyhGwg",
@@ -478,7 +478,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCTHCOPwqNfZ0uiKOvFyhGwg",
       "category": "Videos/youtube_thumbnailonly",
       "updated": 1796973552734,
-      "readUntil": 1797073797
+      "readUntil": 1797199590
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ",
@@ -486,7 +486,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCUj6rrhMTR9pipbAWBAMvUQ",
       "category": "Videos/youtube",
       "updated": 0,
-      "readUntil": 1796972433
+      "readUntil": 1797156032
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ",
@@ -494,7 +494,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCUyeluBRhGPCW4rPe_UvBZQ",
       "category": "Videos/tech",
       "updated": 0,
-      "readUntil": 1796738425
+      "readUntil": 1797009848
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWskYkV4c4S9D__rsfOl2JA",
@@ -502,7 +502,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCWskYkV4c4S9D__rsfOl2JA",
       "category": "Videos/hankyung",
       "updated": 0,
-      "readUntil": 1796439613
+      "readUntil": 1797199747
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCZB6V9fUov0Mx_us3MWWILg",
@@ -542,7 +542,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCiVs2pnGW5mLIc1jS2nxhjg",
       "category": "Videos/youtube",
       "updated": 0,
-      "readUntil": 1796982006
+      "readUntil": 1797160343
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCiXaAl9AALhxzXpJTVDe8Mw",
@@ -550,7 +550,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCiXaAl9AALhxzXpJTVDe8Mw",
       "category": "Videos/youtube_thumbnailonly",
       "updated": 0,
-      "readUntil": 1796806804
+      "readUntil": 1797128589
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UClZbmi9JzfnB2CEb0fG8iew",
@@ -598,7 +598,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCy7rttalslWHXOOZvHIIjtg",
       "category": "Videos/youtube",
       "updated": 1796395132748,
-      "readUntil": 1790931621
+      "readUntil": 1793869229
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCz1Gc37nWsdF_jbJ_SvMl4g",
@@ -663,66 +663,6 @@
       "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/Mercury_north_pole_bepicolomboM-CAM_1.jpg?w=1280\u0026h=1280\u0026fit=clip"
     },
     {
-      "feedUrl": "https://bbs.ruliweb.com/news/rss",
-      "guid": "https://bbs.ruliweb.com/news/read/233281",
-      "read": true,
-      "readAt": 1797174022653,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://bbs.ruliweb.com/news/rss",
-      "guid": "https://bbs.ruliweb.com/news/read/233282",
-      "read": true,
-      "readAt": 1797174021540,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://bbs.ruliweb.com/news/rss",
-      "guid": "https://bbs.ruliweb.com/news/read/233283",
-      "read": true,
-      "readAt": 1797174020541,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://bbs.ruliweb.com/news/rss",
-      "guid": "https://bbs.ruliweb.com/news/read/233284",
-      "read": true,
-      "readAt": 1797174017937,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://bbs.ruliweb.com/news/rss",
-      "guid": "https://bbs.ruliweb.com/news/read/233285",
-      "read": true,
-      "readAt": 1797174016835,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
       "feedUrl": "https://daily.jstor.org/feed/",
       "guid": "https://daily.jstor.org?p=338461\u0026preview=true\u0026preview_id=338461",
       "read": false,
@@ -772,150 +712,6 @@
       "title": "AI\uB85C \uC9C4\uC9DC \uD53D\uC140 \uC544\uD2B8 \uAC8C\uC784\uC744 \uB9CC\uB4DC\uB294 \uBC29\uBC95",
       "author": "neo",
       "published": 1797004591,
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026103117083928707",
-      "read": true,
-      "readAt": 1797174394058,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026103118020468670",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026110410513024168",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026110513510193881",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026111019451592310",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026111110370816345",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026111211292995308",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026112700011359623",
-      "read": true,
-      "readAt": 1797174404984,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026120311362026658",
-      "read": true,
-      "readAt": 1797174402971,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026120414570594328",
-      "read": true,
-      "readAt": 1797174401529,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026120710502993427",
-      "read": true,
-      "readAt": 1797174400547,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
-      "guid": "https://news.mtn.co.kr/article/2026120811551248764",
-      "read": true,
-      "readAt": 1797174397842,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
       "image": ""
     },
     {
@@ -1166,6 +962,71 @@
       "image": ""
     },
     {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/202612113975i",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797231046547,
+      "url": "https://www.hankyung.com/article/202612113975i",
+      "title": "AI \uD22C\uC790 \uC9C0\uD615\uC774 \uBC14\uB010\uB2E4\u20262027\uB144 \uC8FC\uBAA9\uD560 \uC138 \uAC00\uC9C0 \uBCC0\uD654",
+      "author": "\uC774\uBCF4\uBC30",
+      "published": 1797138640,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026121151936",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797231051496,
+      "url": "https://www.hankyung.com/article/2026121151936",
+      "title": "\u00221\uB9CC\uD53C\uB294 \uAC04\uB2E4\uB354\uB2C8 \uC65C \uC774\uB798\u0022\u2026\uAC11\uC790\uAE30 \uB9D0 \uBC14\uAFBC \uC99D\uAD8C\uAC00 [\uD22C\uC790\uD1A1]",
+      "author": "\uACE0\uC815\uC0BC",
+      "published": 1797145201,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/202612148887i",
+      "read": true,
+      "readAt": 1797251204097,
+      "starred": true,
+      "starredAt": 1797251209070,
+      "url": "https://www.hankyung.com/article/202612148887i",
+      "title": "\u0022\uCF54\uC2A4\uD53C V\uC790 \uBC18\uB4F1 \uC5B4\uB835\uB2E4\u0022\u2026\uC758\uC678\uC758 \uBCF5\uBCD1 \uC54C\uACE0\uBCF4\uB2C8",
+      "author": "\uBC15\uC8FC\uC5F0",
+      "published": 1797232154,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026121495037",
+      "read": true,
+      "readAt": 1797251217154,
+      "starred": true,
+      "starredAt": 1797251219374,
+      "url": "https://www.hankyung.com/article/2026121495037",
+      "title": "\u0027\uC8FC\uC2DD \uAD1C\uD788 \uD314\uC558\uB098\u0027\u2026\uAC1C\uBBF8\uB4E4 \uADC0 \uBC88\uCA4D \uB728\uC77C \u0027\uD30C\uACA9 \uC804\uB9DD\u0027 \uB5B4\uB2E4",
+      "author": "\uAE40\uD76C\uC120",
+      "published": 1797245095,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/international",
+      "guid": "https://www.hankyung.com/article/2026121492671",
+      "read": true,
+      "readAt": 1797250359938,
+      "starred": true,
+      "starredAt": 1797250365224,
+      "url": "https://www.hankyung.com/article/2026121492671",
+      "title": "\uC2A4\uD398\uC774\uC2A4X\uAC00 \uB9CC\uB9AC\uC7A5\uBCBD \uC313\uB294 \uC774\uC720",
+      "author": "\uD55C\uBA85\uD604",
+      "published": 1797238800,
+      "image": ""
+    },
+    {
       "feedUrl": "https://www.hankyung.com/feed/it",
       "guid": "https://www.hankyung.com/article/202612114640i",
       "read": false,
@@ -1176,6 +1037,222 @@
       "title": "[\uB2E8\uB3C5] \uCE74\uCE74\uC624, \uB0B4\uB144 1\uC6D4 \uC81C\uC8FC\uC11C \uC790\uC728\uC8FC\uD589 \uD654\uBB3C\uCC28 \uCCAB \uC2E4\uC99D [\uC815\uC9C0\uC740\uC758 \uD14C\uD06C\uD0A5]",
       "author": "\uC815\uC9C0\uC740",
       "published": 1796974803,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121135536",
+      "read": true,
+      "readAt": 1797250968943,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/202612113761i",
+      "read": true,
+      "readAt": 1797250967446,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121141226",
+      "read": true,
+      "readAt": 1797250978296,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121361127",
+      "read": true,
+      "readAt": 1797250967893,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121363157",
+      "read": true,
+      "readAt": 1797250969536,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/202612136316i",
+      "read": true,
+      "readAt": 1797250971216,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121364827",
+      "read": true,
+      "readAt": 1797250968546,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121365397",
+      "read": true,
+      "readAt": 1797250972048,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121366941",
+      "read": true,
+      "readAt": 1797250972829,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367011",
+      "read": true,
+      "readAt": 1797250974531,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367021",
+      "read": true,
+      "readAt": 1797250974261,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367031",
+      "read": true,
+      "readAt": 1797250973466,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367571",
+      "read": true,
+      "readAt": 1797250975910,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367581",
+      "read": true,
+      "readAt": 1797250977284,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367691",
+      "read": true,
+      "readAt": 1797250975109,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121367941",
+      "read": true,
+      "readAt": 1797250976316,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121368001",
+      "read": true,
+      "readAt": 1797250977988,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026121368011",
+      "read": true,
+      "readAt": 1797250976938,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
       "image": ""
     },
     {
@@ -1244,6 +1321,55 @@
       "image": ""
     },
     {
+      "feedUrl": "https://www.hankyung.com/mr",
+      "guid": "https://www.hankyung.com/article/2026121151241",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797215199661,
+      "url": "https://www.hankyung.com/article/2026121151241",
+      "title": "[\uB2E8\uB3C5] \uD328\uC158\u00B7\uBDF0\uD2F0 \uB2E4\uC74C\uC740 \u0027\uC0AC\uC6B0\uB098\u0027\u20264\uB144\uAC04 2.8\uC870 \uBAB0\uB824",
+      "author": "",
+      "published": 1796914800,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/premium9/0102001",
+      "guid": "https://www.hankyung.com/article/202612114837i",
+      "read": true,
+      "readAt": 1797251569489,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/premium9/0102001",
+      "guid": "https://www.hankyung.com/article/202612114914i",
+      "read": true,
+      "readAt": 1797251570896,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/premium9/0102001",
+      "guid": "https://www.hankyung.com/article/202612136540i",
+      "read": true,
+      "readAt": 1797251570027,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
       "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
       "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229324",
       "read": false,
@@ -1271,21 +1397,9 @@
     },
     {
       "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229394",
-      "read": true,
-      "readAt": 1797174064259,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
       "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229395",
-      "read": true,
-      "readAt": 1797174027598,
+      "read": false,
+      "readAt": 0,
       "starred": true,
       "starredAt": 1797174039747,
       "url": "http://www.jejunews.com/news/articleView.html?idxno=2229395",
@@ -1296,195 +1410,15 @@
     },
     {
       "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229396",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229397",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229398",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
       "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229399",
-      "read": true,
-      "readAt": 1797174049565,
+      "read": false,
+      "readAt": 0,
       "starred": true,
       "starredAt": 1797174060508,
       "url": "http://www.jejunews.com/news/articleView.html?idxno=2229399",
       "title": "\uD6C4\uD68C\uB418\uB294 \uC120\uD0DD\uC744 \uD558\uB294 \uC0AC\uB78C\uB4E4\uC5D0\uAC8C",
       "author": "\uC81C\uC8FC\uC77C\uBCF4",
       "published": 1797173344,
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229400",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229401",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229402",
-      "read": true,
-      "readAt": 1797174043596,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229403",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229404",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229405",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229406",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229407",
-      "read": true,
-      "readAt": 1797174067043,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229408",
-      "read": true,
-      "readAt": 1797174040267,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229409",
-      "read": true,
-      "readAt": 1797174027216,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229410",
-      "read": true,
-      "readAt": 1797174026679,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
-      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
-      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229411",
-      "read": true,
-      "readAt": 1797174026159,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
       "image": ""
     },
     {
@@ -1553,6 +1487,45 @@
       "image": "https://img.yna.co.kr/etc/inner/KR/2026/12/10/AKR20261210130400005_02_i_P2.jpg"
     },
     {
+      "feedUrl": "https://www.yna.co.kr/rss/culture.xml",
+      "guid": "https://www.yna.co.kr/view/AKR20261211147900505",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797225540996,
+      "url": "https://www.yna.co.kr/view/AKR20261211147900505",
+      "title": "[\uC0F7!] \u0022\uC790\uBB3C\uC1E0\uB294 \uC0AC\uB77C\uC838\uB3C4 \uCD94\uC5B5\uC740 \uB0A8\uB294\uB2E4\u0022",
+      "author": "\uBC15\uC2DC\uD604",
+      "published": 1797116401,
+      "image": "https://img.yna.co.kr/photo/yna/YH/2026/12/06/PYH2026120605250001300_P2.jpg"
+    },
+    {
+      "feedUrl": "https://www.yna.co.kr/rss/culture.xml",
+      "guid": "https://www.yna.co.kr/view/AKR20261212027300005",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797225556011,
+      "url": "https://www.yna.co.kr/view/AKR20261212027300005",
+      "title": "[\uC544\uB3D9\uC2E0\uAC04] \uC22B\uC790\uB85C \uB9CC\uB098\uB294 \uB3D9\uC2EC\u2026\u00270\uC740 \uC5B4\uB5BB\uAC8C \uC138?\u0027",
+      "author": "\uAE40\uAE30\uD6C8",
+      "published": 1797118201,
+      "image": "https://img.yna.co.kr/etc/inner/KR/2026/12/12/AKR20261212027300005_01_i_P2.jpg"
+    },
+    {
+      "feedUrl": "https://www.yna.co.kr/rss/culture.xml",
+      "guid": "https://www.yna.co.kr/view/AKR20261214078500504",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797225629586,
+      "url": "https://www.yna.co.kr/view/AKR20261214078500504",
+      "title": "[\uAC8C\uC2DC\uD310] \uACF5\uAD70 \uB2E4\uD050 \u0027\uBE14\uB799\uC774\uAE00\uC2A4:BECOMING\u0027, 17\uC77C tvN \uBC29\uC601",
+      "author": "\uC804\uBA85\uD6C8",
+      "published": 1797215456,
+      "image": "https://img.yna.co.kr/etc/inner/KR/2026/12/14/AKR20261214078500504_02_i_P2.jpg"
+    },
+    {
       "feedUrl": "https://www.yna.co.kr/rss/international.xml",
       "guid": "https://www.yna.co.kr/view/AKR20261210027353009",
       "read": false,
@@ -1566,18 +1539,6 @@
       "image": "https://img.yna.co.kr/photo/reuters/2026/12/10/PRU20261210176001009_P2.jpg"
     },
     {
-      "feedUrl": "https://www.yna.co.kr/rss/international.xml",
-      "guid": "https://www.yna.co.kr/view/AKR20261213053100108",
-      "read": true,
-      "readAt": 1797174009463,
-      "starred": false,
-      "starredAt": 0,
-      "url": "",
-      "title": "",
-      "author": "",
-      "image": ""
-    },
-    {
       "feedUrl": "https://www.yna.co.kr/rss/society.xml",
       "guid": "https://www.yna.co.kr/view/AKR20261211115200057",
       "read": false,
@@ -1589,6 +1550,32 @@
       "author": "\uD5C8\uAD11\uBB34",
       "published": 1796969765,
       "image": "https://img.yna.co.kr/photo/yna/YH/2025/11/13/PYH2025111309740005700_P2.jpg"
+    },
+    {
+      "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-Aj0XAlKdvhwo_Zpi5SMjA",
+      "guid": "yt:video:ABbxNqJrYiU",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797221673076,
+      "url": "https://www.youtube.com/shorts/ABbxNqJrYiU",
+      "title": "\uC11C\uC6B8\uC5D0\uC11C \uCC45 \uAF42\uC544 \uB450\uB294 \uB370 \uB4DC\uB294 \uB3C8",
+      "author": "\uD751\uC6B0\uC2A4\uD1A0\uB9AC",
+      "published": 1797134419,
+      "image": "https://i2.ytimg.com/vi/ABbxNqJrYiU/hqdefault.jpg"
+    },
+    {
+      "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-Aj0XAlKdvhwo_Zpi5SMjA",
+      "guid": "yt:video:BpBdhIgaOME",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797221673660,
+      "url": "https://www.youtube.com/watch?v=BpBdhIgaOME",
+      "title": "\u0022\uC8FC\uC2DD \uC874\uBB38\uAC00\u0022\uAC00 \uD310\uC744 \uCE58\uB294 \uC9C4\uC9DC \uC774\uC720",
+      "author": "\uD751\uC6B0\uC2A4\uD1A0\uB9AC",
+      "published": 1797129027,
+      "image": "https://i3.ytimg.com/vi/BpBdhIgaOME/hqdefault.jpg"
     },
     {
       "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTHCOPwqNfZ0uiKOvFyhGwg",
