@@ -5,6 +5,9 @@ namespace EditorCore;
 public static class VimKey
 {
     public const string Esc = "<Esc>";
+    public const string Space = "<Space>"; // also the leader key
+    public const string Enter = "<CR>";
+    public const string Backspace = "<BS>";
 
     // ponytail: US QWERTY shift pairs, same assumption as the physical-key decoding in the host.
     const string Unshifted = "`1234567890-=[]\\;',./";
@@ -17,6 +20,7 @@ public static class VimKey
         // Cmd (macOS) / Win chords stay OS shortcuts.
         if (meta) return null;
         if (ctrl) return baseChar == '[' ? Esc : char.IsAsciiLetter(baseChar) ? $"<C-{char.ToLowerInvariant(baseChar)}>" : null;
+        if (baseChar == ' ') return Space;
         if (!shift) return baseChar.ToString();
         if (char.IsAsciiLetterLower(baseChar)) return char.ToUpperInvariant(baseChar).ToString();
         var i = Unshifted.IndexOf(baseChar);

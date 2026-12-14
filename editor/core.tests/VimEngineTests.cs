@@ -71,12 +71,21 @@ public class VimEngineTests
     // undo
     [InlineData("|a", "ixyz<Esc>u", "|a")]
     [InlineData("|a\nb", "ddu<C-r>", "|b")]
-    // hop: targets are the visible word starts except the caret's, labelled a, s, d, ...
-    [InlineData("|aa bb cc", "ss", "aa bb |cc")]
-    [InlineData("|aa bb cc", "sa", "aa |bb cc")]
-    [InlineData("|aa bb cc", "dss", "|cc")]
-    [InlineData("|aa bb cc", "sz", "|aa bb cc")]             // no label: cancelled
-    [InlineData("|aa bb", "s", "aa |bb")]                   // a single target jumps at once
+    // hop (leader = Space): targets exclude the caret, closest first, labelled e, t, o, ...
+    [InlineData("|aa bb cc", "<Space>Wt", "aa bb |cc")]
+    [InlineData("|aa bb cc", "<Space>We", "aa |bb cc")]
+    [InlineData("aa bb |cc", "<Space>We", "aa |bb cc")]       // closest gets the first label
+    [InlineData("|aa bb cc", "d<Space>Wt", "|cc")]
+    [InlineData("|aa bb cc", "v<Space>Wtd", "|c")]
+    [InlineData("|aa bb cc", "<Space>Wm", "|aa bb cc")]       // m is no label: cancelled
+    [InlineData("|aa bb", "<Space>W", "aa |bb")]              // a single target jumps at once
+    [InlineData("|aa bb\ncc dd", "<Space>w", "aa |bb\ncc dd")] // w: caret line only
+    [InlineData("|a\n  b\nc", "<Space>le", "a\n  |b\nc")]      // l: first non-blank of each line
+    [InlineData("|a\n  b\nc", "<Space>lt", "a\n  b\n|c")]
+    [InlineData("|xfoo foo", "<Space>Pfoo<CR>t", "xfoo |foo")]
+    [InlineData("|foo bar foo", "<Space>Pfox<BS>o<CR>", "foo bar |foo")]
+    [InlineData("|foo foo", "<Space>Pfoo<Esc>x", "|oo foo")] // Esc leaves the prompt
+    [InlineData("|ab", "<Space>x", "|ab")]                    // leader + unmapped key does nothing
     public void Keys(string before, string keys, string after)
     {
         var (buffer, engine) = Create(before);
@@ -99,14 +108,23 @@ public class VimEngineTests
         Assert.False(engine.Handle("q")); // insert mode leaves typing to the host
     }
 
-    [Fact]
-    public void HopLabelsHaveOneLength()
+    [Theory]
+    [InlineData(3)]
+    [InlineData(23)]
+    [InlineData(24)]
+    [InlineData(30)]
+    [InlineData(600)]
+    public void HopLabelsArePrefixFreeAndShortestFirst(int n)
     {
-        Assert.Equal(["a", "s", "d"], VimEngine.HopLabels(3));
-        var many = VimEngine.HopLabels(30);
-        Assert.Equal(30, many.Distinct().Count());
-        Assert.All(many, l => Assert.Equal(2, l.Length));
+        var labels = VimEngine.HopLabels(n);
+        Assert.Equal(n, labels.Distinct().Count());
+        Assert.DoesNotContain(labels, a => labels.Any(b => b != a && b.StartsWith(a, StringComparison.Ordinal)));
+        Assert.Equal(labels.OrderBy(l => l.Length), labels); // stable: lengths never decrease
+        Assert.Equal(n <= 23 ? 1 : n <= 23 * 23 ? 2 : 3, labels.Max(l => l.Length));
     }
+
+    [Fact]
+    public void HopLabelsStartWithTheConfigKeys() => Assert.Equal(["e", "t", "o"], VimEngine.HopLabels(3));
 
     static (StringVimBuffer, VimEngine) Create(string text)
     {

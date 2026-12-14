@@ -9,6 +9,7 @@ public class VimKeyTests
     [InlineData('4', true, false, false, "$")]   // physical Shift+4
     [InlineData('6', true, false, false, "^")]
     [InlineData('0', false, false, false, "0")]
+    [InlineData(' ', false, false, false, VimKey.Space)]
     [InlineData('r', false, true, false, "<C-r>")]
     [InlineData('R', true, true, false, "<C-r>")]
     [InlineData('[', false, true, false, VimKey.Esc)]

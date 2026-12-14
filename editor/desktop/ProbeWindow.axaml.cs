@@ -38,6 +38,7 @@ public partial class ProbeWindow : Window
         _ime.PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
         _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
         new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
+        InitPalette();
         Opened += (_, _) =>
         {
             ApplyMode();
@@ -120,7 +121,7 @@ public partial class ProbeWindow : Window
 
     void UpdateStatus()
     {
-        var mode = _vim.Hop != null ? "HOP" : _vim.Mode switch
+        var mode = _vim.Prompt is { } prompt ? $"HOP 패턴: {prompt}▏" : _vim.Hop != null ? "HOP" : _vim.Mode switch
         {
             VimMode.Insert => "INSERT",
             VimMode.Visual => "VISUAL",

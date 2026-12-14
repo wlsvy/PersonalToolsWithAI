@@ -1,24 +1,47 @@
-<!-- Stage 1 IME probe (editor/docs/ime.md): editor + key event log, normal/insert with hjkl only. -->
+<!-- Editor window: vim editor + key event log (editor/docs/ime.md), command palette overlay (Ctrl/Cmd+Shift+P). -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ae="using:AvaloniaEdit"
         x:Class="EditorDesktop.ProbeWindow"
         Title="vim IME 프로브" Width="1200" Height="680" MinWidth="720" MinHeight="400">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PaletteBg" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PaletteBg" Color="#2B2B2E" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Padding="10,6" BorderThickness="0,1,0,0" BorderBrush="#40808080">
       <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
     </Border>
-    <Grid ColumnDefinitions="*,4,480">
-      <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" ShowLineNumbers="True" Padding="6" />
-      <GridSplitter Grid.Column="1" />
-      <DockPanel Grid.Column="2">
-        <!-- Buttons don't take focus so the editor keeps receiving keys. -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6">
-          <Button Content="로그 복사" Click="OnCopyLog" Focusable="False" />
-          <Button Content="로그 지우기" Click="OnClearLog" Focusable="False" />
-        </StackPanel>
-        <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" />
-      </DockPanel>
-    </Grid>
+    <Panel>
+      <Grid x:Name="Layout" ColumnDefinitions="*,4,480">
+        <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" ShowLineNumbers="True" Padding="6" />
+        <GridSplitter x:Name="LogSplitter" Grid.Column="1" />
+        <DockPanel x:Name="LogPanel" Grid.Column="2">
+          <!-- Buttons don't take focus so the editor keeps receiving keys. -->
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6">
+            <Button Content="로그 복사" Click="OnCopyLog" Focusable="False" />
+            <Button Content="로그 지우기" Click="OnClearLog" Focusable="False" />
+          </StackPanel>
+          <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" />
+        </DockPanel>
+      </Grid>
+      <Border x:Name="Palette" IsVisible="False" Width="520" Margin="0,48,0,0" Padding="8"
+              HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="8"
+              Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
+              BoxShadow="0 6 24 0 #50000000">
+        <DockPanel>
+          <TextBox x:Name="PaletteInput" DockPanel.Dock="Top" PlaceholderText="명령 검색" />
+          <ListBox x:Name="PaletteList" MaxHeight="320" Margin="0,6,0,0" Focusable="False" />
+        </DockPanel>
+      </Border>
+    </Panel>
   </DockPanel>
 </Window>

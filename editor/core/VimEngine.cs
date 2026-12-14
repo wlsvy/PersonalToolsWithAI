@@ -3,7 +3,7 @@ namespace EditorCore;
 public enum VimMode { Normal, Insert, Visual, VisualLine }
 
 /// Minimal vim: motions, operators (d c y) over motions, insert entries, put, join, undo, visual, and hop
-/// (hop.nvim's HopWord on `s`). Commands are "operator + motion" so counts / text objects can slot in later.
+/// (hop.nvim, mapped like the user's nvim config). Commands are "operator + motion" so counts / text objects can slot in later.
 /// Feed it vim tokens (VimKey); in insert mode only Esc is taken and everything else returns false for the host to type.
 public sealed class VimEngine(IVimBuffer buffer)
 {
@@ -12,11 +12,17 @@ public sealed class VimEngine(IVimBuffer buffer)
         public static readonly Motion Fail = new(-1);
     }
 
-    const string HopKeys = "asdfghjklqweruiopzxcvnm"; // same set as rss Hop.Keys
+    /// What a hop labels: <leader>W words on screen, <leader>w words on the caret line,
+    /// <leader>l each line's first non-blank, <leader>P matches of a typed pattern.
+    enum HopKind { Words, LineWords, Lines, Pattern }
+
+    // Same keys as the user's hop.nvim config (TIL/neovimConfig/lua/plugins/hop.lua).
+    const string HopKeys = "etovxqpdygfblzhckisuran";
 
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
+    bool _leader;   // pending <leader> (Space)
     int _anchor;    // visual start
     int? _want;     // sticky column for j/k (int.MaxValue after $); null = the caret's column
     List<(string Label, int Offset)>? _hop;
@@ -26,8 +32,10 @@ public sealed class VimEngine(IVimBuffer buffer)
     /// Hop labels on screen (null when not hopping) and what has been typed of them.
     public IReadOnlyList<(string Label, int Offset)>? Hop => _hop;
     public string HopTyped { get; private set; } = "";
-    /// Pending keys for the status line, e.g. "d", "g", "dg".
-    public string Pending => $"{_op}{(_g ? "g" : "")}";
+    /// The pattern being typed after <leader>P (null when not prompting).
+    public string? Prompt { get; private set; }
+    /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_leader ? "<leader>" : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
@@ -35,7 +43,10 @@ public sealed class VimEngine(IVimBuffer buffer)
     public bool Handle(string key)
     {
         _t = buffer.Text;
-        var handled = Mode == VimMode.Insert ? InsertKey(key) : _hop != null ? HopKey(key) : Command(key);
+        var handled = Mode == VimMode.Insert ? InsertKey(key)
+            : Prompt != null ? PromptKey(key)
+            : _hop != null ? HopKey(key)
+            : Command(key);
         if (handled) Changed?.Invoke();
         return handled;
     }
@@ -66,6 +77,19 @@ public sealed class VimEngine(IVimBuffer buffer)
             else _op = null;
             return true;
         }
+        if (_leader)
+        {
+            _leader = false;
+            switch (key)
+            {
+                case "W": StartHop(HopKind.Words); break;
+                case "w": StartHop(HopKind.LineWords); break;
+                case "l": StartHop(HopKind.Lines); break;
+                case "P": Prompt = ""; break;
+                default: _op = null; break;
+            }
+            return true;
+        }
         // cw / cW on a word change to its end, like ce (vim's documented special case).
         if (_op == 'c' && key is "w" or "W" && Cls(buffer.Caret, false) != 0) key = key == "w" ? "e" : "E";
         if (MotionFor(key) is { } m)
@@ -76,7 +100,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         switch (key)
         {
             case "g": _g = true; return true;
-            case "s": StartHop(); return true;
+            case VimKey.Space: _leader = true; return true;
         }
         if (_op is { } op)
         {
@@ -371,23 +395,76 @@ public sealed class VimEngine(IVimBuffer buffer)
 
     // ---- hop
 
-    void StartHop()
+    bool PromptKey(string key)
     {
-        var (vs, ve) = buffer.Visible;
+        switch (key)
+        {
+            case VimKey.Esc:
+                Prompt = null;
+                _op = null;
+                break;
+            case VimKey.Enter:
+                var pattern = Prompt!;
+                Prompt = null;
+                if (pattern == "") _op = null;
+                else StartHop(HopKind.Pattern, pattern);
+                break;
+            case VimKey.Backspace:
+                if (Prompt!.Length > 0) Prompt = Prompt[..^1];
+                break;
+            case VimKey.Space: Prompt += " "; break;
+            default:
+                if (key.Length == 1) Prompt += key; // other chords (<C-x>) are ignored
+                break;
+        }
+        return true;
+    }
+
+    void StartHop(HopKind kind, string pattern = "")
+    {
         var c = buffer.Caret;
+        var (vs, ve) = buffer.Visible;
+        vs = Math.Max(0, vs);
+        ve = Math.Min(ve, _t.Length);
+        if (kind == HopKind.LineWords) (vs, ve) = (Math.Max(vs, LineStart(c)), Math.Min(ve, LineEnd(c)));
         var targets = new List<int>();
-        for (var p = Math.Max(0, vs); p < Math.Min(ve, _t.Length); p++)
-            if (p != c && Cls(p, false) != 0 && (p == 0 || Cls(p - 1, false) != Cls(p, false))) targets.Add(p);
+        switch (kind)
+        {
+            case HopKind.Words or HopKind.LineWords:
+                for (var p = vs; p < ve; p++)
+                    if (Cls(p, false) != 0 && (p == 0 || Cls(p - 1, false) != Cls(p, false))) targets.Add(p);
+                break;
+            case HopKind.Lines:
+                for (var ls = LineStart(vs); ls <= ve; ls = LineEnd(ls) + 1)
+                {
+                    targets.Add(FirstNonBlank(ls));
+                    if (LineEnd(ls) >= _t.Length) break;
+                }
+                break;
+            case HopKind.Pattern:
+                // ponytail: literal, case-sensitive (case_insensitive = false); vim regex if patterns need it.
+                for (var p = _t.IndexOf(pattern, vs, StringComparison.Ordinal); p >= 0 && p < ve; p = _t.IndexOf(pattern, p + 1, StringComparison.Ordinal))
+                    targets.Add(p);
+                break;
+        }
+        targets.Remove(c);
         if (targets.Count <= 1)
         {
             if (targets.Count == 1) Apply(new Motion(targets[0]));
             else _op = null;
             return;
         }
+        // Like hop.nvim: the closest targets get the shortest labels.
+        var line = LineOf(c);
+        var column = c - LineStart(c);
+        targets = targets.OrderBy(p => Math.Abs(LineOf(p) - line)).ThenBy(p => Math.Abs(p - LineStart(p) - column)).ToList();
         var labels = HopLabels(targets.Count);
         _hop = targets.Select((p, i) => (labels[i], p)).ToList();
         HopTyped = "";
     }
+
+    // ponytail: counts line breaks per call, O(text) per target; fine for a screenful, cache line starts for big files.
+    int LineOf(int p) => _t.AsSpan(0, Math.Min(p, _t.Length)).Count('\n');
 
     bool HopKey(string key)
     {
@@ -416,19 +493,25 @@ public sealed class VimEngine(IVimBuffer buffer)
         HopTyped = "";
     }
 
-    /// n labels of one fixed length, so no label is a prefix of another.
+    /// n prefix-free labels, shortest first: the first keys stay single-key labels and the last ones become prefixes
+    /// of longer labels, using as few prefixes as fit n (the hop.nvim / easymotion idea).
     public static List<string> HopLabels(int n)
     {
-        var len = 1;
-        while (Math.Pow(HopKeys.Length, len) < n) len++;
-        var res = new List<string>(n);
-        for (var i = 0; i < n; i++)
+        var k = HopKeys.Length;
+        if (n <= k) return HopKeys[..n].Select(ch => ch.ToString()).ToList();
+        for (var prefixes = 1; ; prefixes++)
         {
-            var s = "";
-            for (int k = 0, x = i; k < len; k++, x /= HopKeys.Length) s = HopKeys[x % HopKeys.Length] + s;
-            res.Add(s);
+            var singles = k - prefixes;
+            var rest = n - singles;
+            if (rest > prefixes * k && prefixes < k) continue;
+            var res = HopKeys[..singles].Select(ch => ch.ToString()).ToList();
+            for (var i = 0; i < prefixes; i++)
+            {
+                var count = rest / prefixes + (i < rest % prefixes ? 1 : 0);
+                if (count > 0) res.AddRange(HopLabels(count).Select(s => HopKeys[singles + i] + s));
+            }
+            return res.OrderBy(l => l.Length).ToList(); // stable; matters only when every key is a prefix
         }
-        return res;
     }
 
     // ---- helpers
@@ -445,6 +528,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         _op = null;
         _g = false;
+        _leader = false;
     }
 
     void Edit(int offset, int length, string text)

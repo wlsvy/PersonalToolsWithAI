@@ -30,12 +30,21 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - `J`: removes `\n` + leading blanks of next line, inserts one space unless current line is empty/ends in blank or next line is empty.
 - Undo groups: every insert entry (`i a I A o O c C cc`) opens one group, closed by Esc; single edits are one undo step each.
 - Visual: `_anchor`; charwise selection `[min, max+1)`, linewise full lines incl. `\n`. `d x y c` → exit visual then `Operate` with an inclusive (or linewise) motion. `o` swaps ends.
-- Hop (`s`, HopWord): targets = word starts (class change, non-blank) within `Visible`, excluding the caret. 0 targets → cancel; 1 → jump at once. Labels from `asdfghjklqweruiopzxcvnm` (same as rss `Hop.Keys`), fixed length so none is a prefix. Typed lowercase letters narrow; exact match → `Apply(new Motion(target))` (exclusive, so it works after an operator and in visual); any other key cancels hop and pending operator. Duplicated from rss on purpose (plan: no shared code).
+- Hop mirrors the user's hop.nvim config (`C:\Workspace\TIL\neovimConfig\lua\plugins\hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
+  | keys | hop.nvim | targets |
+  |---|---|---|
+  | `<leader>W` | `hint_words` | word starts (class change, non-blank) in `Visible` |
+  | `<leader>w` | `hint_words{current_line_only}` | same, caret line only |
+  | `<leader>l` | `hint_lines_skip_whitespace` | first non-blank of each visible line |
+  | `<leader>P` | `hint_patterns` | prompt (`Prompt` property; `<BS>` deletes, `<CR>` runs, `<Esc>` cancels) → literal ordinal matches in `Visible` |
+- Caret position excluded. 0 targets → cancel; 1 → jump at once. Sorted by (line distance, column distance) from the caret. Labels: keys `etovxqpdygfblzhckisuran` (`case_insensitive = false`); `HopLabels(n)` keeps the first keys as single labels and turns the fewest last keys into prefixes (recursive), then stable-sorts by length → prefix-free, shortest for the closest.
+- Typed lowercase letters narrow; exact match → `Apply(new Motion(target))` (exclusive charwise); any other key cancels hop and pending operator. `multi_windows` n/a (no window management).
+- Pattern prompt is ASCII-only in practice: normal mode discards IME compositions, so Hangul can't be typed there.
 
 ## Verified
-- `dotnet run --project editor/core.tests` on Windows: 77/77.
+- `dotnet run --project editor/core.tests` on Windows: 92/92 (after hop config).
 - `dotnet build editor/desktop` on Windows (0 warnings); the app starts.
 - Not verified: pressing keys in the app on either OS, hop label placement, undo grouping with AvaloniaEdit typing, macOS anything for this stage.
 
 ## Not doing
-Counts, text objects, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants other than HopWord.
+Counts, text objects, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants not in the user's config.

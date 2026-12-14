@@ -28,6 +28,7 @@ editor/
     AvaloniaEditBuffer.cs       IVimBuffer over AvaloniaEdit TextArea/Document (stage 3)
     HopRenderer.cs              hop labels over the text (stage 3)
     ProbeWindow.axaml(.cs)      editor + mode label + event log (stage 1)
+    ProbeWindow.Palette.cs      command palette
     PreeditInputMethodClient.cs inline Hangul preedit (stage 1)
     ImeIndicator.cs             한/A badge right of the caret; OS IME state via P/Invoke (stage 1)
 ```
@@ -47,10 +48,25 @@ Key decoding split: `desktop/KeyNormalizer` turns `KeyEventArgs` into a chord (b
 - `dotnet build editor/desktop` and `dotnet test --project editor/core.tests` (or `dotnet run --project editor/core.tests`).
 - Manual: run the probe on macOS here; Windows run is the user's (state it as unverified).
 
+## Command palette (`desktop/ProbeWindow.Palette.cs`)
+- Overlay `Border x:Name="Palette"` over `Grid x:Name="Layout"` (axaml `Panel`); background `PaletteBg` theme resource (Light/Dark).
+- Shortcut: window-level tunnel KeyDown, `Control+Shift` (Windows) / `Meta+Shift` (macOS) + `PhysicalKey.P` (or `Key.P`) — runs before AvaloniaEdit and the vim layer, toggles the palette.
+- `PaletteCommand(Func<string> Title, Action Run)` list; filter = case-insensitive substring of the title; ↑/↓ wrap, Enter runs, Esc closes, tap runs; focusing the editor closes it. Palette input is a normal TextBox (IME works).
+- Commands: "디버그 로그 창 열기/닫기" → hides `LogPanel` + `LogSplitter`, column widths 0, restores the previous log width.
+- Add commands by appending to `_commands` in `InitPalette`; move them to core only when something non-UI needs them.
+
 ## Planned, not designed (user request 2026-12-14)
 Open questions are in plan.md 열린 질문; do not build before they are answered.
 - Stage 4 virtual text: non-document text drawn inline or at end of line (nvim extmark `virt_text`). Mechanism already proven: zero-length `FormattedTextElement` from a `VisualLineElementGenerator` (`desktop/PreeditInputMethodClient.cs`, string ctor only — see ime.ai.md). Likely core shape: `IReadOnlyList<(int Offset, string Text, Placement)>` provider, desktop generator renders; offsets must track edits (AvaloniaEdit `TextAnchor` / `TextSegmentCollection`).
-- Stage 5 grep: literal/regex search with a result list → jump. Buffer-only can live in core (needs only `IVimBuffer.Text`); folder-wide needs file open (currently out of scope) and a search backend decision (ripgrep process vs in-proc `Directory.EnumerateFiles` + `Regex`).
+- Stage 5 grep + right reference panel: while writing, live-grep the user's past writing / research notes and show hits in a fixed right side panel. Query method will come from the user incrementally — don't invent one. Folder-wide search needs a backend decision (ripgrep process vs in-proc `Directory.EnumerateFiles` + `Regex`); keep the search behind an interface in core so the trigger/query policy can change. Debounce off the UI thread.
+- Stage 6 rendering: markdown rendering, text highlight. User wants fine control → at design time split into small modules (parse → spans → styling → AvaloniaEdit adapters: `DocumentColorizingTransformer` for highlight, `VisualLineElementGenerator` for replaced/concealed text). Parsing stays UI-free in core so it is unit-testable.
+  - Markdown links: hide the URL, show the title only (conceal). No conflict with the engine: it works on document offsets; conceal is render-only (an element whose `DocumentLength` covers `](url)` but draws nothing, same mechanism as preedit). Known issues to handle: caret inside concealed text is invisible; j/k sticky column is document-based so the caret jumps sideways on concealed lines; hop targets inside concealed ranges must be skipped (needs a conceal-range query from the renderer to the engine's target filter).
+  - Recommended (pending user answer): anti-conceal on the caret line (and lines covered by a visual selection), like render-markdown.nvim; redraw old + new caret lines on `Caret.PositionChanged` (`TextView.Redraw(line)`).
+- Stage 7 web (possible): e.g. a headless web page. Nothing decided.
+
+## Direction notes (user, 2026-12-14; no code work)
+- No window management (splits, tabs, multiple windows). One fixed layout; the reference panel is a fixed pane.
+- Web, rendering, reference panel as above.
 
 ## Not doing
-See plan.md 범위. Also no Linux-specific work.
+See plan.md 범위 (incl. window management). Also no Linux-specific work.

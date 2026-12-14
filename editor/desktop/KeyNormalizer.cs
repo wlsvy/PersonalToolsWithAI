@@ -24,6 +24,8 @@ static class KeyNormalizer
         var m = e.KeyModifiers;
         bool shift = m.HasFlag(KeyModifiers.Shift), ctrl = m.HasFlag(KeyModifiers.Control), meta = m.HasFlag(KeyModifiers.Meta);
         if (e.Key == Key.Escape || e.PhysicalKey == PhysicalKey.Escape) return meta ? null : VimKey.Esc;
+        if (!ctrl && !meta && e.Key == Key.Enter) return VimKey.Enter;
+        if (!ctrl && !meta && e.Key == Key.Back) return VimKey.Backspace;
         var c = strategy == Strategy.Symbol ? Symbol(e) : Physical(e);
         return c is { } ch ? VimKey.FromChord(ch, shift, ctrl, meta) : null;
     }
@@ -39,7 +41,7 @@ static class KeyNormalizer
         PhysicalKey.Backquote => '`', PhysicalKey.Minus => '-', PhysicalKey.Equal => '=',
         PhysicalKey.BracketLeft => '[', PhysicalKey.BracketRight => ']', PhysicalKey.Backslash => '\\',
         PhysicalKey.Semicolon => ';', PhysicalKey.Quote => '\'',
-        PhysicalKey.Comma => ',', PhysicalKey.Period => '.', PhysicalKey.Slash => '/',
+        PhysicalKey.Comma => ',', PhysicalKey.Period => '.', PhysicalKey.Slash => '/', PhysicalKey.Space => ' ',
         // Platform didn't report a physical key: Key A–Z is layout-independent too (same as rss/desk HopKey).
         PhysicalKey.None when e.Key is >= Key.A and <= Key.Z => (char)('a' + (e.Key - Key.A)),
         _ => null,
