@@ -1,6 +1,6 @@
 # IME 프로브 결과
 
-[ime.md](ime.md) 체크리스트를 OS마다 돌린 결과를 적어요. 항목마다 전략 세 가지(`Symbol`, `Physical`, `PhysicalImeOff`)의 결과를 남기고, 필요하면 로그를 붙여요.
+[ime.md](ime.md) 체크리스트를 OS마다 돌린 결과를 적어요. 항목마다 전략 네 가지(`Symbol`, `Physical`, `PhysicalImeOff`, `PhysicalImeReset`)의 결과를 남기고, 필요하면 로그를 붙여요.
 
 ## macOS
 - 조합 중인 글자 표시: 밑줄로 잘 보이고 커서 위치도 맞아요(2026-12-14 확인).

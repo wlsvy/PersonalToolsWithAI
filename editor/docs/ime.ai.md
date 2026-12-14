@@ -22,6 +22,10 @@ Cycle with `F2` (F-keys are free on both OS; read via `e.Key == Key.F2`, mark ha
 | `Symbol` | `e.KeySymbol` (rss baseline) | untouched |
 | `Physical` | `e.PhysicalKey` | untouched |
 | `PhysicalImeOff` | `e.PhysicalKey` | `InputMethod.SetIsInputMethodEnabled(editor.TextArea, false)` on enter NORMAL, `true` on enter INSERT |
+| `PhysicalImeReset` | `e.PhysicalKey` | left on; in NORMAL `PreeditInputMethodClient.DiscardComposition = true` → `SetPreeditText(non-empty)` calls `RequestReset()` (protected, raises `ResetRequested` to the platform IME), draws nothing, logs `Preedit "<x>" reset (normal mode)`. User-chosen default candidate (2026-12-14). |
+
+Why `Physical` alone is not enough: the OS feeds keys to the IME before the app (Windows: IME sees the key in the message loop and the app gets `Key.ImeProcessed`/VK_PROCESSKEY; macOS: Avalonia routes the NSEvent through `NSTextInputContext` which calls `setMarkedText`). `e.Handled = true` in KeyDown cannot undo a composition the IME already started. Latin layouts have no composition, so the key arrives as a plain KeyDown + TextInput the app can block.
+Reset semantics per OS (cancel vs commit) unverified; a commit arrives as `TextInput`, blocked in NORMAL. `RequestReset()` may re-enter `SetPreeditText(null)` synchronously — harmless (no-op).
 
 Physical → token:
 - `PhysicalKey.A..Z` → `'a'+n`, uppercase when `KeyModifiers.Shift`.
@@ -36,8 +40,22 @@ Physical → token:
 - Do NOT mark Esc handled before logging; log the event order so checklist item 2/3 (Esc during composition) is visible: whether `TextInput` (commit) arrives before/after `KeyDown Escape`, or whether KeyDown Escape arrives at all.
 - Normal-mode caret: thin caret is fine in stage 1; block caret is stage 3.
 
+## IME state badge (`desktop/ImeIndicator.cs`, user request 2026-12-14)
+- `ImeIndicator : IBackgroundRenderer` on `KnownLayer.Caret`; draws `한` (SeaGreen) / `A` (SlateGray), 9pt, at `Caret.CalculateCaretRectangle().Right + 2` minus `TextView.ScrollOffset`. Only while `TextArea.IsFocused`.
+- Redraw: `Caret.PositionChanged` → `InvalidateLayer`; `DispatcherTimer` 150 ms polls `ImeState.IsKorean`, invalidates + raises `Changed` only on change. Probe logs `ImeState  한|A`.
+- `ImeState.IsKorean(TopLevel) -> bool?` (null = unknown → no badge):
+  | OS | source | Korean when |
+  |---|---|---|
+  | Windows | `imm32` `ImmGetContext(hwnd)` + `ImmGetConversionStatus` | `conversion & IME_CMODE_NATIVE (1)`; no context (IME disabled, e.g. `PhysicalImeOff`) → false |
+  | macOS | Carbon `TISCopyCurrentKeyboardInputSource` → `kTISPropertyInputSourceID` (via `NativeLibrary.GetExport`) → `CFStringGetCString` UTF-8 | ID contains `Korean` (`com.apple.inputmethod.Korean.*`); third-party IMEs (Gureum) not matched |
+  | other | — | null |
+- `CFStringGetCString` returns `Boolean` (1 byte) → `[return: MarshalAs(UnmanagedType.U1)]`. Release the TIS source with `CFRelease`; the property CFString is not owned.
+- Known: badge overlaps preedit while composing. On macOS `PhysicalImeOff` still shows `한` (OS source unchanged); on Windows it shows `A` (context detached).
+- Upgrade path if polling lag shows: Windows `WM_IME_NOTIFY`/`IMN_SETCONVERSIONMODE` via `Win32Properties.AddWndProcHookCallback`; macOS `kTISNotifySelectedKeyboardInputSourceChanged`.
+- Verified: builds on Windows (0 warnings). Runtime unverified on both OS.
+
 ## Cross-OS notes
-- No P/Invoke. All APIs used are Avalonia cross-platform.
+- P/Invoke only in `desktop/ImeIndicator.cs`, guarded by `OperatingSystem.IsWindows()/IsMacOS()`. Everything else is Avalonia cross-platform.
 - Expected platform differences to watch (unverified hypotheses, write results into README):
   - Windows IME may deliver `Key.ImeProcessed` with a real `PhysicalKey`.
   - macOS may swallow Esc while marked text exists (cancels composition, no KeyDown).

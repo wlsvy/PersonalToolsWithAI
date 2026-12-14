@@ -27,6 +27,8 @@ editor/
     KeyNormalizer.cs            KeyEventArgs -> VimKey (+ strategy switch for probe)
     AvaloniaEditBuffer.cs       IVimBuffer over AvaloniaEdit TextArea/Document (stage 3)
     ProbeWindow.axaml(.cs)      editor + mode label + event log (stage 1)
+    PreeditInputMethodClient.cs inline Hangul preedit (stage 1)
+    ImeIndicator.cs             한/A badge right of the caret; OS IME state via P/Invoke (stage 1)
 ```
 Key decoding split: `desktop/KeyNormalizer` turns `KeyEventArgs` into a chord (base char + modifiers); `core/VimKey.FromChord` owns what the chord means to vim (tested in core.tests).
 
@@ -36,7 +38,7 @@ Key decoding split: `desktop/KeyNormalizer` turns `KeyEventArgs` into a chord (b
 - No TextMate package.
 
 ## Cross-OS rules (repo CLAUDE.md)
-- No P/Invoke in stages 1–3 unless extensibility answer #3 says so; then guard with `OperatingSystem.IsMacOS()/IsWindows()`.
+- P/Invoke only where Avalonia has no API, guarded with `OperatingSystem.IsMacOS()/IsWindows()`. Current use: IME state badge (`desktop/ImeIndicator.cs`, see ime.ai.md). OS input-source switching only if extensibility answer #3 says so.
 - Modifiers: treat `KeyModifiers.Control` as vim `C-` on both OS. `Meta` (mac Cmd / Win key) is never a vim key — pass through so OS shortcuts (Cmd+Q, Cmd+C) still work.
 - Report in the final answer which OS was actually tested.
 

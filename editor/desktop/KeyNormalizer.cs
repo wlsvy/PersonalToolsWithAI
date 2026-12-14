@@ -12,6 +12,8 @@ enum Strategy
     Physical,
     /// e.PhysicalKey, and the editor's IME is turned off while in normal mode.
     PhysicalImeOff,
+    /// e.PhysicalKey with the IME left on (still Korean), but compositions started in normal mode are reset and not drawn.
+    PhysicalImeReset,
 }
 
 static class KeyNormalizer

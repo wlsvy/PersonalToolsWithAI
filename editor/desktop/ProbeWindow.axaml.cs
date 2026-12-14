@@ -15,6 +15,7 @@ public partial class ProbeWindow : Window
     readonly ObservableCollection<string> _log = [];
     bool _insert;
     Strategy _strategy = Strategy.Physical;
+    readonly PreeditInputMethodClient _ime;
 
     public ProbeWindow()
     {
@@ -28,7 +29,10 @@ public partial class ProbeWindow : Window
         area.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
         // Shows whether IME text actually landed in the document.
         Editor.Document.Changed += (_, e) => Add($"DocChange -{e.RemovalLength} +\"{Show(e.InsertedText.Text)}\"");
-        new PreeditInputMethodClient(area).PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
+        _ime = new PreeditInputMethodClient(area);
+        _ime.PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
+        _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
+        new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
         Opened += (_, _) =>
         {
             SetMode(insert: false);
@@ -104,6 +108,7 @@ public partial class ProbeWindow : Window
         _insert = insert;
         Editor.TextArea.OverstrikeMode = !insert; // block caret in normal mode
         if (_strategy == Strategy.PhysicalImeOff) InputMethod.SetIsInputMethodEnabled(Editor.TextArea, insert);
+        _ime.DiscardComposition = !insert && _strategy == Strategy.PhysicalImeReset;
         UpdateStatus();
     }
 

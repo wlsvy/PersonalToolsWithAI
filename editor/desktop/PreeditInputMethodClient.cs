@@ -77,9 +77,23 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
         }
     }
 
+    /// When set (normal mode, Strategy.PhysicalImeReset), any composition the IME starts is reset at once and never drawn,
+    /// so the IME stays Korean but normal-mode keys leave no jamo behind. Whether the OS cancels or commits on reset
+    /// varies; a commit arrives as TextInput, which normal mode blocks.
+    public bool DiscardComposition { get; set; }
+
+    /// Raised when a composition was reset because DiscardComposition is set.
+    public event Action<string>? CompositionDiscarded;
+
     public override void SetPreeditText(string? preeditText)
     {
         var text = string.IsNullOrEmpty(preeditText) ? null : preeditText;
+        if (DiscardComposition && text != null)
+        {
+            CompositionDiscarded?.Invoke(text);
+            RequestReset();
+            text = null;
+        }
         if (text == _generator.Text) return;
         _generator.Text = text;
         _generator.Offset = _area.Caret.Offset;

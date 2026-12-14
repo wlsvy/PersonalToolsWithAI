@@ -16,9 +16,10 @@ Updated: 2026-12-14
 editor/core/VimKey.cs                       FromChord(base char, shift, ctrl, meta) -> vim token | null
 editor/core.tests/VimKeyTests.cs            9 cases, passing
 editor/desktop/Program.cs                   App + AvaloniaEdit Fluent theme include
-editor/desktop/KeyNormalizer.cs             Strategy {Symbol, Physical, PhysicalImeOff}; KeyEventArgs -> chord
+editor/desktop/KeyNormalizer.cs             Strategy {Symbol, Physical, PhysicalImeOff, PhysicalImeReset}; KeyEventArgs -> chord
 editor/desktop/ProbeWindow.axaml(.cs)       editor + event log; NORMAL hjkl/i, INSERT Esc/Ctrl-[; F2 cycles strategy
-editor/desktop/PreeditInputMethodClient.cs  replaces AvaloniaEdit IME client; inline zero-length preedit element
+editor/desktop/PreeditInputMethodClient.cs  replaces AvaloniaEdit IME client; inline zero-length preedit element; DiscardComposition (RequestReset) for PhysicalImeReset
+editor/desktop/ImeIndicator.cs              한/A badge right of caret; Windows imm32 / macOS TIS, polled 150 ms
 ```
 
 ## Verified
@@ -27,7 +28,8 @@ editor/desktop/PreeditInputMethodClient.cs  replaces AvaloniaEdit IME client; in
 - Instance handler on `TextInputMethodClientRequestedEvent` does override AvaloniaEdit's class handler (macOS called our `SetPreeditText`).
 
 ## Not verified
-- Anything on Windows.
+- Anything on Windows (IME badge only built there).
+- IME badge at runtime on either OS.
 - ime.md checklist items 1–5 on either OS.
 
 ## Findings worth upstreaming (AvaloniaEdit 12.0.0)
