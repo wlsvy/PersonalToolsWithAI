@@ -245,10 +245,12 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
 
     /// The "Starred" row: starred entries of the current view.
     public bool IsStarred { get; init; }
-    /// Keyword group (keywords.md) for a row under a feed: that feed's entries whose title matches the group.
+    /// Keyword group (keywords.md) for a row under a folder (FeedId null: the folder's direct feeds, folder path in Category)
+    /// or under a top-level feed: those entries whose title matches the group.
     public string? Keyword { get; init; }
     public bool IsKeyword => Keyword != null;
-    public string Key => IsStarred ? "starred" : FeedId is { } id ? Keyword is { } k ? $"f{id}k{k}" : $"f{id}" : Group is { } g ? "c" + g : "all";
+    public string Key => IsStarred ? "starred" : Keyword is { } k ? (FeedId is { } i ? $"f{i}" : "c" + Category) + "k" + k
+        : FeedId is { } id ? $"f{id}" : Group is { } g ? "c" + g : "all";
     public bool IsGroup => Group != null;
     public bool IsPictures => ViewOf(Category) == "pictures";
     public bool IsVideos => ViewOf(Category) == "videos";

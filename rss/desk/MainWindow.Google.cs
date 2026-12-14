@@ -35,7 +35,8 @@ partial class MainWindow
     [
         .. TabShortcuts,
         new("", "목록", true),
-        new("j / k", "아래 / 위"),
+        new("j / k", "본문 스크롤 아래 / 위"),
+        new("J / K", "다음 / 이전 글"),
         new("m", "읽음 전환 (선택 전부)"),
         new("s", "즐겨찾기"),
         new("gx", "링크 열기"),

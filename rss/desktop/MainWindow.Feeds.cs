@@ -56,8 +56,8 @@ partial class MainWindow
         var starred = node?.IsStarred == true;
         if (reset) SetGridMode(node is { Key: "all" } || starred ? _view is "pictures" or "videos" : node?.IsMedia == true);
         // Starred lists read entries too: the unread-only filter doesn't apply there.
-        var page = node is { Keyword: { } kw, FeedId: { } fid }
-            ? await KeywordPage(fid, kw, UnreadOnly.IsChecked == true)
+        var page = node is { IsKeyword: true }
+            ? await KeywordPage(node, UnreadOnly.IsChecked == true)
             : await _api.Entries(node?.FeedId, category, exclude, UnreadOnly.IsChecked == true && !starred, reset ? null : _next,
                 _oldestFirst, starred);
         if (reset) _entries.Clear();

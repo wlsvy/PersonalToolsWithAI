@@ -208,6 +208,13 @@ public partial class MainWindow : Window
         EntryList.ContainerFromIndex(EntryList.SelectedIndex)?.Focus();
     }
 
+    /// j/k: scroll the reader body; with no reader showing (grid mode, nothing open) they move the selection instead.
+    void ScrollBody(int dir)
+    {
+        if (!Reader.IsVisible || GridMode) { MoveSelection(dir); return; }
+        BodyScroll.Offset = BodyScroll.Offset.WithY(Math.Clamp(BodyScroll.Offset.Y + dir * 60, 0, Math.Max(0, BodyScroll.Extent.Height - BodyScroll.Viewport.Height)));
+    }
+
     void UpdateStarButton() => StarButton.Content = _current?.Starred == true ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기";
 
     async void OnOpen(object? sender, RoutedEventArgs e)
@@ -239,10 +246,10 @@ public partial class MainWindow : Window
         if (_api == null || SelectedNode?.IsStarred == true || MarketsPage.IsVisible) return;
         await Run(async () =>
         {
-            if (SelectedNode is { Keyword: { } kw, FeedId: { } fid })
+            if (SelectedNode is { IsKeyword: true } row)
             {
-                // Keyword row: only the feed's unread entries matching the group.
-                var ids = (await KeywordPage(fid, kw, unread: true)).Entries.Select(e => e.Id).ToList();
+                // Keyword row: only its unread entries matching the group.
+                var ids = (await KeywordPage(row, unread: true)).Entries.Select(e => e.Id).ToList();
                 await Task.WhenAll(ids.Select(id => _api.Patch(id, read: true)));
                 _readSinceScan.UnionWith(ids);
             }

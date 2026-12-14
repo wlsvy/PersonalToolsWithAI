@@ -1,6 +1,6 @@
 namespace RssDesktop;
 
-/// Keyword groups (Keywords.cs) shown as child rows under each feed that has unread entries matching them.
+/// Keyword groups (Keywords.cs) shown as child rows under each folder (or folderless feed) with unread entries matching them.
 partial class MainWindow
 {
     /// feed id → group → ids of unread entries matching it at scan time. null = scan on the next LoadFeeds.
@@ -33,18 +33,29 @@ partial class MainWindow
         _keywordHits = hits;
     }
 
+    /// Keyword rows go under each folder (covering the feeds directly in it) and under top-level feeds that have no folder.
     async Task AddKeywordNodes(List<FeedNode> roots, ISet<string> expanded, ISet<string> hadKeywords)
     {
         if (_keywordHits == null || _keywordVersion != Keywords.Version) await ScanKeywords();
-        foreach (var feed in roots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.FeedId != null).ToList())
+        foreach (var folder in roots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.IsGroup).ToList())
+            folder.Children.InsertRange(0, KeywordRows(DirectFeeds(folder), null, folder.Category));
+        foreach (var feed in roots.Where(n => n.FeedId != null))
         {
-            if (!_keywordHits!.TryGetValue(feed.FeedId!.Value, out var byGroup)) continue;
-            foreach (var g in Keywords.Groups.Where(g => byGroup.ContainsKey(g.Name)))
-                feed.Children.Add(new FeedNode(g.Name, feed.FeedId, null, feed.Category, byGroup[g.Name].Count(id => !_readSinceScan.Contains(id)), "")
-                    { Keyword = g.Name });
+            feed.Children.AddRange(KeywordRows([feed.FeedId!.Value], feed.FeedId, feed.Category));
             // New keyword rows show expanded; a feed the user collapsed stays collapsed.
             if (feed.Children.Count > 0) feed.IsExpanded = expanded.Contains(feed.Key) || !hadKeywords.Contains(feed.Key);
         }
+    }
+
+    static List<long> DirectFeeds(FeedNode folder) => [.. folder.Children.Where(c => c is { FeedId: not null, IsKeyword: false }).Select(c => c.FeedId!.Value)];
+
+    /// One row per group that matched any of the feeds at scan time; the count drops as entries are read.
+    List<FeedNode> KeywordRows(List<long> feeds, long? feedId, string category)
+    {
+        var hits = feeds.Select(id => _keywordHits!.GetValueOrDefault(id)).OfType<Dictionary<string, HashSet<long>>>().ToList();
+        return [.. Keywords.Groups.Where(g => hits.Any(h => h.ContainsKey(g.Name))).Select(g =>
+            new FeedNode(g.Name, feedId, null, category, hits.SelectMany(h => h.GetValueOrDefault(g.Name) ?? []).Count(id => !_readSinceScan.Contains(id)), "")
+                { Keyword = g.Name })];
     }
 
     void TrackRead(EntryItem item, bool read)
@@ -53,15 +64,18 @@ partial class MainWindow
         else _readSinceScan.Remove(item.Dto.Id);
     }
 
-    /// All of a feed's entries (unread or not, per the filter) whose title matches the group; one page, no "더 보기".
-    async Task<Page> KeywordPage(long feedId, string group, bool unread)
+    /// A keyword row's entries (unread or not, per the filter) whose title matches the group; one page, no "더 보기".
+    async Task<Page> KeywordPage(FeedNode row, bool unread)
     {
+        // Folder rows list the folder's direct feeds; the category query also returns subfolders, filtered out here.
+        var folder = row.FeedId == null ? _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).First(n => n.Group == row.Category) : null;
+        var feeds = folder != null ? DirectFeeds(folder) : [row.FeedId!.Value];
         var list = new List<EntryDto>();
         string? next = null;
         do
         {
-            var page = await _api!.Entries(feedId, null, null, unread, next, _oldestFirst, limit: 200);
-            list.AddRange(page.Entries.Where(e => Keywords.Match(e.Title).Contains(group)));
+            var page = await _api!.Entries(row.FeedId, folder?.Group, null, unread, next, _oldestFirst, limit: 200);
+            list.AddRange(page.Entries.Where(e => feeds.Contains(e.FeedId) && Keywords.Match(e.Title).Contains(row.Keyword!)));
             next = page.Next;
         } while (next != null && list.Count < 1000);
         return new Page(list, null);
