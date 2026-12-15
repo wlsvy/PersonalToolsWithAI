@@ -1,6 +1,6 @@
 // Subtle animated metallic liquid-glass surface drawn behind the editor text (E29, E30).
 // Uses a low-saturation, high-lightness weather-tinted sheet base for readability, paired with
-// bottom-up metallic color diffusion and two sculpted animated corner waves (pure Avalonia vector drawing).
+// bottom-up metallic color diffusion and one sculpted animated corner wave per corner (pure Avalonia vector drawing).
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -87,8 +87,7 @@ public sealed class EditorSurfaceBackdrop : Control
 
     static readonly (double ScaleX, double ScaleY, double Phase, double FillAlpha, double RimAlpha, double SpecAlpha)[] Layers =
     [
-        (1.00, 1.00, 0.00, 0.16, 0.17, 0.56),
-        (0.74, 0.72, 0.85, 0.25, 0.23, 0.78),
+        (1.00, 1.00, 0.00, 0.25, 0.23, 0.78),
     ];
 
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
@@ -156,7 +155,7 @@ public sealed class EditorSurfaceBackdrop : Control
             Math.Max(w * 0.48, 270) * breathe, Math.Max(h * 0.46, 230) * breathe,
             pal.RightCore, pal.RightMid, 0.46 * bloomGain);
 
-        // 3. Two-layer sculpted animated metallic waves nestled in the bottom-left and bottom-right corners.
+        // 3. Single-layer sculpted animated metallic waves nestled in the bottom-left and bottom-right corners.
         var spanX = Math.Clamp(w * 0.42, 170, 470);
         var spanY = Math.Clamp(h * 0.30, 115, 265);
         DrawCornerWaves(ctx, w, h, spanX * 0.98, spanY * 0.96, isRight: false, dark,
@@ -241,7 +240,7 @@ public sealed class EditorSurfaceBackdrop : Control
             ctx.DrawGeometry(null, new Pen(FadeEnds(innerPts[0], innerPts[^1], specColor, specAlpha), 1.45, lineCap: PenLineCap.Round), specGeo);
 
             // Slow traveling metallic glint along the inner ridge.
-            if (l == 1)
+            if (l == 0)
             {
                 var glintU = 0.26 + 0.38 * (0.5 + 0.5 * Math.Sin(_t * 0.30 + phase));
                 var idx = Math.Clamp((int)(glintU * steps), 1, steps - 1);

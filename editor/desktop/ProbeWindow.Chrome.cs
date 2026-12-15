@@ -42,7 +42,11 @@ public partial class ProbeWindow
                 MenuItem($"명령어 팔레트 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+Shift+P)", () => ShowList(null, _commands)),
             },
         };
-        ActualThemeVariantChanged += (_, _) => RefreshFrameTitles();
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            RefreshFrameTitles();
+            if (_current != null) RefreshBuffers();
+        };
         SetScene(WeatherService.IsDaytimeByClock() ? Scene.Clear : Scene.Night); // until the first weather fetch
     }
 

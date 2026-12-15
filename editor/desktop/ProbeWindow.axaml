@@ -108,7 +108,7 @@
       </Setter>
     </Style>
     <Style Selector="Border.tocRow">
-      <Setter Property="Padding" Value="8,7" />
+      <Setter Property="Padding" Value="8,5" />
       <Setter Property="BorderThickness" Value="3,0,0,0" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Background" Value="Transparent" />
@@ -229,6 +229,11 @@
               <Panel>
                 <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
                                ShowLineNumbers="True" Padding="6" Background="Transparent" />
+                <!-- Sticky scroll: the parent headings of the first visible line, pinned over the text (ProbeWindow.Outline.cs). -->
+                <Border x:Name="StickyBar" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource EditorBg}"
+                        BorderBrush="{DynamicResource PaneBorder}" BorderThickness="0,0,0,1">
+                  <StackPanel x:Name="StickyList" />
+                </Border>
                 <!-- Start-up dashboard (weather) over the editor; keys still go to the editor (ProbeWindow.Dashboard.cs). -->
                 <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
                   <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />

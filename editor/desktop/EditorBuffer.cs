@@ -73,6 +73,7 @@ sealed class Settings
     /// Buffer tab folded to its icon rail (Space e).
     public bool? SidebarFolded { get; set; }
     public bool? LineNumbers { get; set; }
+    public bool? StickyScroll { get; set; }
     /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
     public List<WeatherPlace>? WeatherPlaces { get; set; }
 

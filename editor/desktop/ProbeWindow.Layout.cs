@@ -22,6 +22,7 @@ public partial class ProbeWindow
         if (_settings.LogWidth is { } right) _rightWidth = Math.Max(RightMin, right);
         SetSidebarFolded(_settings.SidebarFolded ?? false);
         Editor.ShowLineNumbers = _settings.LineNumbers ?? true;
+        _sticky = _settings.StickyScroll ?? true;
         // E23: the image panel is the default; an unknown value falls back to it too.
         SetRightPanel(_settings.RightPanel is RightLog or RightToc or RightNone ? _settings.RightPanel : RightImages);
         Closed += (_, _) =>
@@ -30,6 +31,7 @@ public partial class ProbeWindow
             _settings.SidebarWidth = _sidebarWidth;
             _settings.SidebarFolded = _sidebarFolded;
             _settings.LineNumbers = Editor.ShowLineNumbers;
+            _settings.StickyScroll = _sticky;
             if (_rightPanel != RightNone) _rightWidth = columns[RightColumn].ActualWidth;
             _settings.LogWidth = _rightWidth;
             _settings.RightPanel = _rightPanel;

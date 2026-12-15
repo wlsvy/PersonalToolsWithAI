@@ -22,6 +22,54 @@ public partial class ProbeWindow
         Editor.TextChanged += (_, _) => Restart(_tocRefresh);
         Editor.DocumentChanged += (_, _) => RefreshOutline();
         Editor.TextArea.Caret.PositionChanged += (_, _) => Restart(_tocFollow);
+        _stickyRefresh = Debounce(TimeSpan.FromMilliseconds(400), () => RefreshSticky(recompute: true));
+        Editor.TextChanged += (_, _) => Restart(_stickyRefresh);
+        Editor.DocumentChanged += (_, _) => RefreshSticky(recompute: true);
+        Editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => RefreshSticky(recompute: false);
+    }
+
+    // ---- sticky scroll
+    bool _sticky = true;
+    List<Heading> _stickyHeadings = [], _stickyShown = [];
+    DispatcherTimer? _stickyRefresh;
+
+    void ToggleSticky()
+    {
+        _sticky = !_sticky;
+        RefreshSticky(recompute: true);
+        Toast(_sticky ? "스티키 스크롤 켜짐" : "스티키 스크롤 꺼짐");
+    }
+
+    /// recompute: re-read the headings (text changed / buffer switched); scrolling only re-picks the chain.
+    /// ponytail: the first visible line is measured without the bar's own height, so the top line under the bar can be one pinned row off.
+    void RefreshSticky(bool recompute)
+    {
+        if (_current is null) return;
+        if (recompute) _stickyHeadings = _sticky && IsMarkdown(_current) ? MarkdownOutline.Find(Editor.Document.Text) : [];
+        var view = Editor.TextArea.TextView;
+        // The scroll event fires while a buffer swaps documents: the Document property is already the new one but the view's
+        // internals are not, and GetDocumentLineByVisualTop throws. DocumentChanged refreshes right after the swap.
+        int top;
+        try { top = view.GetDocumentLineByVisualTop(view.ScrollOffset.Y)?.LineNumber ?? 1; }
+        catch (InvalidOperationException) { return; }
+        var chain = _sticky && !Dashboard.IsVisible ? MarkdownOutline.Sticky(_stickyHeadings, top) : [];
+        if (chain.SequenceEqual(_stickyShown) && !recompute) return;
+        _stickyShown = chain;
+        StickyBar.IsVisible = chain.Count > 0;
+        StickyList.Children.Clear();
+        var brush = this.TryFindResource("MdHeading", ActualThemeVariant, out var b) && b is IBrush hb ? hb : Brushes.SteelBlue;
+        for (var i = 0; i < chain.Count; i++)
+        {
+            var h = chain[i];
+            var row = new Border
+            {
+                Padding = new Thickness(46 + i * 14, 3, 8, 3), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand), Background = Brushes.Transparent,
+                Child = new TextBlock { Text = h.Title, FontSize = 14, FontWeight = FontWeight.Bold, Foreground = brush, TextTrimming = TextTrimming.CharacterEllipsis },
+            };
+            var line = h.Line;
+            row.Tapped += (_, _) => GoToLine(line);
+            StickyList.Children.Add(row);
+        }
     }
 
     void RefreshOutline(bool force = false)
@@ -55,9 +103,12 @@ public partial class ProbeWindow
             var text = new TextBlock
             {
                 Text = h.Title, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis,
-                FontWeight = h.Level == top ? FontWeight.Bold : FontWeight.SemiBold,
+                FontWeight = FontWeight.Normal,
             };
             ToolTip.SetTip(text, h.Title);
+            // Chunking aid: a line above every top-level heading except the first.
+            if (h.Level == top && h != headings[0])
+                TocList.Children.Add(new Border { Classes = { "divider" }, Height = 1, Margin = new Thickness(4, 8) });
             var row = new Border { Classes = { "tocRow" }, Margin = new Thickness((h.Level - top) * 14, 0, 0, 0), Child = new DockPanel { Children = { Marker(h.Level - top, muted), text } } };
             var line = h.Line;
             row.Tapped += (_, _) => GoToLine(line);

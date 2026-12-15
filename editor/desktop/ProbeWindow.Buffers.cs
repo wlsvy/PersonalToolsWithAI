@@ -17,10 +17,10 @@ public partial class ProbeWindow
     static readonly Geometry MarkdownIcon = Geometry.Parse("M20.56 18H3.44C2.65 18 2 17.37 2 16.59V7.41C2 6.63 2.65 6 3.44 6H20.56C21.35 6 22 6.63 22 7.41V16.59C22 17.37 21.35 18 20.56 18M6.81 15.19V11.53L8.73 13.88L10.65 11.53V15.19H12.58V8.81H10.65L8.73 11.16L6.81 8.81H4.89V15.19H6.81M19.69 12H17.77V8.81H15.85V12H13.92L16.81 15.28L19.69 12Z");
     static readonly Geometry CodeIcon = Geometry.Parse("M14.6,16.6L19.2,12L14.6,7.4L16,6L22,12L16,18L14.6,16.6M9.4,16.6L4.8,12L9.4,7.4L8,6L2,12L8,18L9.4,16.6Z");
     static readonly Geometry FileIcon = Geometry.Parse("M13,9H18.5L13,3.5V9M6,2H14L20,8V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V4C4,2.89 4.89,2 6,2M15,18V16H6V18H15M18,14V12H6V14H18Z");
-    static readonly IBrush FolderBrush = new SolidColorBrush(Color.Parse("#4F8FE6"));
-    static readonly IBrush MarkdownBrush = new SolidColorBrush(Color.Parse("#7FA7D9"));
-    static readonly IBrush CodeBrush = new SolidColorBrush(Color.Parse("#9B7FD1"));
-    static readonly IBrush FileBrush = new SolidColorBrush(Color.Parse("#6FAF6A"));
+    // Sidebar icons are one ink color: near-black on the light theme, light gray on the dark one (RefreshBuffers runs on theme change).
+    static readonly IBrush InkLight = new SolidColorBrush(Color.Parse("#2B2F36"));
+    static readonly IBrush InkDark = new SolidColorBrush(Color.Parse("#D4D8DF"));
+    IBrush Ink => ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? InkDark : InkLight;
     static readonly string[] CodeExtensions = [".cs", ".axaml", ".xaml", ".csproj", ".json", ".js", ".ts", ".lua", ".py", ".go", ".sh", ".ps1", ".html", ".css", ".xml", ".yml", ".yaml", ".toml", ".sql"];
 
     readonly Settings _settings = Settings.Load();
@@ -113,7 +113,7 @@ public partial class ProbeWindow
         var rows = FoldedView(BufferTree.Build(_cwd, _buffers.Select(b => (b.Id, b.Path)))).Select(r =>
         {
             var buffer = r.BufferId is { } id ? _buffers.First(b => b.Id == id) : null;
-            var (icon, brush) = r.IsDirectory ? (FolderIcon, FolderBrush) : IconFor(r.Label);
+            var (icon, brush) = r.IsDirectory ? (FolderIcon, Ink) : IconFor(r.Label);
             return new SidebarRow(r.Prefix, r.Label, icon, brush, buffer == _current ? FontWeight.Bold : FontWeight.Medium,
                 buffer != null ? $"#{buffer.Id}" : "", buffer?.IsModified == true ? "●" : "", r.BufferId,
                 r.IsDirectory ? (_foldedDirs.Contains(r.Key) ? "▸" : "▾") : "", r.IsDirectory ? r.Key : null);
@@ -135,10 +135,10 @@ public partial class ProbeWindow
         UpdateStatus();
     }
 
-    static (Geometry, IBrush) IconFor(string name)
+    (Geometry, IBrush) IconFor(string name)
     {
         var ext = Path.GetExtension(name).ToLowerInvariant();
-        return ext == ".md" ? (MarkdownIcon, MarkdownBrush) : CodeExtensions.Contains(ext) ? (CodeIcon, CodeBrush) : (FileIcon, FileBrush);
+        return ext == ".md" ? (MarkdownIcon, Ink) : CodeExtensions.Contains(ext) ? (CodeIcon, Ink) : (FileIcon, Ink);
     }
 
     string Relative(string path)

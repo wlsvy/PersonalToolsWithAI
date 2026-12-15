@@ -42,6 +42,10 @@ sealed class MarkdownModel(Func<bool> enabled)
 
     /// What is concealed off the caret line: link brackets + URL, and the ** / * / _ around emphasis (E26).
     public static bool Hides(MdStyle style) => style is MdStyle.LinkHidden or MdStyle.Marker;
+
+    /// What the concealer replaces: Hides, plus the "## " of a heading, which keeps its width as blank space so the title
+    /// stays where it was (the caret and vim motions still treat it as ordinary text; see IsConcealed).
+    public static bool Conceals(MdStyle style) => Hides(style) || style == MdStyle.HeadingMarker;
 }
 
 /// Conceals "[" and "](url)" of links on every line except revealed ones, so only the title shows.
@@ -54,7 +58,7 @@ sealed class MarkdownConcealer(MarkdownModel model) : VisualLineElementGenerator
         if (!model.Enabled || model.Revealed(line.LineNumber) || model.Line(CurrentContext.Document, line.LineNumber) is not { } md) return -1;
         var first = -1;
         foreach (var s in md.Spans) // spans are grouped by kind, not sorted: take the nearest one
-            if (MarkdownModel.Hides(s.Style) && line.Offset + s.Start >= startOffset && (first < 0 || line.Offset + s.Start < first))
+            if (MarkdownModel.Conceals(s.Style) && line.Offset + s.Start >= startOffset && (first < 0 || line.Offset + s.Start < first))
                 first = line.Offset + s.Start;
         return first;
     }
@@ -63,12 +67,13 @@ sealed class MarkdownConcealer(MarkdownModel model) : VisualLineElementGenerator
     {
         var line = CurrentContext.VisualLine.FirstDocumentLine;
         var md = model.Line(CurrentContext.Document, line.LineNumber);
-        var span = md?.Spans.FirstOrDefault(s => MarkdownModel.Hides(s.Style) && line.Offset + s.Start == offset);
-        return span is { Length: > 0 } s ? new ConcealedElement(s.Length) : null;
+        var span = md?.Spans.FirstOrDefault(s => MarkdownModel.Conceals(s.Style) && line.Offset + s.Start == offset);
+        return span is { Length: > 0 } s ? new ConcealedElement(s.Length, s.Style == MdStyle.HeadingMarker ? new string(' ', s.Length) : "​") : null;
     }
 
     // A zero-width space stands in for the hidden text (AvaloniaEdit 12 throws on an empty FormattedTextElement text).
-    sealed class ConcealedElement(int documentLength) : FormattedTextElement("​", documentLength);
+    // Heading markers are replaced by as many spaces instead, so the title keeps its indentation.
+    sealed class ConcealedElement(int documentLength, string text) : FormattedTextElement(text, documentLength);
 }
 
 /// Text styles: heading sizes, bold / italic, dimmed markers, inline code, list markers. Layout-affecting changes
@@ -141,15 +146,19 @@ sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush)
 {
     public KnownLayer Layer => KnownLayer.Background;
 
-    /// Heading band: the level's color at the left edge, fading to transparent at the right.
-    static IBrush FadeOut(IBrush solid) => solid is ISolidColorBrush s
-        ? new LinearGradientBrush
+    /// Heading band: the level's color at the left blends into the same color turned 40° around the hue wheel at the right.
+    static IBrush Blend(IBrush solid)
+    {
+        if (solid is not ISolidColorBrush s) return solid;
+        var hsv = s.Color.ToHsv();
+        var other = new HsvColor(hsv.A, (hsv.H + 40) % 360, hsv.S, hsv.V).ToRgb();
+        return new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-            GradientStops = [new GradientStop(s.Color, 0), new GradientStop(Color.FromArgb(0, s.Color.R, s.Color.G, s.Color.B), 1)],
-        }
-        : solid;
+            GradientStops = [new GradientStop(s.Color, 0), new GradientStop(other, 1)],
+        };
+    }
 
     public void Draw(TextView textView, DrawingContext ctx)
     {
@@ -162,7 +171,8 @@ sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush)
             var top = visual.VisualTop - textView.ScrollOffset.Y;
             var band = new Rect(0, top, textView.Bounds.Width, visual.Height);
             if (md.InCode) ctx.FillRectangle(codeBg, band);
-            else if (md.Spans is [{ Style: MdStyle.HeadingMarker, Level: var level }, ..]) ctx.FillRectangle(FadeOut(brush($"MdH{level}Bg")), band);
+            else if (md.Spans is [{ Style: MdStyle.HeadingMarker, Level: var level }, ..])
+                ctx.DrawRectangle(Blend(brush($"MdH{level}Bg")), null, new RoundedRect(new Rect(3, top + 1, Math.Max(0, band.Width - 6), Math.Max(0, band.Height - 2)), 7));
             foreach (var column in md.Guides)
             {
                 // +0.5: crisp 1px line on the pixel grid.

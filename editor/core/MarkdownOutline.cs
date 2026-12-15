@@ -33,6 +33,21 @@ public static class MarkdownOutline
         return found;
     }
 
+    /// Sticky scroll: the headings to pin above the text whose first visible line is topLine, outermost first.
+    /// A heading that is itself the top line is not pinned (it is already visible), only its parents are.
+    public static List<Heading> Sticky(IReadOnlyList<Heading> headings, int topLine, int max = 3)
+    {
+        var chain = new List<Heading>();
+        var i = Current(headings, topLine);
+        if (i < 0) return chain;
+        var level = int.MaxValue;
+        if (headings[i].Line == topLine) level = headings[i].Level;
+        else { chain.Add(headings[i]); level = headings[i].Level; }
+        for (var j = i - 1; j >= 0 && level > 1; j--)
+            if (headings[j].Level < level) { chain.Insert(0, headings[j]); level = headings[j].Level; }
+        return chain.TakeLast(max).ToList();
+    }
+
     /// The heading the caret is under: the last one at or above its line; -1 before the first heading.
     public static int Current(IReadOnlyList<Heading> headings, int caretLine)
     {
