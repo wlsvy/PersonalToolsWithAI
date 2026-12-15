@@ -142,11 +142,14 @@
           <TextBlock x:Name="TitleText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" IsHitTestVisible="False" />
         </Panel>
       </Border>
+      <!-- Line between the title bar and the panes below. -->
+      <Border Classes="divider" DockPanel.Dock="Top" Height="1" IsVisible="{Binding #TitleBar.IsVisible}" />
       <Border DockPanel.Dock="Bottom" Padding="10,4"
               BorderBrush="{DynamicResource PaneBorder}" BorderThickness="0,1,0,0">
         <TextBlock x:Name="Status" FontFamily="Menlo, Consolas, monospace" FontSize="12" />
       </Border>
-      <Panel>
+      <!-- ClipToBounds: the editor sheet's shadow must not spill up onto the title bar. -->
+      <Panel ClipToBounds="True">
         <Grid x:Name="Layout" ColumnDefinitions="280,1,*,1,480">
           <!-- Vertical tab: open buffers as a folder tree under the working directory; Space e folds it to an icon rail (E17). -->
           <DockPanel Grid.Column="0">

@@ -55,6 +55,12 @@ public partial class ProbeWindow
         Toast(Editor.WordWrap ? "줄바꿈 켜짐" : "줄바꿈 꺼짐");
     }
 
+    void ToggleLineNumbers()
+    {
+        Editor.ShowLineNumbers = !Editor.ShowLineNumbers;
+        Toast(Editor.ShowLineNumbers ? "줄 번호 켜짐" : "줄 번호 꺼짐");
+    }
+
     void ToggleMarkdown()
     {
         _markdownOn = !_markdownOn;

@@ -43,6 +43,7 @@ public partial class ProbeWindow
             new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
             new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1), "Previous buffer"),
             new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
+            new(() => Editor.ShowLineNumbers ? "줄 번호 끄기" : "줄 번호 켜기", ToggleLineNumbers, "Toggle line numbers number gutter"),
             new(() => Editor.WordWrap ? "줄바꿈 끄기 (Space vw)" : "줄바꿈 켜기 (Space vw)", ToggleWrap, "Toggle text wrap word wrap line wrapping"),
             new(() => _markdownOn ? "마크다운 꾸밈 끄기" : "마크다운 꾸밈 켜기", ToggleMarkdown, "Markdown render highlight toggle"),
             new(() => _rightPanel == RightImages ? "이미지 패널 닫기" : "이미지 패널 열기", () => ToggleRightPanel(RightImages), "Image panel pictures toggle"),
