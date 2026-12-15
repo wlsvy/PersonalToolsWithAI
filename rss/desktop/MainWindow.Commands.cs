@@ -40,6 +40,8 @@ partial class MainWindow
         new("yb", "본문 복사", async () => await CopyText(_current == null ? null : _readerText, "본문")),
         new("ys", "요약문 복사", async () => await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Summary), "요약문")),
         new("yt", "번역문 복사", async () => await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Translation), "번역문")),
+        // The label closes when the palette opens, so keyboard only.
+        new("yl", "번역 라벨 복사", async () => await CopyText(_tipResult, "번역 라벨"), InPalette: false),
         new("f", "문장 골라 선택", StartHop),
         new(":", "명령 팔레트", OpenPalette, InPalette: false),
         new("?", "단축키 도움말", () => Status.Text = ShortcutHelp),

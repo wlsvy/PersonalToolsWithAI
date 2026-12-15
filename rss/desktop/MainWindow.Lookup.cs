@@ -13,7 +13,7 @@ namespace RssDesktop;
 ///   text selected in the body or a comment → the selection translated
 ///   otherwise → the English word under the pointer: dictionary meanings, the word outlined with a thin dotted box
 /// (`T` is the whole-article translation in the side panel.) The label stays after t is let go; moving off the word
-/// (or, for a selection, moving the pointer), clicking, another key or leaving the window closes it.
+/// (or, for a selection, moving the pointer), clicking, another key or leaving the window closes it. `yl` copies it.
 /// The label sits right-below the pointer and flips left/up at the screen edge (Popup constraint adjustment).
 partial class MainWindow
 {
@@ -24,6 +24,7 @@ partial class MainWindow
     Point _pointer, _tipAt;           // pointer, relative to the window; where the selection label opened
     (SelectableTextBlock Block, int Start, int Length)? _word; // the word shown
     bool _selectionTip;
+    string? _tipResult; // the label's translation once it has arrived (yl copies it)
     CancellationTokenSource? _tipCts;
 
     void InitLookup()
@@ -53,10 +54,12 @@ partial class MainWindow
         else if (_word != null && WordUnderPointer() != _word) CloseTip();
     }
 
-    /// Called first from OnShortcut: any key but t (repeating while held, or pressed again) closes the label.
+    /// Called first from OnShortcut: any key closes the label but t (repeating while held, or pressed again) and the
+    /// y copy keys (so `yl` can copy it).
     void LookupKeyDown(KeyEventArgs e)
     {
-        if (!(e.PhysicalKey == PhysicalKey.T && e.KeyModifiers == KeyModifiers.None)) CloseTip();
+        if (e.KeyModifiers == KeyModifiers.None && (e.PhysicalKey == PhysicalKey.T || _keyPrefix == "y" || _keyPrefix == null && e.KeySymbol == "y")) return;
+        CloseTip();
     }
 
     /// The `t` shortcut.
@@ -102,7 +105,9 @@ partial class MainWindow
         try { result = await Translator.Translate(text.Trim(), cts.Token); }
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { return; }
         catch (Exception e) { result = "(번역 실패: " + e.Message + ")"; }
-        if (!cts.IsCancellationRequested) _tipText.Text = result;
+        if (cts.IsCancellationRequested) return;
+        _tipText.Text = result;
+        _tipResult = result.StartsWith("(번역 실패") ? null : result;
     }
 
     /// Thin dotted box around the word, as an adorner over its text block (scrolls with it, takes no input).
@@ -133,6 +138,7 @@ partial class MainWindow
         if (_word is ({ } block, _, _)) AdornerLayer.SetAdorner(block, null);
         _word = null;
         _selectionTip = false;
+        _tipResult = null;
     }
 
     /// The English word (letters, inner ' or -) around index i as (start, length), or null when i isn't on a Latin letter.

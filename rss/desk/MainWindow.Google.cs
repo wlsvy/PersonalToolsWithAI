@@ -48,6 +48,7 @@ partial class MainWindow
         new("ym", "마크다운 링크"),
         new("yb", "본문"),
         new("ys / yt", "요약문 / 번역문"),
+        new("yl", "번역 라벨 (t로 띄운 것)"),
         new("f", "문장 골라 선택"),
         new("", "Claude", true),
         new("S / T", "요약 / 본문 번역 (Esc 닫기)"),
