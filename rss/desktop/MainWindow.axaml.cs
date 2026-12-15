@@ -20,7 +20,8 @@ public partial class MainWindow : Window
     sealed record Settings(string ServerUrl, string Token, string City = "Seoul", string Scene = "auto",
         string Browser = "default", string BrowserProfile = "", string View = "all",
         List<Profile>? Profiles = null, string ActiveProfile = DefaultProfile,
-        bool Categorize = false, CategoryWeights? Weights = null);
+        bool Categorize = false, CategoryWeights? Weights = null,
+        PanelFont? FeedFont = null, PanelFont? ListFont = null, PanelFont? BodyFont = null);
 
     sealed record Profile(string Name, string ServerUrl, string Token);
 
@@ -79,6 +80,7 @@ public partial class MainWindow : Window
         FillProfiles();
         _view = s.View;
         InitCategories();
+        ApplyFonts();
         _backgroundReady = true;
         _weatherTimer.Tick += async (_, _) => await ApplyBackground();
         _weatherTimer.Start();

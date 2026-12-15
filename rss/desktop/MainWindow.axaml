@@ -190,8 +190,9 @@
             <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,7,0,0"
                      IsVisible="{Binding !Read}" />
             <StackPanel Grid.Column="1" Spacing="3">
+              <!-- Size, family, spacing, line height come from EntryList (글꼴 설정, MainWindow.Fonts.cs). -->
               <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                         FontSize="14" FontWeight="{Binding Weight}" />
+                         FontWeight="{Binding Weight}" />
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Image Source="{Binding FeedIcon}" Width="14" Height="14" VerticalAlignment="Center"
                        IsVisible="{Binding FeedIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -384,6 +385,10 @@
                     <TextBlock Text="장면" Classes="muted" FontSize="12" />
                     <ComboBox x:Name="SceneBox" HorizontalAlignment="Stretch" SelectionChanged="OnSceneChanged" />
                   </StackPanel>
+                  <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
+                  <TextBlock Text="글꼴" FontWeight="SemiBold" FontSize="15" />
+                  <Button Classes="pill" Content="피드 · 글 목록 · 본문 글꼴 설정…" HorizontalAlignment="Left" Click="OnOpenFonts"
+                          ToolTip.Tip="패널별 글꼴, 크기, 자간, 줄 간격" />
                   <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
                   <TextBlock Text="링크 열기" FontWeight="SemiBold" FontSize="15" />
                   <StackPanel Spacing="4">
