@@ -81,11 +81,24 @@ public partial class ProbeWindow
         };
     }
 
+    bool _focusLeader;
+
     void OnGlobalKey(object? sender, KeyEventArgs e)
     {
         var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
         var m = e.KeyModifiers;
         bool Is(Key key, PhysicalKey physical) => e.Key == key || e.PhysicalKey == physical;
+        // Focus is outside the text (not in a text box either): Space e jumps back to the editor. Inside the editor
+        // Space e stays the sidebar fold, so this only reads keys the vim engine never sees.
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (m == KeyModifiers.None && focused is not (AvaloniaEdit.Editing.TextArea or TextBox))
+        {
+            var armed = _focusLeader;
+            _focusLeader = !armed && e.Key == Key.Space;
+            if (_focusLeader) { e.Handled = true; return; }
+            if (armed && e.Key == Key.E) { Editor.Focus(); e.Handled = true; return; }
+        }
+        else _focusLeader = false;
         if (m == (command | KeyModifiers.Shift) && Is(Key.P, PhysicalKey.P))
         {
             if (Palette.IsVisible) ClosePalette();

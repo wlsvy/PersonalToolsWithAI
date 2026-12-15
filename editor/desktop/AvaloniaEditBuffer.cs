@@ -60,7 +60,8 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         if (offset != _stickyAt) _stickyX = top.X;
         var y = dir > 0 ? bottom.Y + 1 : top.Y - 1;
         if (y < 0 || y >= view.DocumentHeight) return offset; // first / last row: stay
-        var target = view.GetPosition(new Avalonia.Point(_stickyX, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
+        // GetVisualPosition is in document coordinates, GetPosition wants view coordinates (it adds the scroll offset back).
+        var target = view.GetPosition(new Avalonia.Point(_stickyX - view.ScrollOffset.X, y - view.ScrollOffset.Y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
         _stickyAt = target;
         return target;
     }
@@ -74,7 +75,7 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         var at = view.GetVisualPosition(new TextViewPosition(area.Document.GetLocation(offset)), AvaloniaEdit.Rendering.VisualYPosition.LineMiddle);
         var y = Math.Clamp(at.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - 1));
         var scroll = Math.Clamp(view.ScrollOffset.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
-        var target = view.GetPosition(new Avalonia.Point(at.X, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
+        var target = view.GetPosition(new Avalonia.Point(at.X - view.ScrollOffset.X, y - view.ScrollOffset.Y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
         // After the caret is set (its BringCaretToView may nudge the view), put the view where vim would.
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Avalonia.Vector(view.ScrollOffset.X, scroll),
             Avalonia.Threading.DispatcherPriority.Background);
