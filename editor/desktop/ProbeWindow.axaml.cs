@@ -46,6 +46,7 @@ public partial class ProbeWindow : Window
         InitHelp();
         InitMarkdown();
         InitImages();
+        InitOutline();
         InitBuffers();
         InitLayout();
         InitDashboard();

@@ -47,6 +47,7 @@ public partial class ProbeWindow
             new(() => Editor.WordWrap ? "줄바꿈 끄기 (Space vw)" : "줄바꿈 켜기 (Space vw)", ToggleWrap, "Toggle text wrap word wrap line wrapping"),
             new(() => _markdownOn ? "마크다운 꾸밈 끄기" : "마크다운 꾸밈 켜기", ToggleMarkdown, "Markdown render highlight toggle"),
             new(() => _rightPanel == RightImages ? "이미지 패널 닫기" : "이미지 패널 열기", () => ToggleRightPanel(RightImages), "Image panel pictures toggle"),
+            new(() => _rightPanel == RightToc ? "목차 패널 닫기" : "목차 패널 열기", () => ToggleRightPanel(RightToc), "Table of contents outline headings toc panel toggle"),
             new(() => _rightPanel == RightLog ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", () => ToggleRightPanel(RightLog), "Toggle debug log"),
         ];
         // Tunnel on the window so these work whatever has focus, before AvaloniaEdit or the vim layer see them.

@@ -37,6 +37,7 @@ public partial class ProbeWindow
                 new Separator(),
                 MenuItem("단축키 안내 (F1)", OpenHelp),
                 MenuItem("이미지 패널 열기/닫기", () => ToggleRightPanel(RightImages)),
+                MenuItem("목차 패널 열기/닫기", () => ToggleRightPanel(RightToc)),
                 MenuItem("디버그 로그 창 열기/닫기", () => ToggleRightPanel(RightLog)),
                 MenuItem($"명령어 팔레트 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+Shift+P)", () => ShowList(null, _commands)),
             },

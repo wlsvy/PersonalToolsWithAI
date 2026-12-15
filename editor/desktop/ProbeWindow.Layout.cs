@@ -9,7 +9,7 @@ public partial class ProbeWindow
 {
     const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4;
     const double SidebarMin = 140, RightMin = 220, RailWidth = 44;
-    public const string RightImages = "images", RightLog = "log", RightNone = "none";
+    public const string RightImages = "images", RightLog = "log", RightToc = "toc", RightNone = "none";
     double _rightWidth = 480, _sidebarWidth = 280;
     bool _sidebarFolded;
     string _rightPanel = RightImages;
@@ -23,7 +23,7 @@ public partial class ProbeWindow
         SetSidebarFolded(_settings.SidebarFolded ?? false);
         Editor.ShowLineNumbers = _settings.LineNumbers ?? true;
         // E23: the image panel is the default; an unknown value falls back to it too.
-        SetRightPanel(_settings.RightPanel is RightLog or RightNone ? _settings.RightPanel : RightImages);
+        SetRightPanel(_settings.RightPanel is RightLog or RightToc or RightNone ? _settings.RightPanel : RightImages);
         Closed += (_, _) =>
         {
             if (!_sidebarFolded) _sidebarWidth = columns[SidebarColumn].ActualWidth;
@@ -67,11 +67,13 @@ public partial class ProbeWindow
         var show = kind != RightNone;
         LogPanel.IsVisible = kind == RightLog;
         ImagePanel.IsVisible = kind == RightImages;
+        TocPanel.IsVisible = kind == RightToc;
         LogSplitter.IsVisible = LogDivider.IsVisible = show;
         columns[RightSplitterColumn].Width = new GridLength(show ? 1 : 0);
         // MinWidth would keep a hidden column open, so it only applies while shown.
         columns[RightColumn].MinWidth = show ? RightMin : 0;
         columns[RightColumn].Width = new GridLength(show ? _rightWidth : 0);
         if (kind == RightImages) RefreshImages(force: true);
+        if (kind == RightToc) RefreshOutline(force: true);
     }
 }

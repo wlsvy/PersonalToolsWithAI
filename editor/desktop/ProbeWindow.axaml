@@ -96,9 +96,35 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="Border.imageRow.current">
+    <!-- "Current item" look shared by the image panel, the contents panel and the buffer list: accent bar on the left,
+         a soft fill that fades out to the right. -->
+    <Style Selector="Border.imageRow.current, Border.tocRow.current">
       <Setter Property="BorderBrush" Value="{DynamicResource Heading}" />
-      <Setter Property="Background" Value="#1A6E8FD0" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#2E6E8FD0" Offset="0" />
+          <GradientStop Color="#006E8FD0" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Border.tocRow">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.sidebar ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.sidebar ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.sidebar ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Heading}" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#2E6E8FD0" Offset="0" />
+          <GradientStop Color="#006E8FD0" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <!-- Dashboard over the editor: the weather backdrop shows through; the editor keeps focus (keys) but is not drawn. -->
     <Style Selector="Border#EditorPane.dashboard">
@@ -154,7 +180,7 @@
           <!-- Vertical tab: open buffers as a folder tree under the working directory; Space e folds it to an icon rail (E17). -->
           <DockPanel Grid.Column="0">
             <TextBlock x:Name="SidebarTitle" Classes="paneTitle" DockPanel.Dock="Top" />
-            <ListBox x:Name="BufferRail" DockPanel.Dock="Top" IsVisible="False" Focusable="False" Background="Transparent" Padding="0,6">
+            <ListBox x:Name="BufferRail" Classes="sidebar" DockPanel.Dock="Top" IsVisible="False" Focusable="False" Background="Transparent" Padding="0,6">
               <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                   <Setter Property="Padding" Value="0,7" />
@@ -172,7 +198,7 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-              <ListBox x:Name="BufferList" Focusable="False" Background="Transparent" Padding="0">
+              <ListBox x:Name="BufferList" Classes="sidebar" Focusable="False" Background="Transparent" Padding="0">
                 <ListBox.Styles>
                   <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="10,1" />
@@ -216,6 +242,12 @@
             <TextBlock x:Name="ImageTitle" Classes="paneTitle" DockPanel.Dock="Top" />
             <ScrollViewer x:Name="ImageScroll" HorizontalScrollBarVisibility="Disabled">
               <StackPanel x:Name="ImageList" Spacing="14" Margin="12,0,12,12" />
+            </ScrollViewer>
+          </DockPanel>
+          <DockPanel x:Name="TocPanel" Grid.Column="4" IsVisible="False">
+            <TextBlock x:Name="TocTitle" Classes="paneTitle" DockPanel.Dock="Top" />
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="TocList" Margin="8,0,8,12" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="LogPanel" Grid.Column="4" IsVisible="False">
