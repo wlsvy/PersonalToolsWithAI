@@ -60,10 +60,24 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         if (offset != _stickyAt) _stickyX = top.X;
         var y = dir > 0 ? bottom.Y + 1 : top.Y - 1;
         if (y < 0 || y >= view.DocumentHeight) return offset; // first / last row: stay
-        // GetVisualPosition is in document coordinates, GetPosition wants view coordinates (it adds the scroll offset back).
-        var target = view.GetPosition(new Avalonia.Point(_stickyX - view.ScrollOffset.X, y - view.ScrollOffset.Y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
-        _stickyAt = target;
+        // GetVisualPosition is in document coordinates; GetPosition is documented as view coordinates. Try that first, and accept
+        // a result only if it moved the right way; otherwise null → the engine falls back to text-line j/k instead of freezing.
+        var target = PointToOffset(_stickyX, y, dir, offset);
+        if (target is null) return null;
+        _stickyAt = target.Value;
         return target;
+    }
+
+    int? PointToOffset(double x, double y, int dir, int from)
+    {
+        var view = area.TextView;
+        foreach (var (px, py) in new[] { (x - view.ScrollOffset.X, y - view.ScrollOffset.Y), (x, y) })
+        {
+            if (view.GetPosition(new Avalonia.Point(px, py)) is not { } p) continue;
+            var t = area.Document.GetOffset(p.Location);
+            if (dir > 0 ? t > from : t < from) return t;
+        }
+        return null;
     }
 
     /// Ctrl+D / Ctrl+U: the caret keeps its place on screen while the view scrolls half a screen (vim's 'scroll').
