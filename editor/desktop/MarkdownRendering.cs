@@ -141,6 +141,16 @@ sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush)
 {
     public KnownLayer Layer => KnownLayer.Background;
 
+    /// Heading band: the level's color at the left edge, fading to transparent at the right.
+    static IBrush FadeOut(IBrush solid) => solid is ISolidColorBrush s
+        ? new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = [new GradientStop(s.Color, 0), new GradientStop(Color.FromArgb(0, s.Color.R, s.Color.G, s.Color.B), 1)],
+        }
+        : solid;
+
     public void Draw(TextView textView, DrawingContext ctx)
     {
         if (!model.Enabled || textView.Document is not { } document || !textView.VisualLinesValid) return;
@@ -152,7 +162,7 @@ sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush)
             var top = visual.VisualTop - textView.ScrollOffset.Y;
             var band = new Rect(0, top, textView.Bounds.Width, visual.Height);
             if (md.InCode) ctx.FillRectangle(codeBg, band);
-            else if (md.Spans is [{ Style: MdStyle.HeadingMarker, Level: var level }, ..]) ctx.FillRectangle(brush($"MdH{level}Bg"), band);
+            else if (md.Spans is [{ Style: MdStyle.HeadingMarker, Level: var level }, ..]) ctx.FillRectangle(FadeOut(brush($"MdH{level}Bg")), band);
             foreach (var column in md.Guides)
             {
                 // +0.5: crisp 1px line on the pixel grid.

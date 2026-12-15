@@ -54,17 +54,30 @@ public partial class ProbeWindow
         {
             var text = new TextBlock
             {
-                Text = h.Title, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis,
-                FontWeight = h.Level == top ? FontWeight.SemiBold : FontWeight.Normal,
+                Text = h.Title, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis,
+                FontWeight = h.Level == top ? FontWeight.Bold : FontWeight.SemiBold,
             };
             ToolTip.SetTip(text, h.Title);
-            var row = new Border { Classes = { "tocRow" }, Margin = new Thickness((h.Level - top) * 14, 0, 0, 0), Child = text };
+            var row = new Border { Classes = { "tocRow" }, Margin = new Thickness((h.Level - top) * 14, 0, 0, 0), Child = new DockPanel { Children = { Marker(h.Level - top, muted), text } } };
             var line = h.Line;
             row.Tapped += (_, _) => GoToLine(line);
             _tocRows.Add(row);
             TocList.Children.Add(row);
         }
         FollowHeading();
+    }
+
+    /// Decoration in front of each heading: a solid diamond for the top level, hollow for the next, a dot below.
+    static TextBlock Marker(int depth, IBrush muted)
+    {
+        var marker = new TextBlock
+        {
+            Text = depth switch { 0 => "◆", 1 => "◇", _ => "•" },
+            FontSize = depth == 0 ? 10 : 11, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Foreground = depth == 0 ? Brushes.DarkOrange : muted,
+        };
+        DockPanel.SetDock(marker, Dock.Left);
+        return marker;
     }
 
     void FollowHeading()

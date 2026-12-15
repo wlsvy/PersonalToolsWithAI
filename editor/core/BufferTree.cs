@@ -1,7 +1,8 @@
 namespace EditorCore;
 
 /// One line of the buffer list: tree guide prefix ("│ ├ └"), label, and the buffer it opens (null for folders).
-public sealed record BufferRow(string Prefix, string Label, bool IsDirectory, int? BufferId);
+/// Depth: 0 at the top; Key identifies a folder row (for folding) and is "" for files.
+public sealed record BufferRow(string Prefix, string Label, bool IsDirectory, int? BufferId, int Depth = 0, string Key = "");
 
 /// Lays open buffers out as a folder tree under a root directory, like neo-tree's buffers view:
 /// folders first, then files (ordinal order); a folder whose only child is one folder shares its row ("rss\desktop").
@@ -41,11 +42,11 @@ public static class BufferTree
             node.Files.Add((Path.GetFileName(path), id));
         }
         var rows = new List<BufferRow>();
-        Emit(top, "", isTop: true, rows);
+        Emit(top, "", isTop: true, rows, 0, "");
         return rows;
     }
 
-    static void Emit(Node node, string indent, bool isTop, List<BufferRow> rows)
+    static void Emit(Node node, string indent, bool isTop, List<BufferRow> rows, int depth, string key)
     {
         var files = node.Files.OrderBy(f => f.Name, StringComparer.Ordinal).ThenBy(f => f.Id).ToList();
         var count = node.Dirs.Count + files.Count;
@@ -59,11 +60,12 @@ public static class BufferTree
                 var (nextName, next) = inner.Dirs.First();
                 (label, inner) = (label + Path.DirectorySeparatorChar + nextName, next);
             }
-            rows.Add(new BufferRow(Guide(indent, last, isTop), label, true, null));
-            Emit(inner, isTop ? "" : indent + (last ? "  " : "│ "), isTop: false, rows);
+            var dirKey = key + "/" + label;
+            rows.Add(new BufferRow(Guide(indent, last, isTop), label, true, null, depth, dirKey));
+            Emit(inner, isTop ? "" : indent + (last ? "  " : "│ "), isTop: false, rows, depth + 1, dirKey);
         }
         foreach (var (name, id) in files)
-            rows.Add(new BufferRow(Guide(indent, ++i == count, isTop), name, false, id));
+            rows.Add(new BufferRow(Guide(indent, ++i == count, isTop), name, false, id, depth));
     }
 
     static string Guide(string indent, bool last, bool isTop) => isTop ? "" : indent + (last ? "└ " : "├ ");

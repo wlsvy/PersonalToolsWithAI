@@ -108,7 +108,7 @@
       </Setter>
     </Style>
     <Style Selector="Border.tocRow">
-      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Padding" Value="8,7" />
       <Setter Property="BorderThickness" Value="3,0,0,0" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Background" Value="Transparent" />
@@ -198,10 +198,10 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-              <ListBox x:Name="BufferList" Classes="sidebar" Focusable="False" Background="Transparent" Padding="0">
+              <ListBox x:Name="BufferList" Classes="sidebar" FontSize="15" Margin="12,0,8,0" Focusable="False" Background="Transparent" Padding="0">
                 <ListBox.Styles>
                   <Style Selector="ListBoxItem">
-                    <Setter Property="Padding" Value="10,1" />
+                    <Setter Property="Padding" Value="10,5" />
                     <Setter Property="MinHeight" Value="0" />
                   </Style>
                 </ListBox.Styles>
@@ -209,7 +209,8 @@
                   <DataTemplate x:DataType="local:SidebarRow">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                       <TextBlock Text="{Binding Prefix}" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                      <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="14" Height="14" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Chevron}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                      <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="16" Height="16" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Label}" FontWeight="{Binding Weight}" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Number}" Foreground="{DynamicResource BufferNumber}" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Modified}" Foreground="{DynamicResource Modified}" VerticalAlignment="Center" />
@@ -247,7 +248,7 @@
           <DockPanel x:Name="TocPanel" Grid.Column="4" IsVisible="False">
             <TextBlock x:Name="TocTitle" Classes="paneTitle" DockPanel.Dock="Top" />
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <StackPanel x:Name="TocList" Margin="8,0,8,12" />
+              <StackPanel x:Name="TocList" Margin="12,0,10,12" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="LogPanel" Grid.Column="4" IsVisible="False">

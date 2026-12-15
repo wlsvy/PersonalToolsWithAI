@@ -7,7 +7,7 @@ using EditorCore;
 namespace EditorDesktop;
 
 /// A row of the vertical buffer tab (view of EditorCore.BufferRow).
-public sealed record SidebarRow(string Prefix, string Label, Geometry Icon, IBrush IconBrush, FontWeight Weight, string Number, string Modified, int? BufferId);
+public sealed record SidebarRow(string Prefix, string Label, Geometry Icon, IBrush IconBrush, FontWeight Weight, string Number, string Modified, int? BufferId, string Chevron = "", string? FoldKey = null);
 
 /// Working directory, buffers (open / new / save / close / delete / switch) and the vertical buffer tab.
 public partial class ProbeWindow
@@ -31,13 +31,34 @@ public partial class ProbeWindow
     bool _syncingSidebar;
     DispatcherTimer? _toastTimer;
 
+    // ponytail: fold state lives only for this run, keyed by the folder's path under the working directory.
+    readonly HashSet<string> _foldedDirs = [];
+
+    /// Drops the rows under folded folders.
+    IEnumerable<BufferRow> FoldedView(IEnumerable<BufferRow> rows)
+    {
+        var hideBelow = int.MaxValue; // depth of the folded folder we are inside
+        foreach (var r in rows)
+        {
+            if (r.Depth > hideBelow) continue;
+            hideBelow = int.MaxValue;
+            yield return r;
+            if (r.IsDirectory && _foldedDirs.Contains(r.Key)) hideBelow = r.Depth;
+        }
+    }
+
     void InitBuffers()
     {
         _cwd = _settings.WorkingDirectory is { } d && Directory.Exists(d) ? d : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         foreach (var list in new[] { BufferList, BufferRail })
             list.Tapped += (_, _) =>
             {
-                if (!_syncingSidebar && list.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
+                if (!_syncingSidebar && list.SelectedItem is SidebarRow { FoldKey: { } key })
+                {
+                    if (!_foldedDirs.Remove(key)) _foldedDirs.Add(key);
+                    RefreshBuffers();
+                }
+                else if (!_syncingSidebar && list.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
                 Editor.Focus();
             };
         LoadSession(Sessions.Read(Sessions.Last) ?? new Session(null, [], null));
@@ -89,12 +110,13 @@ public partial class ProbeWindow
     /// Redraws the vertical tab, window title and status line.
     void RefreshBuffers()
     {
-        var rows = BufferTree.Build(_cwd, _buffers.Select(b => (b.Id, b.Path))).Select(r =>
+        var rows = FoldedView(BufferTree.Build(_cwd, _buffers.Select(b => (b.Id, b.Path)))).Select(r =>
         {
             var buffer = r.BufferId is { } id ? _buffers.First(b => b.Id == id) : null;
             var (icon, brush) = r.IsDirectory ? (FolderIcon, FolderBrush) : IconFor(r.Label);
             return new SidebarRow(r.Prefix, r.Label, icon, brush, buffer == _current ? FontWeight.Bold : FontWeight.Medium,
-                buffer != null ? $"#{buffer.Id}" : "", buffer?.IsModified == true ? "●" : "", r.BufferId);
+                buffer != null ? $"#{buffer.Id}" : "", buffer?.IsModified == true ? "●" : "", r.BufferId,
+                r.IsDirectory ? (_foldedDirs.Contains(r.Key) ? "▸" : "▾") : "", r.IsDirectory ? r.Key : null);
         }).ToList();
         // Folded rail: buffers only, in open order (the tree's folders don't fit in 44px).
         var rail = _buffers.Select(b =>
