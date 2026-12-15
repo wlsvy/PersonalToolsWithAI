@@ -227,7 +227,7 @@
             <local:EditorSurfaceBackdrop x:Name="EditorSurface" IsHitTestVisible="False" />
             <DockPanel>
               <Panel>
-                <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
+                <ae:TextEditor x:Name="Editor" FontFamily="RIDIBatang, Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
                                ShowLineNumbers="True" Padding="6" Background="Transparent" />
                 <!-- Sticky scroll: the parent headings of the first visible line, pinned over the text (ProbeWindow.Outline.cs). -->
                 <Border x:Name="StickyBar" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource EditorBg}"

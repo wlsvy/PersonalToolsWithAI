@@ -607,7 +607,7 @@
           <ScrollViewer x:Name="BodyScroll">
           <StackPanel MaxWidth="760" Margin="40,32,40,48" Spacing="14">
             <TextBlock x:Name="EntryFeed" Classes="section" />
-            <SelectableTextBlock x:Name="EntryTitle" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" LineHeight="34" />
+            <SelectableTextBlock x:Name="EntryTitle" FontFamily="RIDIBatang, Pretendard, Malgun Gothic" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" LineHeight="34" />
             <TextBlock x:Name="EntryMeta" Classes="muted" FontSize="13" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button x:Name="OpenButton" Classes="pill" Content="↗ 링크 열기" Click="OnOpen" />
@@ -618,7 +618,7 @@
             </StackPanel>
             <Border Height="1" Background="{DynamicResource Line}" Margin="0,6" />
             <Image x:Name="EntryImage" Stretch="Uniform" MaxHeight="560" HorizontalAlignment="Left" IsVisible="False" />
-            <SelectableTextBlock x:Name="EntryBody" TextWrapping="Wrap" FontSize="15" LineHeight="26" />
+            <SelectableTextBlock x:Name="EntryBody" FontFamily="RIDIBatang, Pretendard, Malgun Gothic" TextWrapping="Wrap" FontSize="15" LineHeight="26" />
           </StackPanel>
           </ScrollViewer>
           <!-- f (hop): sentence labels over the body, coordinates relative to BodyScroll. -->
