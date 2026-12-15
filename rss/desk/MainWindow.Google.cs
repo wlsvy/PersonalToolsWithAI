@@ -30,7 +30,7 @@ partial class MainWindow
     // Settings key (D18): the platform convention, Cmd+, on macOS and Ctrl+, elsewhere.
     static readonly KeyGesture SettingsGesture = new(Key.OemComma, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
 
-    // Same keys as rss/desktop's ShortcutHelp (MainWindow.Keys.cs).
+    // Same keys as rss/desktop's Commands (MainWindow.Commands.cs).
     static readonly ShortcutRow[] RssShortcuts =
     [
         .. TabShortcuts,
@@ -50,7 +50,11 @@ partial class MainWindow
         new("ys / yt", "요약문 / 번역문"),
         new("f", "문장 골라 선택"),
         new("", "Claude", true),
-        new("S / t", "요약 / 번역 (Esc 닫기)"),
+        new("S / T", "요약 / 본문 번역 (Esc 닫기)"),
+        new("", "번역 라벨", true),
+        new("t", "선택 범위, 없으면 커서 밑 단어"),
+        new("", "명령", true),
+        new(OperatingSystem.IsMacOS() ? ": / ⌘⇧P" : ": / Ctrl+Shift+P", "명령 팔레트"),
     ];
 
     void OnTab(object? sender, RoutedEventArgs e) => ShowTab(int.Parse((string)((Control)sender!).Tag!));

@@ -53,6 +53,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         EntryList.ItemsSource = _entries;
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+        InitLookup();
         BodyScroll.ScrollChanged += (_, _) => EndHop(); // labels would drift; also fires when another entry loads
         var s = _settings = LoadSettings();
         // First run with profiles: the current connection becomes "기본", plus a ready-made "work" profile on 8081

@@ -82,18 +82,26 @@ partial class MainWindow
     {
         BodyView.RowDefinitions[2].Height = on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         CommentsSplitter.IsVisible = CommentsScroll.IsVisible = on;
-        CommentsText.Text = "";
+        SetComments([]);
     }
 
     async Task LoadComments(EntryItem item, EntryDto full, SiteOverride? site)
     {
         if (site?.Comments == null) return;
         CommentsTitle.Text = site.Name.ToUpperInvariant() + " 댓글";
-        CommentsText.Text = "댓글을 불러오는 중…";
-        string text;
-        try { text = await site.Comments(full); }
-        catch (Exception e) { text = "(댓글을 가져오지 못했습니다: " + e.Message + ")"; }
-        if (_current == item) CommentsText.Text = text;
+        SetComments(["댓글을 불러오는 중…"]);
+        List<string> blocks;
+        try { blocks = await site.Comments(full); }
+        catch (Exception e) { blocks = ["(댓글을 가져오지 못했습니다: " + e.Message + ")"]; }
+        if (_current == item) SetComments(blocks);
+    }
+
+    // One SelectableTextBlock per comment: a drag re-hit-tests only its own block (selection can't span comments).
+    void SetComments(IEnumerable<string> blocks)
+    {
+        CommentsList.Children.Clear();
+        foreach (var b in blocks)
+            CommentsList.Children.Add(new SelectableTextBlock { Text = b, TextWrapping = TextWrapping.Wrap, FontSize = 14, LineHeight = 22 });
     }
 
     /// Claude panel on the right of the article: summary and translation. Opened by S / t, closed by Esc.

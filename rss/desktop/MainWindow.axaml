@@ -627,7 +627,7 @@
           <ScrollViewer x:Name="CommentsScroll" Grid.Row="2" IsVisible="False">
             <StackPanel MaxWidth="760" Margin="40,18,40,40" Spacing="10">
               <TextBlock x:Name="CommentsTitle" Classes="section" />
-              <SelectableTextBlock x:Name="CommentsText" TextWrapping="Wrap" FontSize="14" LineHeight="22" />
+              <StackPanel x:Name="CommentsList" Spacing="22" />
             </StackPanel>
           </ScrollViewer>
           </Grid>

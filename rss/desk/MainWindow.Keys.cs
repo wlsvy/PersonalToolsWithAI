@@ -14,9 +14,7 @@ namespace RssDesktop;
 
 partial class MainWindow
 {
-    // Same keys as the rss_sample nvim plugin (keymaps.entries), plus vim-style j/k/y.
-    const string ShortcutHelp = "s 즐겨찾기 · m 읽음 전환 · gx 링크 열기 · j/k 본문 스크롤 · J/K 다음/이전 글 · ]p 더 보기 · r 새로고침 · S 요약 · t 번역 · "
-        + "yy 링크 · ym 마크다운 링크 · yb 본문 · ys 요약문 · yt 번역문 복사 · f 문장 골라 선택 · Esc 요약 칸 닫기 · ? 도움말";
+    // Keys and the ? help line come from Commands (MainWindow.Commands.cs): the rss_sample nvim plugin's keymaps plus vim-style j/k/y.
     string? _keyPrefix;
 
     // hop: label, sentence range in EntryBody.Text, the label's mark on HopLayer. null = not hopping.
@@ -79,8 +77,9 @@ partial class MainWindow
     }
 
     /// Single-key shortcuts (and the two-key gx / ]p / y*), ignored while typing in a text box.
-    async void OnShortcut(object? sender, KeyEventArgs e)
+    void OnShortcut(object? sender, KeyEventArgs e)
     {
+        LookupKeyDown(e);
         if (_hop != null)
         {
             HopKey(e);
@@ -92,6 +91,12 @@ partial class MainWindow
             e.Handled = true;
             return;
         }
+        if (PaletteGesture.Matches(e) && _tab == 0) // RSS commands only; other tabs are Google pages
+        {
+            OpenPalette();
+            e.Handled = true;
+            return;
+        }
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift) || FocusManager?.GetFocusedElement() is TextBox) return;
         if (e.Key == Key.Escape && SummaryView.IsVisible)
         {
@@ -99,36 +104,6 @@ partial class MainWindow
             e.Handled = true;
             return;
         }
-        var key = _keyPrefix + ShiftedSymbol(e);
-        _keyPrefix = null;
-        switch (key)
-        {
-            case "g" or "]" or "y":
-                _keyPrefix = key;
-                break;
-            case "s": OnStarSelected(null, e); break;
-            case "m":
-                var items = SelectedEntries;
-                if (items.Count > 0) await Run(() => SetRead(items, !items.All(i => i.Read)));
-                break;
-            case "gx": OnOpenSelected(null, e); break;
-            case "yy": OnCopyLinks(null, e); break;
-            case "ym": OnCopyMarkdownLink(null, e); break;
-            case "yb": await CopyText(_current == null ? null : _readerText, "본문"); break;
-            case "ys": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Summary), "요약문"); break;
-            case "yt": await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Translation), "번역문"); break;
-            case "S": await RunAi(Summarizer.Summary); break;
-            case "t": await RunAi(Summarizer.Translation); break;
-            case "j": ScrollBody(1); break;
-            case "k": ScrollBody(-1); break;
-            case "J": MoveSelection(1); break;
-            case "K": MoveSelection(-1); break;
-            case "]p" when MoreButton.IsVisible: OnMore(null, e); break;
-            case "r": OnRefresh(null, e); break;
-            case "f": StartHop(); break;
-            case "?": Status.Text = ShortcutHelp; break;
-            default: return;
-        }
-        e.Handled = true;
+        if (RunShortcut(ShiftedSymbol(e))) e.Handled = true;
     }
 }
