@@ -50,6 +50,7 @@ public partial class ProbeWindow : Window
         InitBuffers();
         InitLayout();
         InitDashboard();
+        InitTypography();
         Closing += OnClosing;
         Opened += (_, _) =>
         {

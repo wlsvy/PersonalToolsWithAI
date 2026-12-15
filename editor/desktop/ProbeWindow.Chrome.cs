@@ -35,6 +35,7 @@ public partial class ProbeWindow
                     },
                 },
                 new Separator(),
+                MenuItem("글꼴 · 간격 설정", OpenSettings),
                 MenuItem("단축키 안내 (F1)", OpenHelp),
                 MenuItem("이미지 패널 열기/닫기", () => ToggleRightPanel(RightImages)),
                 MenuItem("목차 패널 열기/닫기", () => ToggleRightPanel(RightToc)),

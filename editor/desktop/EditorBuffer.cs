@@ -74,6 +74,12 @@ sealed class Settings
     public bool? SidebarFolded { get; set; }
     public bool? LineNumbers { get; set; }
     public bool? StickyScroll { get; set; }
+    /// Typography (ProbeWindow.Typography.cs); null = default. LineHeight is a multiple of the font's line height.
+    public string? EditorFont { get; set; }
+    public double? EditorFontSize { get; set; }
+    public double? EditorLineHeight { get; set; }
+    public string? UiFont { get; set; }
+    public double? UiLetterSpacing { get; set; }
     /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
     public List<WeatherPlace>? WeatherPlaces { get; set; }
 
