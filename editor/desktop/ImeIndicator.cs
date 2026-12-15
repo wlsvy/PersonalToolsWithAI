@@ -45,7 +45,7 @@ sealed class ImeIndicator : IBackgroundRenderer
         if (_korean is not { } korean || !_area.IsFocused) return;
         var caret = _area.Caret.CalculateCaretRectangle();
         var text = new FormattedText(korean ? "한" : "A", System.Globalization.CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight, Typeface.Default, 9, Brushes.White);
+            FlowDirection.LeftToRight, Typeface.Default, Math.Max(9, _area.FontSize * 0.6), Brushes.White); // follows the editor font size
         var origin = new Point(caret.Right + 2 - textView.ScrollOffset.X, caret.Top - textView.ScrollOffset.Y);
         var box = new Rect(origin, new Size(text.Width + 4, text.Height));
         context.DrawRectangle(korean ? Brushes.SeaGreen : Brushes.SlateGray, null, box, 2, 2);

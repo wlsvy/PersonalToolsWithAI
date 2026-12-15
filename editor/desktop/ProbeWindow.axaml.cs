@@ -1,3 +1,4 @@
+using Avalonia;
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -33,6 +34,8 @@ public partial class ProbeWindow : Window
         _vim = new VimEngine(new AvaloniaEditBuffer(area));
         _vim.Changed += OnVimChanged;
         area.TextView.BackgroundRenderers.Add(new HopRenderer(_vim));
+        InitSearch();
+        area.TextView.BackgroundRenderers.Add(new SearchHighlight(_vim, () => ThemeBrush("MdCodeBg")));
         // Tunnel + handledEventsToo: see each event before AvaloniaEdit does, even ones something already handled.
         area.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         area.AddHandler(KeyUpEvent, (_, e) => Add($"KeyUp     key={e.Key} phys={e.PhysicalKey}"), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -59,6 +62,52 @@ public partial class ProbeWindow : Window
         };
     }
 
+    bool _searchForward;
+
+    void InitSearch()
+    {
+        _vim.SearchRequested += forward =>
+        {
+            _searchForward = forward;
+            SearchLabel.Text = forward ? "↓" : "↑";
+            SearchBox.Text = "";
+            PlaceSearchBar();
+            SearchBar.IsVisible = true;
+            SearchBox.Focus();
+        };
+        SearchBox.TextChanged += (_, _) =>
+        {
+            _vim.SearchPreview = SearchBox.Text;
+            Editor.TextArea.TextView.InvalidateLayer(AvaloniaEdit.Rendering.KnownLayer.Selection);
+        };
+        SearchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Escape)) return;
+            e.Handled = true;
+            var text = SearchBox.Text ?? "";
+            SearchBar.IsVisible = false;
+            _vim.SearchPreview = null;
+            // Focus after the box has finished handling this key, or it keeps the focus and the editor looks dead.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                Editor.TextArea.Focus();
+                if (e.Key == Key.Enter) _vim.Search(text, _searchForward);
+                else _vim.CancelSearch();
+            }, Avalonia.Threading.DispatcherPriority.Input);
+        };
+    }
+
+    /// Puts the search popup just under the caret (clamped inside the window).
+    void PlaceSearchBar()
+    {
+        var area = Editor.TextArea;
+        var rect = area.Caret.CalculateCaretRectangle();
+        var host = (Visual)SearchBar.Parent!;
+        var p = area.TextView.TranslatePoint(new Point(rect.X - area.TextView.ScrollOffset.X, rect.Bottom - area.TextView.ScrollOffset.Y + 4), host) ?? new Point(40, 40);
+        var max = host.Bounds;
+        SearchBar.Margin = new Thickness(Math.Clamp(p.X, 8, Math.Max(8, max.Width - 270)), Math.Clamp(p.Y, 8, Math.Max(8, max.Height - 40)), 0, 0);
+    }
+
     void OnKeyDown(object? sender, KeyEventArgs e)
     {
         Add($"KeyDown   key={e.Key} phys={e.PhysicalKey} sym={Show(e.KeySymbol)} text={Show(e.KeyText)} alt={Show(e.AlternateKeyText)} "
@@ -79,13 +128,6 @@ public partial class ProbeWindow : Window
         }
         var vim = KeyNormalizer.ToVim(e, _strategy);
         if (vim != null) Add($"  → {vim}");
-        // rss/desk: ? opens the shortcut guide (vim's backward search isn't implemented).
-        if (vim == "?" && _vim is { Mode: VimMode.Normal, Pending: "", Hop: null, Prompt: null })
-        {
-            OpenHelp();
-            e.Handled = true;
-            return;
-        }
         if (vim != null && _vim.Handle(vim))
         {
             e.Handled = true;

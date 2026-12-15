@@ -30,6 +30,7 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - `J`: removes `\n` + leading blanks of next line, inserts one space unless current line is empty/ends in blank or next line is empty.
 - Undo groups: every insert entry (`i a I A o O c C cc`) opens one group, closed by Esc; single edits are one undo step each.
 - Visual: `_anchor`; charwise selection `[min, max+1)`, linewise full lines incl. `\n`. `d x y c` → exit visual then `Operate` with an inclusive (or linewise) motion. `o` swaps ends.
+- Search: `/text` `?text` (Prompt with PromptKind `/` `?`), Enter → `Apply(SearchMotion)` so operators work; `n`/`N`; `Esc` hides highlight (`SearchShown`). Smartcase, literal match, wraps. Desktop `SearchHighlight` draws matches. `?` no longer opens Help (F1 does).
 - Hop mirrors the user's hop.nvim config (`C:\Workspace\TIL\neovimConfig\lua\plugins\hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
   | keys | hop.nvim | targets |
   |---|---|---|
@@ -61,4 +62,4 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - Not verified: pressing keys in the app on either OS, hop label placement, undo grouping with AvaloniaEdit typing, macOS anything for this stage.
 
 ## Not doing
-Counts, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants not in the user's config.
+Counts, `.`, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants not in the user's config.

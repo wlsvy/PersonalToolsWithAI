@@ -211,6 +211,23 @@ public class VimEngineTests
     [Fact]
     public void HopLabelsStartWithTheConfigKeys() => Assert.Equal(["e", "t", "o"], VimEngine.HopLabels(3));
 
+    [Theory]
+    [InlineData("|foo bar foo", "/foo<CR>", 8)]       // forward from the caret
+    [InlineData("|foo bar foo", "/foo<CR>n", 0)]      // n wraps around
+    [InlineData("foo bar |foo", "?foo<CR>", 0)]       // backward
+    [InlineData("foo bar |foo", "?foo<CR>N", 8)]      // N reverses: forward again
+    [InlineData("|Foo foo", "/foo<CR>", 4)]           // smartcase: lowercase pattern ignores case
+    [InlineData("|foo Foo Foo", "/Foo<CR>", 4)]       // uppercase pattern is exact
+    [InlineData("|abc", "/zzz<CR>", 0)]               // no match: caret stays
+    public void Search(string text, string keys, int caret)
+    {
+        var (buffer, engine) = Create(text);
+        foreach (var part in keys.Split("<CR>", StringSplitOptions.RemoveEmptyEntries))
+            if (part[0] is '/' or '?') engine.Search(part[1..], part[0] == '/');
+            else Feed(buffer, engine, part);
+        Assert.Equal(caret, buffer.Caret);
+    }
+
     static (StringVimBuffer, VimEngine) Create(string text)
     {
         var buffer = new StringVimBuffer(text.Replace("|", ""), text.IndexOf('|'));

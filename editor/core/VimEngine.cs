@@ -40,6 +40,53 @@ public sealed class VimEngine(IVimBuffer buffer)
     public Func<int, bool>? IsHidden { get; set; }
     /// The pattern being typed after <leader>P (null when not prompting).
     public string? Prompt { get; private set; }
+    /// / (true) or ? (false) was typed: the host asks for the text (a real text box, so the IME works) and calls Search.
+    public event Action<bool>? SearchRequested;
+    /// What the host's search box holds right now; shown as highlights while typing.
+    public string? SearchPreview { get; set; }
+    /// The last searched text (n / N repeat it) and whether its matches are shown.
+    public string? SearchLast { get; private set; }
+    public bool SearchShown { get; private set; }
+    bool _searchForward = true;
+    /// Text to highlight: what is being typed after / or ?, else the last search while shown.
+    public string? Highlight => SearchPreview is { Length: > 0 } p ? p : SearchShown ? SearchLast : null;
+
+    /// Runs a search from the host's box: moves like a motion (so `d/x` works). Empty pattern repeats the last one.
+    public void Search(string pattern, bool forward)
+    {
+        _t = buffer.Text;
+        if (pattern != "") SearchLast = pattern;
+        _searchForward = forward;
+        if (SearchLast == null) _op = null;
+        else Apply(SearchMotion(true));
+        Changed?.Invoke();
+    }
+
+    /// The host closed its search box without searching.
+    public void CancelSearch() { _op = null; Changed?.Invoke(); }
+
+    /// Offset of the next match of pattern from `from` (wrapping around), or -1. Ignores case unless the pattern has an uppercase letter.
+    public static int FindMatch(string text, string pattern, int from, bool forward)
+    {
+        if (pattern == "") return -1;
+        var cmp = pattern.Any(char.IsUpper) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var t = text.AsSpan();
+        if (forward)
+        {
+            var start = Math.Min(from + 1, text.Length);
+            var i = t[start..].IndexOf(pattern, cmp);
+            if (i >= 0) return start + i;
+            return t.IndexOf(pattern, cmp);
+        }
+        var j = t[..Math.Min(from, text.Length)].LastIndexOf(pattern, cmp);
+        return j >= 0 ? j : t.LastIndexOf(pattern, cmp);
+    }
+
+    Motion SearchMotion(bool sameDirection)
+    {
+        SearchShown = true;
+        return new Motion(FindMatch(_t, SearchLast!, buffer.Caret, _searchForward == sameDirection));
+    }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
     public string Pending => $"{_op}{(_g ? "g" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
 
@@ -72,6 +119,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         if (key == VimKey.Esc)
         {
+            if (Pending == "") SearchShown = false;
             ClearPending();
             if (Mode != VimMode.Normal) ExitVisual();
             return true;
@@ -157,6 +205,16 @@ public sealed class VimEngine(IVimBuffer buffer)
         }
         // cw / cW on a word change to its end, like ce (vim's documented special case).
         if (_op == 'c' && key is "w" or "W" && Cls(buffer.Caret, false) != 0) key = key == "w" ? "e" : "E";
+        if (key is "/" or "?")
+        {
+            SearchRequested?.Invoke(key == "/");
+            return true;
+        }
+        if (key is "n" or "N" && SearchLast != null)
+        {
+            Apply(SearchMotion(key == "n"));
+            return true;
+        }
         if (MotionFor(key) is { } m)
         {
             Apply(m);

@@ -7,22 +7,26 @@ using Avalonia.Styling;
 
 namespace EditorDesktop;
 
-/// Typography popup (E31, editor/docs/requirements.md): font, size and line spacing of the edit panel; font and letter
+/// Typography popup (E31, editor/docs/requirements.md): font, size, line spacing and left/right margin of the edit panel; font and letter
 /// spacing of the system panels (buffer list, contents, images, status, palette). Changes apply live and are saved.
 /// ponytail: AvaloniaEdit has no letter spacing, so the edit panel only gets font / size / line spacing;
 /// system panels get no line spacing (their rows are spaced by padding).
 public partial class ProbeWindow
 {
     const string DefaultEditorFont = "RIDIBatang, Menlo, Consolas, monospace";
-    const double DefaultEditorSize = 15, DefaultLineFactor = 1.0, DefaultLetterSpacing = 0;
+    const double DefaultEditorSize = 15, DefaultLineFactor = 1.0, DefaultLetterSpacing = 0, DefaultMargin = 6;
 
     FontFamily _defaultUiFont = null!;
+    FontWeight _defaultUiWeight;
+    FontStyle _defaultUiStyle;
+    static readonly (string Name, string Label, FontWeight Weight)[] Weights =
+        [("Normal", "보통", FontWeight.Normal), ("Medium", "중간", FontWeight.Medium), ("Bold", "굵게", FontWeight.Bold)];
     Style? _letterSpacingStyle;
     bool _buildingSettings;
 
     void InitTypography()
     {
-        _defaultUiFont = FontFamily;
+        (_defaultUiFont, _defaultUiWeight, _defaultUiStyle) = (FontFamily, FontWeight, FontStyle);
         ApplyTypography();
         SettingsBox.AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -40,6 +44,12 @@ public partial class ProbeWindow
         Editor.FontFamily = SafeFont(_settings.EditorFont, DefaultEditorFont);
         Editor.FontSize = _settings.EditorFontSize ?? DefaultEditorSize;
         Editor.Options.LineHeightFactor = _settings.EditorLineHeight ?? DefaultLineFactor;
+        Editor.FontWeight = WeightOf(_settings.EditorWeight, FontWeight.Normal);
+        Editor.FontStyle = _settings.EditorItalic == true ? FontStyle.Italic : FontStyle.Normal;
+        FontWeight = WeightOf(_settings.UiWeight, _defaultUiWeight);
+        FontStyle = _settings.UiItalic == true ? FontStyle.Italic : _defaultUiStyle;
+        var margin = _settings.EditorMargin ?? DefaultMargin;
+        Editor.Padding = new Thickness(margin, 6, margin, 6);
         Editor.TextArea.TextView.Redraw();
         FontFamily = string.IsNullOrWhiteSpace(_settings.UiFont) ? _defaultUiFont : SafeFont(_settings.UiFont, null);
         if (_letterSpacingStyle != null) Styles.Remove(_letterSpacingStyle);
@@ -47,6 +57,8 @@ public partial class ProbeWindow
         _letterSpacingStyle.Setters.Add(new Setter(TextBlock.LetterSpacingProperty, _settings.UiLetterSpacing ?? DefaultLetterSpacing));
         Styles.Add(_letterSpacingStyle);
     }
+
+    static FontWeight WeightOf(string? name, FontWeight fallback) => Weights.FirstOrDefault(w => w.Name == name) is { Name: not null } w ? w.Weight : fallback;
 
     FontFamily SafeFont(string? name, string? fallback)
     {
@@ -77,17 +89,21 @@ public partial class ProbeWindow
         SettingsBody.Children.Clear();
         Heading("편집 패널");
         TextRow("글꼴", _settings.EditorFont ?? DefaultEditorFont, v => _settings.EditorFont = v == DefaultEditorFont ? null : v);
+        StyleRow(_settings.EditorWeight ?? "Normal", _settings.EditorItalic == true, w => _settings.EditorWeight = w, i => _settings.EditorItalic = i);
         NumberRow("글자 크기", _settings.EditorFontSize ?? DefaultEditorSize, 8, 48, 1, v => _settings.EditorFontSize = v);
         NumberRow("줄 간격 (배율)", _settings.EditorLineHeight ?? DefaultLineFactor, 0.8, 3, 0.1, v => _settings.EditorLineHeight = v);
+        NumberRow("좌우 여백", _settings.EditorMargin ?? DefaultMargin, 0, 200, 2, v => _settings.EditorMargin = v);
         Note("편집 패널은 자간을 지원하지 않아요 (에디터 컴포넌트의 한계).");
         Heading("시스템 패널 (버퍼 · 목차 · 이미지 · 상태 줄 · 팔레트)");
         TextRow("글꼴", _settings.UiFont ?? "", v => _settings.UiFont = string.IsNullOrWhiteSpace(v) ? null : v, "비우면 기본 글꼴");
+        StyleRow(_settings.UiWeight ?? "Normal", _settings.UiItalic == true, w => _settings.UiWeight = w, i => _settings.UiItalic = i);
         NumberRow("자간", _settings.UiLetterSpacing ?? DefaultLetterSpacing, -1, 5, 0.1, v => _settings.UiLetterSpacing = v);
         var reset = new Button { Content = "기본값으로", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0), Focusable = false };
         reset.Click += (_, _) =>
         {
-            (_settings.EditorFont, _settings.EditorFontSize, _settings.EditorLineHeight) = (null, null, null);
+            (_settings.EditorFont, _settings.EditorFontSize, _settings.EditorLineHeight, _settings.EditorMargin) = (null, null, null, null);
             (_settings.UiFont, _settings.UiLetterSpacing) = (null, null);
+            (_settings.EditorWeight, _settings.EditorItalic, _settings.UiWeight, _settings.UiItalic) = (null, null, null, null);
             ApplyTypography();
             BuildSettings();
         };
@@ -120,6 +136,29 @@ public partial class ProbeWindow
         };
         Grid.SetColumn(box, 1);
         Row(label).Children.Add(box);
+    }
+
+    void StyleRow(string weight, bool italic, Action<string> setWeight, Action<bool> setItalic)
+    {
+        var combo = new ComboBox { ItemsSource = Weights.Select(w => w.Label).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(Weights, w => w.Name == weight)), Width = 110 };
+        var check = new CheckBox { Content = "기울임", IsChecked = italic, Margin = new Thickness(12, 0, 0, 0) };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (_buildingSettings || combo.SelectedIndex < 0) return;
+            setWeight(Weights[combo.SelectedIndex].Name);
+            ApplyTypography();
+        };
+        check.IsCheckedChanged += (_, _) =>
+        {
+            if (_buildingSettings) return;
+            setItalic(check.IsChecked == true);
+            ApplyTypography();
+        };
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(combo);
+        panel.Children.Add(check);
+        Grid.SetColumn(panel, 1);
+        Row("굵기 · 기울임").Children.Add(panel);
     }
 
     void NumberRow(string label, double value, double min, double max, double step, Action<double> set)

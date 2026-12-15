@@ -296,6 +296,14 @@
           </DockPanel>
         </Border>
 
+        <!-- / and ? search: a small popup by the caret; a real text box so the Korean IME works. -->
+        <Border x:Name="SearchBar" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Width="260" Padding="8,3"
+                CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Heading}" Background="{DynamicResource PaletteBg}">
+          <DockPanel>
+            <TextBlock x:Name="SearchLabel" DockPanel.Dock="Left" Width="20" VerticalAlignment="Center" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Heading}" />
+            <TextBox x:Name="SearchBox" BorderThickness="0" Padding="6,0,0,0" MinHeight="0" Background="Transparent" />
+          </DockPanel>
+        </Border>
         <Border x:Name="SettingsBox" IsVisible="False" Width="520" Margin="0,40" Padding="16,12"
                 HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8"
                 Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"

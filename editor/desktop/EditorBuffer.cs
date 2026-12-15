@@ -78,6 +78,13 @@ sealed class Settings
     public string? EditorFont { get; set; }
     public double? EditorFontSize { get; set; }
     public double? EditorLineHeight { get; set; }
+    /// Left and right padding of the edit panel in pixels.
+    public double? EditorMargin { get; set; }
+    /// Font weight ("Normal" / "Medium" / "Bold") and italic of the edit panel and the system panels; null = default.
+    public string? EditorWeight { get; set; }
+    public bool? EditorItalic { get; set; }
+    public string? UiWeight { get; set; }
+    public bool? UiItalic { get; set; }
     public string? UiFont { get; set; }
     public double? UiLetterSpacing { get; set; }
     /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
