@@ -62,7 +62,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1796801100
+      "readUntil": 1797322920
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616",
@@ -70,7 +70,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1796022900
+      "readUntil": 1797321780
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645",
@@ -86,7 +86,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1796892960
+      "readUntil": 1797318420
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046",
@@ -182,7 +182,7 @@
       "siteUrl": "https://news.ycombinator.com/",
       "category": "",
       "updated": 0,
-      "readUntil": 1797309244
+      "readUntil": 1797336226
     },
     {
       "url": "https://www.hankyung.com/feed/finance",
@@ -1059,6 +1059,102 @@
       "image": ""
     },
     {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215801456",
+      "read": true,
+      "readAt": 1797338076657,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00126566",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215801680",
+      "read": true,
+      "readAt": 1797338075407,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000419",
+      "read": true,
+      "readAt": 1797338075847,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164779",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215801205",
+      "read": true,
+      "readAt": 1797338077834,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000283",
+      "read": true,
+      "readAt": 1797338078727,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000296",
+      "read": true,
+      "readAt": 1797338078427,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000297",
+      "read": true,
+      "readAt": 1797338078105,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
+      "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000303",
+      "read": true,
+      "readAt": 1797338077534,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
       "feedUrl": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
       "guid": "https://dart.fss.or.kr/api/link.jsp?rcpNo=20261215000311",
       "read": true,
@@ -1360,6 +1456,18 @@
     },
     {
       "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://github.com/openai/math/blob/main/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+      "read": true,
+      "readAt": 1797338511228,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
       "guid": "https://harmful.cat-v.org/software/",
       "read": false,
       "readAt": 0,
@@ -1389,6 +1497,18 @@
       "readAt": 0,
       "starred": false,
       "starredAt": 1797259951301,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://jonathannen.com/principles-of-loop-engineering/",
+      "read": true,
+      "readAt": 1797338511230,
+      "starred": false,
+      "starredAt": 0,
       "url": "",
       "title": "",
       "author": "",
@@ -1471,6 +1591,18 @@
       "guid": "https://oikofuge.com/relativistic-ringworlds/",
       "read": true,
       "readAt": 1797326343894,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://open486.com/",
+      "read": true,
+      "readAt": 1797338507003,
       "starred": false,
       "starredAt": 0,
       "url": "",
@@ -1601,6 +1733,18 @@
     },
     {
       "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://www.economist.com/international/2026/11/25/the-rich-worlds-sexual-recession-is-getting-worse",
+      "read": true,
+      "readAt": 1797338511232,
+      "starred": false,
+      "starredAt": 0,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
       "guid": "https://www.ff.bio/ui/evangelion",
       "read": false,
       "readAt": 0,
@@ -1690,6 +1834,18 @@
       "readAt": 0,
       "starred": false,
       "starredAt": 1796706244444,
+      "url": "",
+      "title": "",
+      "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://www.openculture.com/2026/12/why-scientists-cant-recreate-the-sound-of-stradivarius-violins-the-mystery-of-their-inimitable-sound.html",
+      "read": true,
+      "readAt": 1797338500946,
+      "starred": false,
+      "starredAt": 0,
       "url": "",
       "title": "",
       "author": "",
@@ -1940,12 +2096,11 @@
       "guid": "https://www.hankyung.com/article/202612113975i",
       "read": false,
       "readAt": 0,
-      "starred": true,
-      "starredAt": 1797231046547,
-      "url": "https://www.hankyung.com/article/202612113975i",
-      "title": "AI \uD22C\uC790 \uC9C0\uD615\uC774 \uBC14\uB010\uB2E4\u20262027\uB144 \uC8FC\uBAA9\uD560 \uC138 \uAC00\uC9C0 \uBCC0\uD654",
-      "author": "\uAE40\uC18C\uC5F0",
-      "published": 1797138640,
+      "starred": false,
+      "starredAt": 1797338381439,
+      "url": "",
+      "title": "",
+      "author": "",
       "image": ""
     },
     {
