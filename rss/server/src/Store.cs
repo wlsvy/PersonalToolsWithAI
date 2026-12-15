@@ -50,8 +50,9 @@ public interface IStore
     /// Moves a folder (and its subfolders) to a new path; returns the number of feeds moved.
     int RenameCategory(string from, string to);
 
-    /// Everything another machine needs: all feeds, deletions since deletedSince, and read/starred changes since
-    /// changedSince (stars are always included so they never expire).
+    /// Everything another machine needs: all feeds, deletions and unstars since deletedSince, and read changes since
+    /// changedSince (stars are always included so they never expire; unstars get the longer TTL so a machine that
+    /// syncs only now and then still sees them).
     SyncSnapshot Export(long changedSince, long deletedSince);
     /// Applies another machine's snapshot, newest change wins per feed / flag. Returns how many feeds were added.
     int Merge(SyncSnapshot remote);
@@ -336,9 +337,9 @@ public sealed class SqliteStore : IStore
         using (var r = Cmd(c, """
             SELECT f.url, e.guid, e.read, e.read_at, e.starred, e.starred_at, e.url, e.title, e.author, e.published, e.image
             FROM entries e JOIN feeds f ON f.id = e.feed_id
-            WHERE e.read_at >= $0 OR e.starred = 1 OR e.starred_at >= $0
+            WHERE e.read_at >= $0 OR e.starred = 1 OR e.starred_at >= $1
             ORDER BY f.url, e.guid
-            """, changedSince).ExecuteReader())
+            """, changedSince, deletedSince).ExecuteReader())
         {
             while (r.Read())
             {

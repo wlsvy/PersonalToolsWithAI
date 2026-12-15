@@ -87,12 +87,16 @@ public class SyncTests
         Entries(st, f.Id);
         st.UpdateEntry(Get(st, "One").Id, read: true, starred: null);
         st.UpdateEntry(Get(st, "Two").Id, read: null, starred: true);
+        st.UpsertEntries(f.Id, [new Entry(0, f.Id, "g3", "", "Three", "", 3, false, false, null)]);
+        st.UpdateEntry(Get(st, "Three").Id, read: null, starred: true);
+        st.UpdateEntry(Get(st, "Three").Id, read: null, starred: false);
         await Task.Delay(20, ct);
         await sync.RunOnce(ct, fetchNew: false);
 
         var json = File.ReadAllText(tmp.File("state/a.json"));
         Assert.DoesNotContain("\"g1\"", json); // read 20ms ago, TTL 1ms → dropped from the file
         Assert.Contains("\"g2\"", json);       // starred → kept
+        Assert.Contains("\"g3\"", json);       // unstar outlives the read TTL, or other machines keep the star forever
         Assert.True(Get(st, "One").Read);      // the DB itself keeps the read flag
     }
 
