@@ -22,6 +22,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
+    char? _obj;     // pending text-object prefix: 'i' or 'a' (after an operator or in visual)
     string? _leader; // keys typed after <leader> (Space); null = no leader pending
     int _anchor;    // visual start
     int? _want;     // sticky column for j/k (int.MaxValue after $); null = the caret's column
@@ -80,6 +81,58 @@ public sealed class VimEngine(IVimBuffer buffer)
             _g = false;
             if (key == "g") Apply(new Motion(FirstNonBlank(0), Linewise: true));
             else _op = null;
+            return true;
+        }
+        if (_obj is { } kind)
+        {
+            _obj = null;
+            if (key == "p")
+            {
+                if (ParagraphObject(buffer.Caret, kind == 'a') is var (ls, le))
+                {
+                    if (_op is { } po)
+                    {
+                        _op = null;
+                        Operate(po, ls, new Motion(le, Linewise: true));
+                    }
+                    else // vip enters linewise visual
+                    {
+                        _anchor = ls;
+                        buffer.Caret = le;
+                        SetVisual(VimMode.VisualLine);
+                    }
+                }
+                else _op = null;
+                return true;
+            }
+            var around = kind == 'a';
+            var range = key switch
+            {
+                "w" or "W" => WordObject(buffer.Caret, key == "W", around),
+                "s" => SentenceObject(buffer.Caret, around),
+                "t" => TagObject(buffer.Caret, around),
+                _ => PairObject(buffer.Caret, key, around),
+            };
+            if (range is var (s, e))
+            {
+                if (_op is { } o)
+                {
+                    _op = null;
+                    Operate(o, s, new Motion(e, Inclusive: true));
+                }
+                else
+                {
+                    _anchor = s;
+                    buffer.Caret = e;
+                    ShowSelection();
+                }
+            }
+            else _op = null; // unknown object: cancel like vim
+            return true;
+        }
+        if ((_op != null || Mode is VimMode.Visual) && key is "i" or "a")
+        {
+            _obj = key[0];
             return true;
         }
         if (_leader is { } typed)
@@ -250,6 +303,176 @@ public sealed class VimEngine(IVimBuffer buffer)
         var cls = Cls(p, big);
         if (cls != 0) while (p > 0 && Cls(p - 1, big) == cls) p--;
         return p;
+    }
+
+    /// iw / aw (big = iW / aW): inclusive [start, end] of the run under p; aw adds trailing blanks
+    /// (leading ones when there are none, or when p is on blanks and a word follows is the trailing case).
+    /// ponytail: no counts, and `aw` on the last word of a line only takes leading blanks on that line.
+    (int, int)? WordObject(int p, bool big, bool around)
+    {
+        if (_t.Length == 0 || p >= _t.Length || _t[p] == '\n') return null;
+        var cls = Cls(p, big);
+        int s = p, e = p;
+        while (s > LineStart(p) && Cls(s - 1, big) == cls) s--;
+        while (e + 1 < LineEnd(p) && Cls(e + 1, big) == cls) e++;
+        if (!around) return (s, e);
+        var end = LineEnd(p);
+        if (cls == 0) // aw on blanks: blanks plus the following word
+        {
+            if (e + 1 >= end) return (s, e);
+            var c2 = Cls(e + 1, big);
+            e++;
+            while (e + 1 < end && Cls(e + 1, big) == c2) e++;
+            return (s, e);
+        }
+        if (e + 1 < end && Cls(e + 1, big) == 0)
+        {
+            while (e + 1 < end && Cls(e + 1, big) == 0) e++;
+        }
+        else
+        {
+            while (s > LineStart(p) && Cls(s - 1, big) == 0) s--;
+        }
+        return (s, e);
+    }
+
+    /// i/a with b ( ) B { } [ ] < > (nesting-aware, across lines) or " ' ` (same line). Inclusive [start, end], null = no match.
+    /// ponytail: i{ over a multi-line block stays charwise (vim makes it linewise); quotes ignore backslash escapes; no counts.
+    (int, int)? PairObject(int p, string key, bool around)
+    {
+        if (p >= _t.Length) return null;
+        if (key is "\"" or "'" or "`") return QuoteObject(p, key[0], around);
+        var (open, close) = key switch
+        {
+            "b" or "(" or ")" => ('(', ')'),
+            "B" or "{" or "}" => ('{', '}'),
+            "[" or "]" => ('[', ']'),
+            "<" or ">" => ('<', '>'),
+            _ => ('\0', '\0'),
+        };
+        if (open == '\0') return null;
+        int s = -1, depth = 0;
+        for (var i = p; i >= 0; i--)
+        {
+            var ch = _t[i];
+            if (ch == close && i != p) depth++;
+            else if (ch == open) { if (depth == 0) { s = i; break; } depth--; }
+        }
+        if (s < 0) return null;
+        int e = -1;
+        depth = 0;
+        for (var j = s + 1; j < _t.Length; j++)
+        {
+            if (_t[j] == open) depth++;
+            else if (_t[j] == close) { if (depth == 0) { e = j; break; } depth--; }
+        }
+        if (e < p) return null;
+        if (around) return (s, e);
+        int a = s + 1, b = e - 1;
+        if (a <= b && _t[a] == '\n') a++;                                   // "{\n" : inner starts on the next line
+        var ls = LineStart(e);
+        if (ls > a && _t[ls..e].All(c => c is ' ' or '\t')) b = ls - 2;     // "\n}" : inner ends before the closing line
+        return a <= b ? (a, b) : null;
+    }
+
+    static bool Ws(char c) => c is ' ' or '\t' or '\n' or '\r';
+
+    bool BlankLine(int ls) => _t[ls..LineEnd(ls)].All(c => c is ' ' or '\t' or '\r');
+
+    /// ip / ap as [start of first line, end of last line]: a run of blank or of non-blank lines; ap adds the blank run after
+    /// (before, when the paragraph is last). ponytail: ap on a blank run takes the next paragraph, vim-style, but not counts.
+    (int, int)? ParagraphObject(int p, bool around)
+    {
+        int Next(int ls) { var e = LineEnd(ls); return e < _t.Length ? e + 1 : -1; }
+        int Prev(int ls) => ls > 0 ? LineStart(ls - 1) : -1;
+        int Run(int ls, bool blank, Func<int, int> step)
+        {
+            while (step(ls) is var n && n >= 0 && BlankLine(n) == blank) ls = n;
+            return ls;
+        }
+        var cur = LineStart(p);
+        var isBlank = BlankLine(cur);
+        int first = Run(cur, isBlank, Prev), last = Run(cur, isBlank, Next);
+        if (around)
+        {
+            if (Next(last) is var nx && nx >= 0) last = Run(nx, BlankLine(nx), Next);
+            else if (!isBlank && Prev(first) is var pv && pv >= 0) first = Run(pv, true, Prev);
+        }
+        return (first, LineEnd(last));
+    }
+
+    /// is / as: sentence ends at . ! ? (plus closing quotes/brackets) followed by whitespace, inside the paragraph.
+    /// Whitespace between sentences counts as the next sentence's. ponytail: no abbreviations, no counts.
+    (int, int)? SentenceObject(int p, bool around)
+    {
+        if (ParagraphObject(p, false) is not var (ps, pe0) || BlankLine(ps)) return null;
+        var pe = pe0; // exclusive end
+        var pos = ps;
+        while (pos < pe && Ws(_t[pos])) pos++;
+        while (pos < pe)
+        {
+            var end = pe - 1;
+            for (var j = pos; j < pe; j++)
+            {
+                if (_t[j] is not ('.' or '!' or '?')) continue;
+                var k = j + 1;
+                while (k < pe && _t[k] is ')' or ']' or '"' or '\'') k++;
+                if (k >= pe || Ws(_t[k])) { end = k - 1; break; }
+                j = k - 1;
+            }
+            while (end > pos && Ws(_t[end])) end--;
+            var next = end + 1;
+            while (next < pe && Ws(_t[next])) next++;
+            if (p < next || next >= pe)
+            {
+                if (!around) return (pos, end);
+                if (next > end + 1) return (pos, next - 1); // trailing whitespace
+                var s = pos;
+                while (s > ps && Ws(_t[s - 1])) s--;        // none: leading instead
+                return (s, end);
+            }
+            pos = next;
+        }
+        return null;
+    }
+
+    /// it / at: the innermost <tag>…</tag> around p. ponytail: regex scan, lenient closing, void elements skipped, no attributes with '>'.
+    (int, int)? TagObject(int p, bool around)
+    {
+        var stack = new List<(string Name, int Start, int End)>();
+        (int, int, int, int)? best = null;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(_t, @"<(/?)([A-Za-z][\w:-]*)[^<>]*?(/?)>"))
+        {
+            var name = m.Groups[2].Value.ToLowerInvariant();
+            if (m.Groups[3].Length > 0 || name is "br" or "hr" or "img" or "input" or "meta" or "link") continue;
+            if (m.Groups[1].Length == 0) { stack.Add((name, m.Index, m.Index + m.Length)); continue; }
+            var i = stack.FindLastIndex(t => t.Name == name);
+            if (i < 0) continue;
+            var open = stack[i];
+            stack.RemoveRange(i, stack.Count - i);
+            if (open.Start <= p && p < m.Index + m.Length && (best is not { } b || open.Start > b.Item1))
+                best = (open.Start, open.End, m.Index, m.Index + m.Length);
+        }
+        if (best is not var (os, oe, cs, ce)) return null;
+        if (around) return (os, ce - 1);
+        return oe <= cs - 1 ? (oe, cs - 1) : null;
+    }
+
+    (int, int)? QuoteObject(int p, char q, bool around)
+    {
+        int ls = LineStart(p), le = LineEnd(p);
+        var marks = new List<int>();
+        for (var i = ls; i < le; i++) if (_t[i] == q) marks.Add(i);
+        for (var k = 0; k + 1 < marks.Count; k += 2)
+        {
+            int s = marks[k], e = marks[k + 1];
+            if (e < p) continue; // pair is behind the caret; vim then looks for the next pair ahead
+            if (!around) return s + 1 <= e - 1 ? (s + 1, e - 1) : null;
+            if (e + 1 < le && _t[e + 1] is ' ' or '\t') { while (e + 1 < le && _t[e + 1] is ' ' or '\t') e++; }
+            else while (s > ls && _t[s - 1] is ' ' or '\t') s--;
+            return (s, e);
+        }
+        return null;
     }
 
     int WordEnd(int p, bool big)
@@ -545,6 +768,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         _op = null;
         _g = false;
+        _obj = null;
         _leader = null;
     }
 

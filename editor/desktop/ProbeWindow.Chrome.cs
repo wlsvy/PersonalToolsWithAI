@@ -122,9 +122,6 @@ public partial class ProbeWindow
     void RefreshFrameTitles()
     {
         SetTitle(SidebarTitle, "Buffers", Tilde(_cwd));
-        if (Dashboard.IsVisible) SetTitle(EditorTitle, "Dashboard", null);
-        else if (_current is { } b)
-            SetTitle(EditorTitle, b.Name, b.Path is { } p ? Path.GetDirectoryName(Relative(p)) : null, b.IsModified);
     }
 
     void SetTitle(TextBlock target, string name, string? detail, bool modified = false)

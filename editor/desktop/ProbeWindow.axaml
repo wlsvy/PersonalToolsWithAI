@@ -196,9 +196,6 @@
             <!-- E29: subtle bottom-up metallic gradient and animated corner waves behind the editor text. -->
             <local:EditorSurfaceBackdrop x:Name="EditorSurface" IsHitTestVisible="False" />
             <DockPanel>
-              <TextBlock x:Name="EditorTitle" Classes="paneTitle" DockPanel.Dock="Top" />
-              <!-- E21: line between the file name and the text. -->
-              <Border Classes="divider" DockPanel.Dock="Top" Height="1" />
               <Panel>
                 <ae:TextEditor x:Name="Editor" FontFamily="Menlo, Consolas, monospace" FontSize="15" FontWeight="Normal"
                                ShowLineNumbers="True" Padding="6" Background="Transparent" />

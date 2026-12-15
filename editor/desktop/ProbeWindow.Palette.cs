@@ -91,6 +91,8 @@ public partial class ProbeWindow
         }
         else if (m == KeyModifiers.None && e.Key == Key.F1) ToggleHelp();
         else if (m == command && Is(Key.S, PhysicalKey.S)) SaveCurrent();
+        // Back to the text from the sidebar / palette / help, wherever the focus is (Editor.GotFocus closes the overlays).
+        else if (m == command && Is(Key.D1, PhysicalKey.Digit1)) Editor.Focus();
         // rss/desk: Ctrl+Tab moves between tabs on both OS; here the tabs are buffers.
         else if (e.Key == Key.Tab && m == KeyModifiers.Control) CycleBuffer(1);
         else if (e.Key == Key.Tab && m == (KeyModifiers.Control | KeyModifiers.Shift)) CycleBuffer(-1);

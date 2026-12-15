@@ -30,6 +30,7 @@ public partial class ProbeWindow
             ("x X D C", "글자 지우기 · 앞 글자 · 줄 끝까지 지우기 · 바꾸기"),
             ("p P", "뒤 · 앞에 붙여넣기"),
             ("J", "아래 줄 합치기"),
+            ("i · a + 대상", "텍스트 오브젝트 (diw, cab, yi\", vip …)  —  w W 단어, b ( ) 소괄호, B { } 중괄호, [ ] , < > , \" ' ` 따옴표, p 문단, s 문장, t 태그"),
             ("u · Ctrl+r", "실행 취소 · 다시 실행"),
         ]),
         ("hop (leader = Space)", [
@@ -45,6 +46,7 @@ public partial class ProbeWindow
             ("Space cd","작업 디렉터리 설정 (폴더 고르기, 다음 실행에도 유지)"),
             ("Ctrl+Tab · Ctrl+Shift+Tab", "다음 · 이전 버퍼 (왼쪽 목록 클릭도 됨)"),
             (OperatingSystem.IsMacOS() ? "Cmd+S" : "Ctrl+S", "저장"),
+            (OperatingSystem.IsMacOS() ? "Cmd+1" : "Ctrl+1", "편집 패널로 포커스 (목록·팔레트·도움말에서 바로 돌아와요)"),
             ("팔레트", "파일 열기 · 새 파일 · 버퍼 닫기 · 파일 지우기 · 대시보드"),
             ("Esc · Enter (대시보드)", "대시보드 닫기 (파일을 열거나 버퍼를 옮겨도 닫혀요)"),
         ]),

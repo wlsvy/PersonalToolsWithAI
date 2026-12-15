@@ -48,10 +48,17 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - Wrap: `<leader>vw` (`ProbeWindow.Markdown.cs ToggleWrap`) flips `TextEditor.WordWrap` with `Options.InheritWordWrapIndentation = true` (breakindent); off by default, not persisted (as in nvim). Toast like nvim's print.
 - Tests: `VimEngineTests.JkUseScreenRowsWhenTheHostHasThem`, `CtrlDuMoveByTheHostsHalfPage` (fake geometry via `StringVimBuffer.Rows/HalfPages`).
 
+## Text objects (2026-12-15)
+- `_obj` pending (`i`/`a`) after an operator or in charwise visual; resolved in `Command` before leader handling. Objects return an inclusive `(start,end)`; `ip/ap` are linewise (`ParagraphObject`, `vip` enters VisualLine).
+- `WordObject`, `PairObject` (b B ( ) { } [ ] < >, nesting-aware, multi-line; inner drops the `{
+` / `
+}` lines but stays charwise), `QuoteObject` (same line, no escapes), `SentenceObject` (. ! ? + closers + whitespace, inside the paragraph), `TagObject` (regex scan, innermost, void tags skipped).
+- Host: `Ctrl/Cmd+1` focuses the editor (`OnGlobalKey`).
+
 ## Verified
 - `dotnet run --project editor/core.tests` on Windows: 92/92 (after hop config).
 - `dotnet build editor/desktop` on Windows (0 warnings); the app starts.
 - Not verified: pressing keys in the app on either OS, hop label placement, undo grouping with AvaloniaEdit typing, macOS anything for this stage.
 
 ## Not doing
-Counts, text objects, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants not in the user's config.
+Counts, `.`, `/` search, ex line, multiple registers, system clipboard (answer #2), replace mode `R`, auto-indent on `o`/`O`/Enter, `f t` char motions, hop variants not in the user's config.

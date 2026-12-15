@@ -28,6 +28,40 @@ public class VimEngineTests
     [InlineData("a|bc", "l l l", "ab|c")]                  // never on the line break in normal mode
     // operators
     [InlineData("|foo bar", "dw", "|bar")]
+    // text objects iw / aw
+    [InlineData("foo b|ar baz", "diw", "foo | baz")]
+    [InlineData("foo b|ar baz", "daw", "foo |baz")]
+    [InlineData("foo bar b|az", "daw", "foo ba|r")]   // last word takes the leading blank
+    [InlineData("foo b|ar baz", "ciwX<Esc>", "foo |X baz")]
+    [InlineData("foo.b|ar baz", "diW", "| baz")]
+    [InlineData("foo b|ar baz", "viwd", "foo | baz")]
+    [InlineData("foo b|ar baz", "vawd", "foo |baz")]
+    // brackets and quotes
+    [InlineData("f(a, |b) x", "dib", "f(|) x")]
+    [InlineData("f(a, |b) x", "dab", "f| x")]
+    [InlineData("f(a, (|b)) x", "di(", "f(a, (|)) x")]
+    [InlineData("f(|a, (b)) x", "da)", "f| x")]
+    [InlineData("|f(a) x", "dib", "|f(a) x")]            // caret not inside a pair: nothing
+    [InlineData("{ |a [b] }", "diB", "{|}")]
+    [InlineData("x [|a] y", "ci]Q<Esc>", "x [|Q] y")]
+    [InlineData("x <|a> y", "vi<d", "x <|> y")]
+    [InlineData("{\n  |a\n}", "diB", "{\n|\n}")]
+    [InlineData("s = \"a |b\" t", "di\"", "s = \"|\" t")]
+    [InlineData("s = \"a b\" t|", "di\"", "s = \"a b\" t|")]
+    [InlineData("s = |\"a b\" t", "da\"", "s = |t")]
+    [InlineData("s = 'a |b'", "vi'd", "s = '|'")]
+    [InlineData("x `a|b` y", "di`", "x `|` y")]
+    [InlineData("x `a|b` y", "da`", "x |y")]
+    // sentences, tags, paragraphs
+    [InlineData("One. T|wo here. Three.", "dis", "One. | Three.")]
+    [InlineData("One. T|wo here. Three.", "das", "One. |Three.")]
+    [InlineData("One. Two. T|hree.", "das", "One. Two|.")]
+    [InlineData("<a><b>x|y</b> z</a>", "dit", "<a><b>|</b> z</a>")]
+    [InlineData("<a><b>x|y</b> z</a>", "dat", "<a>| z</a>")]
+    [InlineData("<a><b>xy</b> |z</a>", "dit", "<a>|</a>")]
+    [InlineData("a\n|b\n\nc", "dip", "|\nc")]
+    [InlineData("a\n|b\n\nc", "dap", "|c")]
+    [InlineData("a\n\nc\n|d", "dap", "|a")]   // last paragraph takes the blank line before it
     [InlineData("foo |bar\nbaz", "dw", "foo| \nbaz")]       // dw on the last word stays on its line
     [InlineData("|foo bar", "de", "| bar")]
     [InlineData("|foo bar", "cwX<Esc>", "|X bar")]          // cw changes to the word end
