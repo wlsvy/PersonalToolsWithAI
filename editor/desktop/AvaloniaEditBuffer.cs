@@ -60,24 +60,13 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         if (offset != _stickyAt) _stickyX = top.X;
         var y = dir > 0 ? bottom.Y + 1 : top.Y - 1;
         if (y < 0 || y >= view.DocumentHeight) return offset; // first / last row: stay
-        // GetVisualPosition is in document coordinates; GetPosition is documented as view coordinates. Try that first, and accept
-        // a result only if it moved the right way; otherwise null → the engine falls back to text-line j/k instead of freezing.
-        var target = PointToOffset(_stickyX, y, dir, offset);
-        if (target is null) return null;
-        _stickyAt = target.Value;
+        // GetVisualPosition and GetPosition both use document coordinates (AvaloniaEdit's mouse handler adds ScrollOffset).
+        // Accept only a move the right way; otherwise null → the engine falls back to text-line j/k instead of freezing.
+        if (view.GetPosition(new Avalonia.Point(_stickyX, y)) is not { } p) return null;
+        var target = area.Document.GetOffset(p.Location);
+        if (dir > 0 ? target <= offset : target >= offset) return null;
+        _stickyAt = target;
         return target;
-    }
-
-    int? PointToOffset(double x, double y, int dir, int from)
-    {
-        var view = area.TextView;
-        foreach (var (px, py) in new[] { (x - view.ScrollOffset.X, y - view.ScrollOffset.Y), (x, y) })
-        {
-            if (view.GetPosition(new Avalonia.Point(px, py)) is not { } p) continue;
-            var t = area.Document.GetOffset(p.Location);
-            if (dir > 0 ? t > from : t < from) return t;
-        }
-        return null;
     }
 
     /// Ctrl+D / Ctrl+U: the caret keeps its place on screen while the view scrolls half a screen (vim's 'scroll').
@@ -89,7 +78,7 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         var at = view.GetVisualPosition(new TextViewPosition(area.Document.GetLocation(offset)), AvaloniaEdit.Rendering.VisualYPosition.LineMiddle);
         var y = Math.Clamp(at.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - 1));
         var scroll = Math.Clamp(view.ScrollOffset.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
-        var target = view.GetPosition(new Avalonia.Point(at.X - view.ScrollOffset.X, y - view.ScrollOffset.Y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
+        var target = view.GetPosition(new Avalonia.Point(at.X, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
         // After the caret is set (its BringCaretToView may nudge the view), put the view where vim would.
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Avalonia.Vector(view.ScrollOffset.X, scroll),
             Avalonia.Threading.DispatcherPriority.Background);
