@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -53,6 +55,16 @@ public partial class GooglePage : UserControl
         Guide.Rows = Shortcuts;
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Opacity = 0; };
         AttachedToVisualTree += (_, _) => { if (_api == null) OnRefresh(null, new RoutedEventArgs()); };
+        foreach (var list in new[] { EventList, TaskList })
+            list.AddHandler(TappedEvent, OnTextTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    /// Selectable titles take the pointer press, so a plain click on the text (no drag-selection) toggles the row like a click beside it.
+    static void OnTextTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is not Visual v || v.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) is not { } text
+            || text.SelectionStart != text.SelectionEnd || v.FindAncestorOfType<ListBoxItem>() is not { } item) return;
+        item.IsSelected = !item.IsSelected;
     }
 
     bool MailMode => MailView.IsVisible;
