@@ -76,11 +76,28 @@ public partial class ProbeWindow
 
     /// Backdrop scene plus the two bottom-corner glows (E20, like Microsoft Loop's landing page): the scene's accent
     /// bottom-left, its luminous mid-sky color bottom-right, fading out toward the middle so the light tint stays calm.
+    Scene _scene = Scene.Clear;
+
+    /// Sticky-scroll header: the weather's tint as a soft left→right gradient, a little darker than the sheet.
+    void TintSticky()
+    {
+        var (left, right) = EditorSurfaceBackdrop.StickyTint(_scene, ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark);
+        StickyBar.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(left, 0), new GradientStop(right, 1) },
+        };
+    }
+
     void SetScene(Scene scene)
     {
         var look = SceneLook.Of(scene);
         Backdrop.Scene = scene;
         EditorSurface.Scene = scene;
+        TocSurface.Scene = scene;
+        _scene = scene;
+        TintSticky();
         GlowLeft.Background = CornerGlow(look.Accent, 0, 0x42);
         GlowRight.Background = CornerGlow(look.Mid, 1, 0x52);
     }

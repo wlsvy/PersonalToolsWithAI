@@ -22,6 +22,8 @@ public sealed class VimEngine(IVimBuffer buffer)
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
+    char? _find;    // pending f F t T: the next key is the char to find on the line
+    (char Kind, char Ch)? _lastFind; // for ; and ,
     bool _replace;  // pending r: the next key replaces the char under the caret
     char? _obj;     // pending text-object prefix: 'i' or 'a' (after an operator or in visual)
     string? _leader; // keys typed after <leader> (Space); null = no leader pending
@@ -89,7 +91,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         return new Motion(FindMatch(_t, SearchLast!, buffer.Caret, _searchForward == sameDirection));
     }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
-    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{_find}{(_leader is { } l ? "<leader>" + l : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
@@ -129,6 +131,18 @@ public sealed class VimEngine(IVimBuffer buffer)
         {
             _replace = false;
             ReplaceChar(key);
+            return true;
+        }
+        if (_find is { } fk)
+        {
+            _find = null;
+            var ch = key == VimKey.Space ? " " : key.Length == 1 ? key : null;
+            if (ch == null) _op = null;
+            else
+            {
+                _lastFind = (fk, ch[0]);
+                Apply(FindMotion(fk, ch[0]));
+            }
             return true;
         }
         if (_g)
@@ -212,6 +226,17 @@ public sealed class VimEngine(IVimBuffer buffer)
         }
         // cw / cW on a word change to its end, like ce (vim's documented special case).
         if (_op == 'c' && key is "w" or "W" && Cls(buffer.Caret, false) != 0) key = key == "w" ? "e" : "E";
+        if (key is "f" or "F" or "t" or "T")
+        {
+            _find = key[0];
+            return true;
+        }
+        if (key is ";" or "," && _lastFind is var (lk, lc))
+        {
+            if (key == ",") lk = char.IsUpper(lk) ? char.ToLower(lk) : char.ToUpper(lk);
+            Apply(FindMotion(lk, lc, repeat: true));
+            return true;
+        }
         if (key is "/" or "?")
         {
             SearchRequested?.Invoke(key == "/");
@@ -323,6 +348,22 @@ public sealed class VimEngine(IVimBuffer buffer)
             "G" => new Motion(FirstNonBlank(LineStart(_t.Length)), Linewise: true),
             _ => null,
         };
+    }
+
+    /// f F t T within the caret's line. f/t are inclusive; t stops before the char, T after it.
+    /// repeat (; ,): t/T skip a match right next to the caret, so the repeat moves on instead of staying put.
+    Motion FindMotion(char kind, char ch, bool repeat = false)
+    {
+        int c = buffer.Caret, ls = LineStart(c), le = LineEnd(c);
+        var skip = repeat && kind is 't' or 'T' ? 1 : 0;
+        if (kind is 'f' or 't')
+        {
+            var from = c + 1 + skip;
+            var i = from < le ? _t.IndexOf(ch, from, le - from) : -1;
+            return i < 0 ? Motion.Fail : new Motion(kind == 'f' ? i : i - 1, Inclusive: true);
+        }
+        var j = c - skip > ls ? _t.LastIndexOf(ch, c - 1 - skip, c - ls - skip) : -1;
+        return j < 0 ? Motion.Fail : new Motion(kind == 'F' ? j : j + 1);
     }
 
     Motion Vertical(int c, int dir)
@@ -846,6 +887,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         _op = null;
         _g = false;
         _replace = false;
+        _find = null;
         _obj = null;
         _leader = null;
     }

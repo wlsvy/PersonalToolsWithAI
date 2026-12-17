@@ -17,6 +17,7 @@ public partial class ProbeWindow
 
     void InitOutline()
     {
+        ActualThemeVariantChanged += (_, _) => TintSticky();
         _tocRefresh = Debounce(TimeSpan.FromMilliseconds(400), () => RefreshOutline());
         _tocFollow = Debounce(TimeSpan.FromMilliseconds(120), FollowHeading);
         Editor.TextChanged += (_, _) => Restart(_tocRefresh);

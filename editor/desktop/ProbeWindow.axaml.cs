@@ -138,8 +138,8 @@ public partial class ProbeWindow : Window
             return;
         }
         var vim = KeyNormalizer.ToVim(e, _strategy);
-        // r in Korean input mode: the key means its jamo (a single key cannot compose a syllable).
-        if (vim != null && _korean && _vim.Pending == "r" && KeyNormalizer.Jamo(vim) is { } jamo) vim = jamo;
+        // r f F t T in Korean input mode: the key means its jamo (a single key cannot compose a syllable).
+        if (vim != null && _korean && _vim.Pending is [.., 'r' or 'f' or 'F' or 't' or 'T'] && KeyNormalizer.Jamo(vim) is { } jamo) vim = jamo;
         if (vim != null) Add($"  → {vim}");
         if (vim == VimKey.Esc && _vim.Mode == VimMode.Insert) _ime.CommitPreedit(); // before the engine steps the caret back
         var wasInsert = _vim.Mode == VimMode.Insert;

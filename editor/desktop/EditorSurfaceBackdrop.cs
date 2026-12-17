@@ -1,6 +1,6 @@
 // Subtle animated metallic liquid-glass surface drawn behind the editor text (E29, E30).
 // Uses a low-saturation, high-lightness weather-tinted sheet base for readability, paired with
-// bottom-up metallic color diffusion and one sculpted animated corner wave per corner (pure Avalonia vector drawing).
+// bottom-up soft color diffusion (pure Avalonia vector drawing; the corner waves were removed).
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -85,11 +85,6 @@ public sealed class EditorSurfaceBackdrop : Control
             C(0xFF485A8C), C(0xFF3A4468), C(0xFF47577E), C(0xFF96AAE0)),
     };
 
-    static readonly (double ScaleX, double ScaleY, double Phase, double FillAlpha, double RimAlpha, double SpecAlpha)[] Layers =
-    [
-        (1.00, 1.00, 0.00, 0.25, 0.23, 0.78),
-    ];
-
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     Scene _scene = Scene.Clear;
     double _t;
@@ -103,6 +98,19 @@ public sealed class EditorSurfaceBackdrop : Control
             InvalidateVisual();
         };
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+    }
+
+    /// Opaque left→right gradient ends for the sticky-scroll header: the weather tint, a bit darker than the sheet.
+    public static (Color Left, Color Right) StickyTint(Scene scene, bool dark)
+    {
+        var pal = dark ? DarkPalette(scene) : LightPalette(scene);
+        Color Tint(Color accent)
+        {
+            double mix = dark ? 0.22 : 0.30, shade = dark ? 0.85 : 0.94;
+            byte Ch(byte b, byte a) => (byte)((b + (a - b) * mix) * shade);
+            return Color.FromRgb(Ch(pal.Base.R, accent.R), Ch(pal.Base.G, accent.G), Ch(pal.Base.B, accent.B));
+        }
+        return (Tint(pal.LeftCore), Tint(pal.RightCore));
     }
 
     public Scene Scene
@@ -154,137 +162,7 @@ public sealed class EditorSurfaceBackdrop : Control
         DrawBloom(ctx, w * 0.96 - drift, h * 1.03,
             Math.Max(w * 0.48, 270) * breathe, Math.Max(h * 0.46, 230) * breathe,
             pal.RightCore, pal.RightMid, 0.46 * bloomGain);
-
-        // 3. Single-layer sculpted animated metallic waves nestled in the bottom-left and bottom-right corners.
-        var spanX = Math.Clamp(w * 0.42, 170, 470);
-        var spanY = Math.Clamp(h * 0.30, 115, 265);
-        DrawCornerWaves(ctx, w, h, spanX * 0.98, spanY * 0.96, isRight: false, dark,
-            pal.LeftCore, pal.LeftMid, pal.LeftRim);
-        DrawCornerWaves(ctx, w, h, spanX * 1.03, spanY * 1.04, isRight: true, dark,
-            pal.RightCore, pal.RightMid, pal.RightRim);
     }
-
-    void DrawCornerWaves(
-        DrawingContext ctx, double w, double h,
-        double maxSpanX, double maxSpanY, bool isRight, bool dark,
-        Color core, Color mid, Color rim)
-    {
-        const int steps = 44;
-        var cornerX = isRight ? w : 0;
-        var dir = isRight ? -1.0 : 1.0;
-        var speed = isRight ? -0.42 : 0.38;
-        var sidePhase = isRight ? 1.45 : 0.0;
-
-        for (var l = 0; l < Layers.Length; l++)
-        {
-            var layer = Layers[l];
-            var rx = maxSpanX * layer.ScaleX;
-            var ry = maxSpanY * layer.ScaleY;
-            var phase = sidePhase + layer.Phase;
-            var pts = new Point[steps + 1];
-            var innerPts = new Point[steps + 1];
-
-            for (var i = 0; i <= steps; i++)
-            {
-                var u = (double)i / steps;
-                var x = cornerX + dir * rx * u;
-                // Smooth horizontal shoulder at the side edge, soft mid dip, secondary silk swell, clean landing on bottom.
-                var baseElev = Math.Pow(Math.Cos(u * Math.PI * 0.5), 1.08);
-                var wave = (0.10 * Math.Sin(u * Math.PI * 2.55 + phase + _t * speed)
-                          + 0.045 * Math.Sin(u * Math.PI * 4.2 - _t * speed * 0.68 + phase * 1.5))
-                          * (0.28 + 0.72 * Math.Sin(u * Math.PI)) * (1.0 - u);
-                var elev = Math.Clamp(baseElev + wave, 0, 1.15);
-                var y = h - ry * elev;
-                pts[i] = new Point(x, y);
-                innerPts[i] = new Point(x - dir * 2.6, Math.Min(h, y + 3.4));
-            }
-
-            // Closed sculpted wave fill.
-            var fillGeo = new StreamGeometry();
-            using (var g = fillGeo.Open())
-            {
-                g.BeginFigure(new Point(cornerX, h), true);
-                g.LineTo(pts[0]);
-                for (var i = 1; i <= steps; i++) g.LineTo(pts[i]);
-                g.EndFigure(true);
-            }
-
-            var fillGain = dark ? 0.55 : 1.0;
-            var sheenShift = 0.45 + 0.12 * Math.Sin(_t * 0.35 + phase);
-            var sheenColor = dark ? Color.FromRgb(185, 198, 224) : Colors.White;
-            var fillBrush = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(pts[0].X, pts[0].Y, RelativeUnit.Absolute),
-                EndPoint = new RelativePoint(cornerX + dir * rx * 0.45, h, RelativeUnit.Absolute),
-                GradientStops =
-                {
-                    new GradientStop(A(sheenColor, layer.FillAlpha * (dark ? 0.22 : 0.72)), 0),
-                    new GradientStop(A(mid, layer.FillAlpha * 0.95 * fillGain), sheenShift),
-                    new GradientStop(A(core, layer.FillAlpha * 1.25 * fillGain), 1),
-                },
-            };
-            ctx.DrawGeometry(fillBrush, null, fillGeo);
-
-            // Outer ridge curve (soft metallic groove + crisp hair-thin metallic bevel).
-            var ridgeGeo = Polyline(pts);
-            var rimAlpha = layer.RimAlpha * (dark ? 0.65 : 1.0);
-            var rimBrush = FadeEnds(pts[0], pts[^1], rim, rimAlpha);
-            ctx.DrawGeometry(null, new Pen(FadeEnds(pts[0], pts[^1], rim, rimAlpha * 0.32), 4.0, lineCap: PenLineCap.Round), ridgeGeo);
-            ctx.DrawGeometry(null, new Pen(rimBrush, 1.05, lineCap: PenLineCap.Round), ridgeGeo);
-
-            // Inner specular highlight ribbon (wide milky gleam + sharp white edge).
-            var specGeo = Polyline(innerPts);
-            var specColor = dark ? Color.FromRgb(220, 232, 255) : Colors.White;
-            var specAlpha = layer.SpecAlpha * (dark ? 0.24 : 1.0);
-            ctx.DrawGeometry(null, new Pen(FadeEnds(innerPts[0], innerPts[^1], specColor, specAlpha * 0.40), 6.5, lineCap: PenLineCap.Round), specGeo);
-            ctx.DrawGeometry(null, new Pen(FadeEnds(innerPts[0], innerPts[^1], specColor, specAlpha), 1.45, lineCap: PenLineCap.Round), specGeo);
-
-            // Slow traveling metallic glint along the inner ridge.
-            if (l == 0)
-            {
-                var glintU = 0.26 + 0.38 * (0.5 + 0.5 * Math.Sin(_t * 0.30 + phase));
-                var idx = Math.Clamp((int)(glintU * steps), 1, steps - 1);
-                var gp = innerPts[idx];
-                var angle = Math.Atan2(innerPts[idx + 1].Y - innerPts[idx - 1].Y, innerPts[idx + 1].X - innerPts[idx - 1].X);
-                using (ctx.PushTransform(Matrix.CreateRotation(angle) * Matrix.CreateTranslation(gp.X, gp.Y)))
-                {
-                    var glintBrush = new RadialGradientBrush
-                    {
-                        GradientStops =
-                        {
-                            new GradientStop(A(specColor, dark ? 0.22 : 0.72), 0),
-                            new GradientStop(A(specColor, dark ? 0.08 : 0.25), 0.5),
-                            new GradientStop(A(specColor, 0), 1),
-                        },
-                    };
-                    ctx.DrawEllipse(glintBrush, null, default, 28, 8.5);
-                }
-            }
-        }
-    }
-
-    static StreamGeometry Polyline(Point[] pts)
-    {
-        var geo = new StreamGeometry();
-        using var g = geo.Open();
-        g.BeginFigure(pts[0], false);
-        for (var i = 1; i < pts.Length; i++) g.LineTo(pts[i]);
-        g.EndFigure(false);
-        return geo;
-    }
-
-    static LinearGradientBrush FadeEnds(Point start, Point end, Color c, double alpha) => new()
-    {
-        StartPoint = new RelativePoint(start.X, start.Y, RelativeUnit.Absolute),
-        EndPoint = new RelativePoint(end.X, end.Y, RelativeUnit.Absolute),
-        GradientStops =
-        {
-            new GradientStop(A(c, alpha * 0.25), 0),
-            new GradientStop(A(c, alpha), 0.22),
-            new GradientStop(A(c, alpha), 0.76),
-            new GradientStop(A(c, 0), 1),
-        },
-    };
 
     static void DrawBloom(DrawingContext ctx, double x, double y, double rx, double ry, Color core, Color mid, double alpha)
     {
