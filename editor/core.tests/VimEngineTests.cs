@@ -146,6 +146,48 @@ public class VimEngineTests
         Assert.Equal(after, Show(buffer));
     }
 
+    [Theory]
+    [InlineData("|foo bar", "<Space>yw", "foo ")]
+    [InlineData("|foo bar", "\"+yw", "foo ")]
+    [InlineData("|foo\nbar", "<Space>yy", "foo\n")]
+    [InlineData("|foo bar", "vee<Space>y", "foo bar")]
+    [InlineData("|foo bar", "\"+dw", "foo ")]
+    public void ClipboardWrite(string before, string keys, string clipboard)
+    {
+        var (buffer, engine) = Create(before);
+        string? got = null;
+        engine.ClipboardWrite += t => got = t;
+        Feed(buffer, engine, keys);
+        Assert.Equal(clipboard, got);
+    }
+
+    [Fact]
+    public void PlainYankStaysOffTheClipboard()
+    {
+        var (buffer, engine) = Create("|foo bar");
+        var wrote = false;
+        engine.ClipboardWrite += _ => wrote = true;
+        Feed(buffer, engine, "yw\"+");
+        Feed(buffer, engine, "l");  // "+ then a motion drops the prefix
+        Feed(buffer, engine, "yw");
+        Assert.False(wrote);
+    }
+
+    [Theory]
+    [InlineData("|ab", "<Space>p", "x", "a|xb")]
+    [InlineData("a|b", "\"+P", "x", "a|xb")]
+    [InlineData("|a\nb", "\"+p", "x\n", "a\n|x\nb")]
+    public void ClipboardPaste(string before, string keys, string clip, string after)
+    {
+        var (buffer, engine) = Create(before);
+        bool? asked = null;
+        engine.PasteRequested += a => asked = a;
+        Feed(buffer, engine, keys);
+        Assert.NotNull(asked);
+        engine.PasteText(clip, asked!.Value);
+        Assert.Equal(after, Show(buffer));
+    }
+
     [Fact]
     public void HostLeaderSequences()
     {

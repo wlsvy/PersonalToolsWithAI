@@ -37,6 +37,7 @@ public partial class ProbeWindow : Window
         _vim.Changed += OnVimChanged;
         area.TextView.BackgroundRenderers.Add(new HopRenderer(_vim));
         InitSearch();
+        InitClipboard();
         area.TextView.BackgroundRenderers.Add(new SearchHighlight(_vim, () => ThemeBrush("MdCodeBg")));
         // Tunnel + handledEventsToo: see each event before AvaloniaEdit does, even ones something already handled.
         area.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -70,6 +71,19 @@ public partial class ProbeWindow : Window
         {
             ApplyMode();
             Editor.TextArea.Focus();
+        };
+    }
+
+    /// "+y / <Space>y and "+p / <Space>p: the engine asks, the host talks to the OS clipboard (async).
+    void InitClipboard()
+    {
+        _vim.ClipboardWrite += async text =>
+        {
+            if (Clipboard is { } cb) await cb.SetTextAsync(OperatingSystem.IsWindows() ? text.Replace("\n", "\r\n") : text);
+        };
+        _vim.PasteRequested += async after =>
+        {
+            if (Clipboard is { } cb && await cb.TryGetTextAsync() is { Length: > 0 } text) _vim.PasteText(text, after);
         };
     }
 

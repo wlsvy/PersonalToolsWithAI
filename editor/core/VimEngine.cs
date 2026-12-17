@@ -24,6 +24,9 @@ public sealed class VimEngine(IVimBuffer buffer)
     bool _g;        // pending g prefix
     char? _find;    // pending f F t T: the next key is the char to find on the line
     (char Kind, char Ch)? _lastFind; // for ; and ,
+    bool _quote;    // pending " (register prefix; only "+ is known)
+    bool _clip;     // "+ or <Space>y typed: the next yank / delete goes to the system clipboard, or the next put comes from it
+    bool _clipJustSet;
     bool _replace;  // pending r: the next key replaces the char under the caret
     char? _obj;     // pending text-object prefix: 'i' or 'a' (after an operator or in visual)
     string? _leader; // keys typed after <leader> (Space); null = no leader pending
@@ -39,6 +42,10 @@ public sealed class VimEngine(IVimBuffer buffer)
     /// Leader sequences the host handles (e.g. "ff" for <leader>ff); a typed match raises LeaderCommand.
     public ISet<string> HostLeaderSequences { get; } = new HashSet<string>(StringComparer.Ordinal);
     public event Action<string>? LeaderCommand;
+    /// A "+ / <Space>y yank or delete: the host puts this text on the system clipboard.
+    public event Action<string>? ClipboardWrite;
+    /// "+p / "+P / <Space>p: the host reads the clipboard (async) and calls PasteText. The flag is "after the caret".
+    public event Action<bool>? PasteRequested;
     /// Offsets the host does not draw (concealed text); hop never puts a label there.
     public Func<int, bool>? IsHidden { get; set; }
     /// The pattern being typed after <leader>P (null when not prompting).
@@ -91,10 +98,19 @@ public sealed class VimEngine(IVimBuffer buffer)
         return new Motion(FindMatch(_t, SearchLast!, buffer.Caret, _searchForward == sameDirection));
     }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
-    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{_find}{(_leader is { } l ? "<leader>" + l : "")}";
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{_find}{(_quote ? "\"" : "")}{(_clip && _op == null ? "\"+" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
+
+    /// Puts clipboard text like p (after) / P; text ending in a line break is put linewise. The register stays untouched.
+    public void PasteText(string text, bool after)
+    {
+        _t = buffer.Text;
+        text = text.Replace("\r\n", "\n");
+        if (text != "" && Mode == VimMode.Normal) Put(after, (text, text.EndsWith('\n')));
+        Changed?.Invoke();
+    }
 
     public bool Handle(string key)
     {
@@ -103,6 +119,8 @@ public sealed class VimEngine(IVimBuffer buffer)
             : Prompt != null ? PromptKey(key)
             : _hop != null ? HopKey(key)
             : Command(key);
+        if (!_clipJustSet && _op == null) _clip = false; // the clipboard prefix only lives until the command it was typed for
+        _clipJustSet = false;
         if (handled) Changed?.Invoke();
         return handled;
     }
@@ -131,6 +149,12 @@ public sealed class VimEngine(IVimBuffer buffer)
         {
             _replace = false;
             ReplaceChar(key);
+            return true;
+        }
+        if (_quote)
+        {
+            _quote = false;
+            if (key == "+") _clip = _clipJustSet = true;
             return true;
         }
         if (_find is { } fk)
@@ -214,6 +238,17 @@ public sealed class VimEngine(IVimBuffer buffer)
                 case "w": StartHop(HopKind.LineWords); return true;
                 case "l": StartHop(HopKind.Lines); return true;
                 case "P": Prompt = ""; return true;
+                case "y" when _op == null && Mode == VimMode.Normal:
+                    _op = 'y';
+                    _clip = _clipJustSet = true;
+                    return true;
+                case "y" when _op == null:
+                    _clip = true;
+                    VisualOperate('y');
+                    return true;
+                case "p" when _op == null && Mode == VimMode.Normal:
+                    PasteRequested?.Invoke(true);
+                    return true;
             }
             if (HostLeaderSequences.Contains(seq))
             {
@@ -226,6 +261,11 @@ public sealed class VimEngine(IVimBuffer buffer)
         }
         // cw / cW on a word change to its end, like ce (vim's documented special case).
         if (_op == 'c' && key is "w" or "W" && Cls(buffer.Caret, false) != 0) key = key == "w" ? "e" : "E";
+        if (key == "\"" && _op == null)
+        {
+            _quote = true;
+            return true;
+        }
         if (key is "f" or "F" or "t" or "T")
         {
             _find = key[0];
@@ -295,6 +335,10 @@ public sealed class VimEngine(IVimBuffer buffer)
             case "D": Operate('d', c, Dollar(c)); break;
             case "C": Operate('c', c, Dollar(c)); break;
             case "d" or "c" or "y": _op = key[0]; break;
+            case "p" or "P" when _clip:
+                _clip = false;
+                PasteRequested?.Invoke(key == "p");
+                break;
             case "p": Put(after: true); break;
             case "P": Put(after: false); break;
             case "J": Join(); break;
@@ -623,6 +667,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         // Exclusive motion ending at the start of a later line stops at the end of the line before (dw on the last word).
         else if (e > s && e == LineStart(e) && LineStart(s) != e) e--;
         Register = (_t[s..e], false);
+        ToClipboard();
         switch (op)
         {
             case 'y': MoveTo(s); break;
@@ -642,6 +687,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     void OperateLines(char op, int from, int ls, int le)
     {
         Register = (_t[ls..le] + "\n", true);
+        ToClipboard();
         switch (op)
         {
             case 'y':
@@ -661,9 +707,16 @@ public sealed class VimEngine(IVimBuffer buffer)
         }
     }
 
-    void Put(bool after)
+    void ToClipboard()
     {
-        var (text, linewise) = Register;
+        if (!_clip) return;
+        _clip = false;
+        ClipboardWrite?.Invoke(Register.Text);
+    }
+
+    void Put(bool after, (string, bool)? source = null)
+    {
+        var (text, linewise) = source ?? Register;
         if (text == "") return;
         var c = buffer.Caret;
         if (!linewise)
@@ -887,6 +940,8 @@ public sealed class VimEngine(IVimBuffer buffer)
         _op = null;
         _g = false;
         _replace = false;
+        _quote = false;
+        _clip = false;
         _find = null;
         _obj = null;
         _leader = null;
