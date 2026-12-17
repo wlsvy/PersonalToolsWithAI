@@ -536,7 +536,7 @@
           <TextBlock x:Name="ViewTitle" Classes="section" Text="전체" VerticalAlignment="Center" />
         </DockPanel>
         <!-- No horizontal scrolling: rows fit the pane width, long titles trim, and the unread badge stays visible at the right. -->
-        <TreeView x:Name="FeedTree" Classes="feeds" Padding="6" SelectionChanged="OnFeedSelected"
+        <TreeView x:Name="FeedTree" Classes="feeds" Padding="6" SelectionMode="Multiple" SelectionChanged="OnFeedSelected"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.ContextMenu>
             <ContextMenu Opening="OnFeedMenuOpening">

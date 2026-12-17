@@ -88,7 +88,9 @@ public partial class MainWindow : Window
         Summarizer.Prune(TimeSpan.FromDays(5));
     }
 
+    /// The tree allows several rows (Ctrl/Cmd/Shift-click) for 모두 읽음; the list and the menu act on the first.
     FeedNode? SelectedNode => FeedTree.SelectedItem as FeedNode;
+    List<FeedNode> SelectedNodes => FeedTree.SelectedItems?.OfType<FeedNode>().ToList() ?? [];
     bool GridMode => EntryList.Classes.Contains("grid");
 
     /// Runs an action and shows its error in the status bar instead of crashing.
@@ -245,26 +247,28 @@ public partial class MainWindow : Window
 
     async void OnReadAll(object? sender, RoutedEventArgs e)
     {
-        // Starred's scope is the whole view; "모두 읽음" there would mark everything read.
-        if (_api == null || SelectedNode?.IsStarred == true || MarketsPage.IsVisible) return;
+        // Starred's scope is the whole view, and Finance's "전체" is the market dashboard: "모두 읽음" there would mark everything read.
+        var nodes = SelectedNodes.Where(n => !n.IsStarred && !(_view == "finance" && n.Key == "all")).ToList();
+        if (_api == null || nodes.Count == 0) return;
         await Run(async () =>
         {
-            if (SelectedNode is { IsKeyword: true } row)
-            {
-                // Keyword row: only its unread entries matching the group.
-                var ids = (await KeywordPage(row, unread: true)).Entries.Select(e => e.Id).ToList();
-                await Task.WhenAll(ids.Select(id => _api.Patch(id, read: true)));
-                _readSinceScan.UnionWith(ids);
-            }
-            else
-            {
-                var (category, exclude) = Scope(SelectedNode);
-                await _api.ReadAll(SelectedNode?.FeedId, category, exclude);
-                _keywordHits = null;
-            }
+            foreach (var node in nodes)
+                if (node.IsKeyword)
+                {
+                    // Keyword row: only its unread entries matching the group.
+                    var ids = (await KeywordPage(node, unread: true)).Entries.Select(e => e.Id).ToList();
+                    await Task.WhenAll(ids.Select(id => _api.Patch(id, read: true)));
+                    _readSinceScan.UnionWith(ids);
+                }
+                else
+                {
+                    var (category, exclude) = Scope(node);
+                    await _api.ReadAll(node.FeedId, category, exclude);
+                    _keywordHits = null;
+                }
             await LoadFeeds();
             await LoadEntries(reset: true);
-        });
+        }, nodes.Count > 1 ? $"{nodes.Count}개를 모두 읽음으로 표시했습니다." : null);
     }
 
     async void OnRefresh(object? sender, RoutedEventArgs e)

@@ -20,7 +20,7 @@ partial class MainWindow
         var feeds = await _api.Feeds();
         _feedTitles = feeds.ToDictionary(f => f.Id, f => f.Title == "" ? f.Url : f.Title);
         _feedIcons = feeds.ToDictionary(f => f.Id, FeedNode.IconUrl);
-        var keep = SelectedNode?.Key ?? "all";
+        var keep = SelectedNodes.Select(n => n.Key).ToList() is { Count: > 0 } k ? k : ["all"];
         var expanded = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).Where(n => n.IsExpanded).Select(n => n.Key).ToHashSet();
         var hadKeywords = _feedRoots.SelectMany(n => n.Descendants()).Where(n => n.IsKeyword).Select(n => $"f{n.FeedId}").ToHashSet();
         UpdateViewBar(feeds);
@@ -35,7 +35,10 @@ partial class MainWindow
         await AddKeywordNodes(_feedRoots, expanded, hadKeywords);
         _suppressFeedSelection = true;
         FeedTree.ItemsSource = _feedRoots;
-        FeedTree.SelectedItem = _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).FirstOrDefault(n => n.Key == keep) ?? _feedRoots[0];
+        // Keeps a multi-row selection across reloads (reading an entry reloads the tree for its counts).
+        var kept = keep.Select(key => _feedRoots.SelectMany(n => n.Descendants().Prepend(n)).FirstOrDefault(n => n.Key == key)).OfType<FeedNode>().ToList();
+        FeedTree.SelectedItem = kept.FirstOrDefault() ?? _feedRoots[0];
+        foreach (var n in kept.Skip(1)) FeedTree.SelectedItems.Add(n);
         _suppressFeedSelection = false;
     }
 
@@ -70,7 +73,8 @@ partial class MainWindow
         _next = page.Next;
         MoreButton.IsVisible = _next != null;
         ListEmpty.IsVisible = _entries.Count == 0;
-        ListTitle.Text = node is null or { Key: "all" } ? ViewTitle.Text : node.Title;
+        ListTitle.Text = (node is null or { Key: "all" } ? ViewTitle.Text : node.Title)
+            + (FeedTree.SelectedItems.Count > 1 ? $" 외 {FeedTree.SelectedItems.Count - 1}개 선택" : "");
         RefreshCategories();
     }
 

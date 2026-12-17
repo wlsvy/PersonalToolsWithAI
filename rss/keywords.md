@@ -65,10 +65,18 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 
 ## 해외 게임업계
 
-- /gta|rockstar games|락스타/
-- /blizzard entertainment|블리자드/
-- /nintendo|닌텐도|zelda|젤다|super mario|supermario|슈퍼마리오|pokemon|포켓몬/
-- /cd project|witcher|위쳐|cyperpunk 2077|사이버펑크 2077/
+스팀 단독은 다리미, 청소기가 걸려서 문맥 단어가 붙은 것만
+
+- /(?<![a-z])steam ?(deck|machine|frame|os|store|sale|next ?fest|workshop|charts?|reviews?|wishlist)(?![a-z])/
+- /(?<![a-z])on steam(?![a-z])/
+- /스팀 ?(덱|머신|프레임|컨트롤러|스토어|상점|세일|할인|넥스트 ?페스트|창작마당|동접|동시 ?접속|평가|리뷰|페이지|위시리스트|찜)/
+- /스팀(에서|에|으로) ?(출시|판매|공개|무료|1위)/
+- /valve ?(software|corp)|밸브 ?(코퍼레이션|소프트웨어)|gabe newell|게이브 ?뉴웰/
+
+- /gta|rockstar ?games|락스타/
+- /blizzard ?entertainment|블리자드/
+- /nintendo|닌텐도|zelda|젤다|super ?mario|슈퍼마리오|pokemon|포켓몬/
+- /cd ?project ?red|witcher|위쳐|cyperpunk ?2077|사이버펑크 ?2077/
 
 ## 시사 정치
 

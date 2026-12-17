@@ -38,6 +38,7 @@ partial class MainWindow
         new("j / k", "본문 스크롤 아래 / 위"),
         new("J / K", "다음 / 이전 글"),
         new("m", "읽음 전환 (선택 전부)"),
+        new("M", "모두 읽음 (Ctrl·Shift 클릭으로 고른 피드·그룹 전부)"),
         new("s", "즐겨찾기"),
         new("gx", "링크 열기"),
         new("]p", "더 보기"),

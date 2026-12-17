@@ -24,6 +24,7 @@ partial class MainWindow
             var items = SelectedEntries;
             if (items.Count > 0) await Run(() => SetRead(items, !items.All(i => i.Read)));
         }),
+        new("M", "모두 읽음 (선택한 피드·그룹 전부)", () => OnReadAll(null, new RoutedEventArgs())),
         new("gx", "링크 열기", () => OnOpenSelected(null, new RoutedEventArgs())),
         new("j", "본문 아래로 스크롤", () => ScrollBody(1)),
         new("k", "본문 위로 스크롤", () => ScrollBody(-1)),
