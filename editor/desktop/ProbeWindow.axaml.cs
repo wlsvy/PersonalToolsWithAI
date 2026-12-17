@@ -79,7 +79,9 @@ public partial class ProbeWindow : Window
     {
         _vim.ClipboardWrite += async text =>
         {
-            if (Clipboard is { } cb) await cb.SetTextAsync(OperatingSystem.IsWindows() ? text.Replace("\n", "\r\n") : text);
+            if (Clipboard is not { } cb) return;
+            await cb.SetTextAsync(OperatingSystem.IsWindows() ? text.Replace("\n", "\r\n") : text);
+            Toast("클립보드에 복사했어요");
         };
         _vim.PasteRequested += async after =>
         {

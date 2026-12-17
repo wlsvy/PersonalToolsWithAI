@@ -161,14 +161,36 @@ public partial class ProbeWindow
         if (focusEditor) Editor.TextArea.Focus();
     }
 
-    void FilterPalette()
+    bool _filtering, _filterAgain;
+
+    /// Filters off the UI thread so typing never waits on a big list (e.g. 50k files). A key typed meanwhile only marks
+    /// the filter dirty; when the running one ends it runs once more with the latest text (no queue of old queries).
+    async void FilterPalette()
     {
         if (_submit != null) return;
-        var query = PaletteInput.Text?.Trim() ?? "";
-        var matches = Fuzzy.Filter(query, _items, c => SearchText(c), MaxShown);
-        _shown = matches.Select(x => x.Item).ToList();
-        PaletteList.ItemsSource = matches.Select(x => Render(x.Item, x.Match.Positions)).ToList();
-        PaletteList.SelectedIndex = _shown.Count > 0 ? 0 : -1;
+        if (_filtering)
+        {
+            _filterAgain = true;
+            return;
+        }
+        _filtering = true;
+        try
+        {
+            do
+            {
+                _filterAgain = false;
+                var query = PaletteInput.Text?.Trim() ?? "";
+                var items = _items;
+                // Titles are read here: some touch UI properties, which a worker thread may not.
+                var searchable = items.Select(c => (Command: c, Text: SearchText(c))).ToList();
+                var matches = await Task.Run(() => Fuzzy.Filter(query, searchable, x => x.Text, MaxShown));
+                if (!Palette.IsVisible || _submit != null || !ReferenceEquals(items, _items)) continue; // closed or replaced meanwhile
+                _shown = matches.Select(x => x.Item.Command).ToList();
+                PaletteList.ItemsSource = matches.Select(x => Render(x.Item.Command, x.Match.Positions)).ToList();
+                PaletteList.SelectedIndex = _shown.Count > 0 ? 0 : -1;
+            } while (_filterAgain);
+        }
+        finally { _filtering = false; }
     }
 
     static string SearchText(PaletteCommand c) => c.Hint == "" ? c.Title() : $"{c.Title()} {c.Hint}";
