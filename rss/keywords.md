@@ -51,16 +51,16 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 ## 국내 게임업계
 
 - /nexon|넥슨|돈슨/
-- /nc soft|ncsoft|엔씨/
+- /nc ?soft|ncsoft|엔씨/
 - /netmarble|넷마블/
 - /krafton|크래프톤/
 - /shiftup|시프트업/
 - /epid games|에피드/
-- /pearl abyss|펄어비스|펄없/
+- /pearl ?abyss|펄어비스|펄없/
 - /smilegate|스마일게이트|스마일 게이트|스마게/
-- /kakaogames|카카오게임즈/
+- /kakao ?games|카카오게임즈/
 - /wemade|위메이드/
-- /line games|라인게임즈/
+- /line ?games|라인게임즈/
 - /컴투스/
 
 ## 해외 게임업계
@@ -76,11 +76,12 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 - /gta|rockstar ?games|락스타/
 - /blizzard ?entertainment|블리자드/
 - /nintendo|닌텐도|zelda|젤다|super ?mario|슈퍼마리오|pokemon|포켓몬/
-- /cd ?project ?red|witcher|위쳐|cyperpunk ?2077|사이버펑크 ?2077/
+- /cd ?project ?red|witcher|위쳐|cyberpunk ?2077|사이버펑크 ?2077/
 
 ## 시사 정치
 
 - 한준호
+- 조희대
 - 탄핵
 - /시사 이슈|시사이슈/
 
@@ -99,5 +100,5 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 
 ## 사건사고
 
-- /사고|사건|화재|범죄|흉기|살해|방화|사망|숨져/
+- /사고|사건|화재|범죄|흉기|폭행|살해|방화|사망|숨져| 숨진 채 /
 - /Incident/
