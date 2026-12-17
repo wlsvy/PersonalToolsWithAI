@@ -80,7 +80,7 @@ public partial class ProbeWindow
         if (!SettingsBox.IsVisible) return;
         SettingsBox.IsVisible = false;
         TrySave(_settings.Save, "설정 저장");
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     void BuildSettings()

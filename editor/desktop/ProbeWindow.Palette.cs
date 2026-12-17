@@ -38,6 +38,7 @@ public partial class ProbeWindow
             new(() => "파일 열기", OpenFiles, "Open file"),
             new(() => "새 파일", NewFile, "New file"),
             new(() => "파일 저장 (Ctrl+S)", () => SaveCurrent(), "Save file write"),
+            new(() => "버퍼 새로고침 (:e!)", ReloadCurrent, "Reload buffer refresh revert discard changes edit e!"),
             new(() => "버퍼 닫기", CloseCurrent, "Close buffer"),
             new(() => "파일 지우기", DeleteCurrentFile, "Delete file"),
             new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
@@ -99,7 +100,7 @@ public partial class ProbeWindow
             var armed = _focusLeader;
             _focusLeader = !armed && e.Key == Key.Space;
             if (_focusLeader) { e.Handled = true; return; }
-            if (armed && e.Key == Key.E) { Editor.Focus(); e.Handled = true; return; }
+            if (armed && e.Key == Key.E) { Editor.TextArea.Focus(); e.Handled = true; return; }
         }
         else _focusLeader = false;
         if (m == (command | KeyModifiers.Shift) && Is(Key.P, PhysicalKey.P))
@@ -110,7 +111,7 @@ public partial class ProbeWindow
         else if (m == KeyModifiers.None && e.Key == Key.F1) ToggleHelp();
         else if (m == command && Is(Key.S, PhysicalKey.S)) SaveCurrent();
         // Back to the text from the sidebar / palette / help, wherever the focus is (Editor.GotFocus closes the overlays).
-        else if (m == command && Is(Key.D1, PhysicalKey.Digit1)) Editor.Focus();
+        else if (m == command && Is(Key.D1, PhysicalKey.Digit1)) Editor.TextArea.Focus(); // the TextArea itself, or the caret stays hidden
         // rss/desk: Ctrl+Tab moves between tabs on both OS; here the tabs are buffers.
         else if (e.Key == Key.Tab && m == KeyModifiers.Control) CycleBuffer(1);
         else if (e.Key == Key.Tab && m == (KeyModifiers.Control | KeyModifiers.Shift)) CycleBuffer(-1);
@@ -157,7 +158,7 @@ public partial class ProbeWindow
         _submit = null;
         _items = _shown = [];
         PaletteList.ItemsSource = null;
-        if (focusEditor) Editor.Focus();
+        if (focusEditor) Editor.TextArea.Focus();
     }
 
     void FilterPalette()

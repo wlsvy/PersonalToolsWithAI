@@ -59,7 +59,7 @@ public partial class ProbeWindow
                     RefreshBuffers();
                 }
                 else if (!_syncingSidebar && list.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
-                Editor.Focus();
+                Editor.TextArea.Focus();
             };
         LoadSession(Sessions.Read(Sessions.Last) ?? new Session(null, [], null));
     }
@@ -162,7 +162,7 @@ public partial class ProbeWindow
             SaveSession();
             Toast($"작업 디렉터리: {path}");
         }
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     async void OpenFiles()
@@ -171,7 +171,7 @@ public partial class ProbeWindow
         var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "파일 열기", AllowMultiple = true, SuggestedStartLocation = start });
         foreach (var file in picked)
             if (file.TryGetLocalPath() is { } path) OpenPath(path);
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     void OpenPath(string path)
@@ -196,6 +196,30 @@ public partial class ProbeWindow
     }
 
     static StringComparison PathComparison => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// :e! — the file on disk replaces the buffer; unsaved changes are asked about first.
+    void ReloadCurrent()
+    {
+        var buffer = _current;
+        if (buffer.Path == null) { Toast("파일 이름이 없는 버퍼는 새로고침할 수 없어요", error: true); return; }
+        void Run()
+        {
+            try
+            {
+                buffer.Reload();
+                if (buffer == _current) Editor.CaretOffset = buffer.Caret;
+                RefreshBuffers();
+                Toast("새로고침했어요");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.DecoderFallbackException)
+            {
+                Toast($"새로고침하지 못했어요: {e.Message}", error: true);
+            }
+            Editor.TextArea.Focus();
+        }
+        if (!buffer.IsModified) Run();
+        else ShowChoices("저장하지 않은 변경을 버리고 다시 읽을까요?", [new(() => "취소", () => Editor.TextArea.Focus()), new(() => "버리고 새로고침", Run)]);
+    }
 
     void NewFile() => ShowInput("새 파일 (작업 디렉터리 기준 경로)", "", name =>
     {

@@ -73,6 +73,9 @@ public class VimEngineTests
     [InlineData("a\n|\nb", "D", "a\n|\nb")]                 // D on an empty line keeps the line
     [InlineData("a|bc", "CX<Esc>", "a|X")]
     [InlineData("|ab", "x", "|b")]
+    [InlineData("|ab", "rx", "|xb")]
+    [InlineData("a|b", "r<Space>", "a| ")]
+    [InlineData("|ab", "r<Esc>x", "|b")]
     [InlineData("a|b", "X", "|b")]
     [InlineData("|foo\nbar", "ccX<Esc>", "|X\nbar")]
     [InlineData("|ab", "gx", "|ab")]                        // g + unrelated key does nothing

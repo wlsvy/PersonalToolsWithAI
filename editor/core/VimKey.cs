@@ -19,7 +19,7 @@ public static class VimKey
     {
         // Cmd (macOS) / Win chords stay OS shortcuts.
         if (meta) return null;
-        if (ctrl) return baseChar == '[' ? Esc : char.IsAsciiLetter(baseChar) ? $"<C-{char.ToLowerInvariant(baseChar)}>" : null;
+        if (ctrl) return baseChar is '[' or 'c' ? Esc : char.IsAsciiLetter(baseChar) ? $"<C-{char.ToLowerInvariant(baseChar)}>" : null;
         if (baseChar == ' ') return Space;
         if (!shift) return baseChar.ToString();
         if (char.IsAsciiLetterLower(baseChar)) return char.ToUpperInvariant(baseChar).ToString();

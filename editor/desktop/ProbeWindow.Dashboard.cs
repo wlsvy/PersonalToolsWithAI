@@ -29,7 +29,7 @@ public partial class ProbeWindow
     {
         _vim.Handle(VimKey.Esc); // insert mode would let typed text into the hidden document
         SetDashboardVisible(true);
-        Editor.Focus();
+        Editor.TextArea.Focus();
         var places = _settings.WeatherPlaces ?? [];
         _report = null;
         BuildDashboard();
@@ -46,7 +46,7 @@ public partial class ProbeWindow
     {
         if (!Dashboard.IsVisible) return;
         SetDashboardVisible(false);
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     void SetDashboardVisible(bool show)

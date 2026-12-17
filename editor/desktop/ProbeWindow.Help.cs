@@ -103,7 +103,7 @@ public partial class ProbeWindow
     void CloseHelp()
     {
         Help.IsVisible = false;
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     void ToggleHelp()

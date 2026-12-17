@@ -40,6 +40,18 @@ sealed class EditorBuffer
         return new EditorBuffer(id, path, text.Replace("\r\n", "\n")) { _newLine = newLine, _bom = bom };
     }
 
+    /// :e! — rereads the file, dropping unsaved changes and undo history. Throws like Load (the buffer is untouched then).
+    public void Reload()
+    {
+        var fresh = Load(Id, Path ?? throw new InvalidOperationException("no path"));
+        _newLine = fresh._newLine;
+        _bom = fresh._bom;
+        Document.Text = fresh.Document.Text;
+        Document.UndoStack.ClearAll();
+        Document.UndoStack.MarkAsOriginalFile();
+        Caret = Math.Min(Caret, Document.TextLength);
+    }
+
     /// Writes to a temp file next to the target, then swaps it in, so a failed write never leaves a half-written file.
     public void Save(string? path = null)
     {

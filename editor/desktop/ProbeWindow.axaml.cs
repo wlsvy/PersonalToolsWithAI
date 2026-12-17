@@ -58,7 +58,7 @@ public partial class ProbeWindow : Window
         Opened += (_, _) =>
         {
             ApplyMode();
-            Editor.Focus();
+            Editor.TextArea.Focus();
         };
     }
 
@@ -254,12 +254,12 @@ public partial class ProbeWindow : Window
     async void OnCopyLog(object? sender, RoutedEventArgs e)
     {
         if (Clipboard is { } cb) await cb.SetTextAsync(string.Join('\n', _log));
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 
     void OnClearLog(object? sender, RoutedEventArgs e)
     {
         _log.Clear();
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 }

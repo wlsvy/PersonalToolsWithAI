@@ -22,6 +22,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
+    bool _replace;  // pending r: the next key replaces the char under the caret
     char? _obj;     // pending text-object prefix: 'i' or 'a' (after an operator or in visual)
     string? _leader; // keys typed after <leader> (Space); null = no leader pending
     int _anchor;    // visual start
@@ -88,7 +89,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         return new Motion(FindMatch(_t, SearchLast!, buffer.Caret, _searchForward == sameDirection));
     }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
-    public string Pending => $"{_op}{(_g ? "g" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
@@ -122,6 +123,12 @@ public sealed class VimEngine(IVimBuffer buffer)
             if (Pending == "") SearchShown = false;
             ClearPending();
             if (Mode != VimMode.Normal) ExitVisual();
+            return true;
+        }
+        if (_replace)
+        {
+            _replace = false;
+            ReplaceChar(key);
             return true;
         }
         if (_g)
@@ -257,6 +264,7 @@ public sealed class VimEngine(IVimBuffer buffer)
                 Edit(ls, 0, "\n");
                 StartInsert(ls, groupOpen: true);
                 break;
+            case "r": _replace = LineEnd(c) > c; break;
             case "x": if (LineEnd(c) > c) Operate('d', c, new Motion(c, Inclusive: true)); break;
             case "X": if (c > LineStart(c)) Operate('d', c, new Motion(c - 1)); break;
             case "D": Operate('d', c, Dollar(c)); break;
@@ -636,6 +644,17 @@ public sealed class VimEngine(IVimBuffer buffer)
         MoveTo(FirstNonBlank(le + 1));
     }
 
+    /// r{char}: replaces the char under the caret (no counts). Enter makes a line break; other chords cancel.
+    // ponytail: with the Korean IME on, only Latin keys arrive here; Hangul replacement needs the host's text input.
+    void ReplaceChar(string key)
+    {
+        var c = buffer.Caret;
+        var ch = key switch { VimKey.Space => " ", VimKey.Enter => "\n", { Length: 1 } => key, _ => null };
+        if (ch == null || LineEnd(c) <= c) return;
+        Edit(c, 1, ch);
+        MoveTo(ch == "\n" ? c + 1 : c);
+    }
+
     void Join()
     {
         var c = buffer.Caret;
@@ -826,6 +845,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         _op = null;
         _g = false;
+        _replace = false;
         _obj = null;
         _leader = null;
     }

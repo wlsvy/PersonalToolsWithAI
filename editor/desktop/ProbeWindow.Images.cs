@@ -132,6 +132,6 @@ public partial class ProbeWindow
         var document = Editor.Document;
         Editor.CaretOffset = document.GetLineByNumber(Math.Clamp(line, 1, document.LineCount)).Offset;
         Editor.TextArea.Caret.BringCaretToView();
-        Editor.Focus();
+        Editor.TextArea.Focus();
     }
 }
