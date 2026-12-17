@@ -19,6 +19,8 @@ public partial class ProbeWindow : Window
     readonly VimEngine _vim;
     readonly PreeditInputMethodClient _ime;
     VimMode _mode;
+    bool _korean; // last IME state reported by ImeIndicator
+    bool _swallowIme; // from the key that entered insert mode until its release
     Strategy _strategy = Strategy.PhysicalImeReset;
 
     public ProbeWindow()
@@ -38,12 +40,21 @@ public partial class ProbeWindow : Window
         area.TextView.BackgroundRenderers.Add(new SearchHighlight(_vim, () => ThemeBrush("MdCodeBg")));
         // Tunnel + handledEventsToo: see each event before AvaloniaEdit does, even ones something already handled.
         area.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
-        area.AddHandler(KeyUpEvent, (_, e) => Add($"KeyUp     key={e.Key} phys={e.PhysicalKey}"), RoutingStrategies.Tunnel, handledEventsToo: true);
+        area.AddHandler(KeyUpEvent, (_, e) =>
+        {
+            Add($"KeyUp     key={e.Key} phys={e.PhysicalKey}");
+            _swallowIme = false; // the key that entered insert mode is released: its jamo is over
+            ApplyMode();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
         area.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
         _ime = new PreeditInputMethodClient(area);
         _ime.PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
         _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
-        new ImeIndicator(area).Changed += korean => Add($"ImeState  {(korean ? "한" : "A")}");
+        new ImeIndicator(area).Changed += korean =>
+        {
+            _korean = korean;
+            Add($"ImeState  {(korean ? "한" : "A")}");
+        };
         InitPalette();
         InitChrome();
         InitHelp();
@@ -127,9 +138,20 @@ public partial class ProbeWindow : Window
             return;
         }
         var vim = KeyNormalizer.ToVim(e, _strategy);
+        // r in Korean input mode: the key means its jamo (a single key cannot compose a syllable).
+        if (vim != null && _korean && _vim.Pending == "r" && KeyNormalizer.Jamo(vim) is { } jamo) vim = jamo;
         if (vim != null) Add($"  → {vim}");
+        if (vim == VimKey.Esc && _vim.Mode == VimMode.Insert) _ime.CommitPreedit(); // before the engine steps the caret back
+        var wasInsert = _vim.Mode == VimMode.Insert;
         if (vim != null && _vim.Handle(vim))
         {
+            // a / i / o ... with the Korean IME on: the IME also starts composing that key (ㅁ, ㅑ ...) right after we
+            // enter insert mode. Keep discarding until the key is released.
+            if (!wasInsert && _vim.Mode == VimMode.Insert)
+            {
+                _swallowIme = true;
+                ApplyMode();
+            }
             e.Handled = true;
             return;
         }
@@ -140,7 +162,7 @@ public partial class ProbeWindow : Window
     void OnTextInput(object? sender, TextInputEventArgs e)
     {
         Add($"TextInput \"{Show(e.Text)}\"{(e.Handled ? " (already handled)" : "")}");
-        if (_vim.Mode == VimMode.Insert) return;
+        if (_vim.Mode == VimMode.Insert && !_swallowIme) return;
         e.Handled = true;
         Add("  blocked (not insert mode)");
     }
@@ -170,7 +192,7 @@ public partial class ProbeWindow : Window
         var insert = _mode == VimMode.Insert;
         Editor.TextArea.OverstrikeMode = !insert; // block caret outside insert mode
         if (_strategy == Strategy.PhysicalImeOff) InputMethod.SetIsInputMethodEnabled(Editor.TextArea, insert);
-        _ime.DiscardComposition = !insert && _strategy == Strategy.PhysicalImeReset;
+        _ime.DiscardComposition = (!insert || _swallowIme) && _strategy == Strategy.PhysicalImeReset;
         UpdateStatus();
     }
 

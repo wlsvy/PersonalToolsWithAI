@@ -17,6 +17,8 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
 {
     readonly TextArea _area;
     readonly PreeditGenerator _generator = new();
+    bool _shifting;
+    bool _shifted; // the drawn caret currently sits after the preedit
 
     public PreeditInputMethodClient(TextArea area)
     {
@@ -24,6 +26,7 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
         area.TextView.ElementGenerators.Add(_generator);
         area.Caret.PositionChanged += (_, _) =>
         {
+            if (_shifting) return; // drawing-only move: the IME must not hear about it (it could cancel the composition)
             RaiseCursorRectangleChanged();
             RaiseSurroundingTextChanged();
             RaiseSelectionChanged();
@@ -85,6 +88,16 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
     /// Raised when a composition was reset because DiscardComposition is set.
     public event Action<string>? CompositionDiscarded;
 
+    /// Esc in insert mode: writes the jamo being composed into the document and ends the composition, so it is kept
+    /// like a committed syllable instead of vanishing with the IME's cancelled composition.
+    public void CommitPreedit()
+    {
+        if (_generator.Text is not { } text) return;
+        SetPreeditText(null);
+        RequestReset(); // a commit the OS may send on reset arrives as TextInput, which normal mode blocks
+        _area.Document.Insert(_area.Caret.Offset, text);
+    }
+
     public override void SetPreeditText(string? preeditText)
     {
         var text = string.IsNullOrEmpty(preeditText) ? null : preeditText;
@@ -98,7 +111,34 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
         _generator.Text = text;
         _generator.Offset = _area.Caret.Offset;
         _area.TextView.Redraw();
+        ShiftCaret();
         PreeditChanged?.Invoke(text);
+    }
+
+    /// Draws the caret after the composing jamo (VisualColumn only; the document offset does not move) and back at the
+    /// offset once the composition ends. ponytail: untested on macOS; if the caret double-shifts, drop the VisualColumn.
+    void ShiftCaret()
+    {
+        var caret = _area.Caret;
+        var pos = caret.Position;
+        _shifting = true;
+        try
+        {
+            if (_generator.Text != null)
+            {
+                _area.TextView.EnsureVisualLines();
+                var element = _area.TextView.GetVisualLine(pos.Line)?.Elements.OfType<PreeditElement>().FirstOrDefault();
+                if (element == null) return;
+                caret.Position = new TextViewPosition(pos.Line, pos.Column, element.VisualColumn + element.VisualLength);
+                _shifted = true;
+            }
+            else if (_shifted)
+            {
+                caret.Position = new TextViewPosition(pos.Line, pos.Column);
+                _shifted = false;
+            }
+        }
+        finally { _shifting = false; }
     }
 
     /// Inserts the preedit as an underlined, zero-document-length element at the caret offset.

@@ -30,6 +30,10 @@ static class KeyNormalizer
         return c is { } ch ? VimKey.FromChord(ch, shift, ctrl, meta) : null;
     }
 
+    /// 2-set Korean layout: the jamo a QWERTY letter token ("g", "R") types, or null. Used by r in Korean input mode.
+    public static string? Jamo(string key) =>
+        key is [var c] && "qwertyuiopasdfghjklzxcvbnmQWERTOP".IndexOf(c) is var i and >= 0 ? "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡㅃㅉㄸㄲㅆㅒㅖ"[i].ToString() : null;
+
     static char? Symbol(KeyEventArgs e) => e.KeySymbol is [var c] && !char.IsControl(c) ? c : null;
 
     // shortcut: assumes QWERTY key positions; read KeySymbol when it is ASCII if a non-QWERTY layout must work.
