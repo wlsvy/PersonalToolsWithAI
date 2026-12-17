@@ -13,26 +13,83 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 - /HBM|DRAM/
 - /nvidia|엔비디아/
 
-## 금리
+## 금리, 유가, 금
 - /금리|연준/
 - Fed
-
+- /유류비/
+- /유가(?!\w)/
+- /gold|금값|silver|은값/
+ 
 ## AI
-- AI
-- LLM
-- 인공지능
-- openai
-- /anthropic|앤스로픽|claude/
-- /샘 알트먼|다리오 아모데이/
+- /AI|인공지능|LLM/
+- /gemini|antigravity|제미니/
+- /openai|오픈ai|chatgpt|chat gpt|챗지피티|샘 알트먼/
+- /anthropic|앤스로픽|claude|클로드|다리오 아모데이/
+- /kimi|키미|deepseek|deep seek|딥시크|qwen|큐웬/
 
 ## 제주
 - /제주|jeju/
 
 ## 중국, 일본
-- /중국|china|中/
-- /일본|japan|日/
+
+- 시진핑
+- 다카이치
+- /중국|china|chinese|中/
+- /일본|japan|japanese|日/
+
+## 북한
+
+- /北|north korea|북한/
 
 ## 유럽, 중동
 - /유럽|europe/
 - EU
-- /중동|사우디|중앙아시아/
+- /russia|러시아/
+- /ukraine|우크라이나/
+- /중동|saudi|사우디|iraq|이라크|중앙아시아/
+
+## 국내 게임업계
+
+- /nexon|넥슨|돈슨/
+- /nc soft|ncsoft|엔씨/
+- /netmarble|넷마블/
+- /krafton|크래프톤/
+- /shiftup|시프트업/
+- /epid games|에피드/
+- /pearl abyss|펄어비스|펄없/
+- /smilegate|스마일게이트|스마일 게이트|스마게/
+- /kakaogames|카카오게임즈/
+- /wemade|위메이드/
+- /line games|라인게임즈/
+- /컴투스/
+
+## 해외 게임업계
+
+- /gta|rockstar games|락스타/
+- /blizzard entertainment|블리자드/
+- /nintendo|닌텐도|zelda|젤다|super mario|supermario|슈퍼마리오|pokemon|포켓몬/
+- /cd project|witcher|위쳐|cyperpunk 2077|사이버펑크 2077/
+
+## 시사 정치
+
+- 한준호
+- 탄핵
+- /시사 이슈|시사이슈/
+
+## 단독
+
+- /\[단독\]/
+
+## 속보
+
+- /\[속보\]/
+
+## 날씨
+
+- /일기예보|날씨|기상(?!\w)|기온(?!\w)/
+- /태풍|호우|강풍|강수량|풍랑주의보/
+
+## 사건사고
+
+- /사고|사건|화재|범죄|흉기|살해|방화|사망|숨져/
+- /Incident/

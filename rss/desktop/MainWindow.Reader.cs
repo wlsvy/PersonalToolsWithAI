@@ -135,6 +135,7 @@ partial class MainWindow
     {
         foreach (var kind in Summarizer.Kinds)
             SetAiText(kind, Summarizer.Cached(item.Dto.Id, kind) ?? (_aiRunning.GetValueOrDefault(kind) == item ? Working(kind) : ""));
+        ShowAsks(item);
     }
 
     async Task RunAi(string kind)

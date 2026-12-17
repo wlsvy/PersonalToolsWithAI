@@ -86,8 +86,7 @@ partial class MainWindow
     bool SelectionTip()
     {
         if (_selectionTip) return true; // key repeat while t is held
-        if (FocusManager?.GetFocusedElement() is not SelectableTextBlock { SelectedText: { Length: > 0 } text } b
-            || (b != EntryBody && b.Parent != CommentsList)) return false;
+        if (SelectedReaderText() is not { } text) return false;
         CloseTip();
         _selectionTip = true;
         _tipAt = _pointer;

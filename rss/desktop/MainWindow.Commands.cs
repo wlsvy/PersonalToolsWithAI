@@ -35,6 +35,10 @@ partial class MainWindow
         new("T", "본문 번역", async () => await RunAi(Summarizer.Translation)),
         // Needs the pointer over the text or a selection, both gone once the palette has focus.
         new("t", "선택 범위·커서 밑 단어 번역", TranslateHere, InPalette: false),
+        // Need the selection too; the palette (`A`'s list) is opened by A itself.
+        new("a", "선택 부분 질문 (첫 스니펫)", AskDefault, InPalette: false),
+        new("A", "선택 부분 질문 (스니펫 고르기·직접 입력)", AskPick, InPalette: false),
+        new("gc", "질문을 채팅으로 이어가기", async () => await ContinueInChat()),
         new("yy", "링크 복사", () => OnCopyLinks(null, new RoutedEventArgs())),
         new("ym", "마크다운 링크 복사", () => OnCopyMarkdownLink(null, new RoutedEventArgs())),
         new("yb", "본문 복사", async () => await CopyText(_current == null ? null : _readerText, "본문")),
@@ -70,10 +74,15 @@ partial class MainWindow
     TextBox _paletteBox = null!;
     ListBox _paletteList = null!;
     IInputElement? _paletteReturn;
+    Func<string, List<Command>>? _paletteSource; // query → rows; null = the command list
 
-    void OpenPalette()
+    void OpenPalette() => OpenPalette("명령 검색 — Enter 실행 · Esc 닫기", null);
+
+    void OpenPalette(string placeholder, Func<string, List<Command>>? source)
     {
         _palette ??= BuildPalette();
+        _paletteSource = source;
+        _paletteBox.PlaceholderText = placeholder;
         _paletteReturn = FocusManager?.GetFocusedElement();
         _paletteBox.Text = "";
         FilterPalette();
@@ -83,7 +92,7 @@ partial class MainWindow
 
     Border BuildPalette()
     {
-        _paletteBox = new TextBox { PlaceholderText = "명령 검색 — Enter 실행 · Esc 닫기" };
+        _paletteBox = new TextBox();
         _paletteList = new ListBox { MaxHeight = 380 };
         var palette = new Border
         {
@@ -123,7 +132,7 @@ partial class MainWindow
     void FilterPalette()
     {
         var q = _paletteBox.Text?.Trim() ?? "";
-        _paletteList.ItemsSource = Commands
+        _paletteList.ItemsSource = _paletteSource?.Invoke(q) ?? Commands
             .Where(c => c.InPalette && (q == "" || c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || c.Key == q))
             .ToList();
         _paletteList.SelectedIndex = 0;

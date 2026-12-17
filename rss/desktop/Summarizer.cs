@@ -67,6 +67,22 @@ public static class Summarizer
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
         var cachePath = CachePath(id, kind); // fixed now, so switching profiles mid-run can't misfile the result
+        var summary = await Claude(await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")), text);
+        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+        await File.WriteAllTextAsync(cachePath, summary);
+        return summary;
+    }
+
+    /// A question about the article (R64), with prompts/chat.md like the extension's chat; input is chat-shaped
+    /// (<document>, <summary>, <history>, <question>). Not cached.
+    public static async Task<string> Ask(string input)
+    {
+        var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
+        return await Claude(await File.ReadAllTextAsync(Path.Combine(dir, "chat.md")), input);
+    }
+
+    static async Task<string> Claude(string systemPrompt, string input)
+    {
         var psi = new ProcessStartInfo("claude")
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -75,22 +91,18 @@ public static class Summarizer
             CreateNoWindow = true,
         };
         // No tools (the input is untrusted web text); default login, but no global CLAUDE.md, plugins, hooks or MCP.
-        foreach (var a in new[] { "-p", "--model", "sonnet", "--system-prompt", await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")),
+        foreach (var a in new[] { "-p", "--model", "sonnet", "--system-prompt", systemPrompt,
                      "--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config" })
             psi.ArgumentList.Add(a);
 
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("claude를 실행하지 못했습니다.");
         var stdout = p.StandardOutput.ReadToEndAsync();
         var stderr = p.StandardError.ReadToEndAsync();
-        await p.StandardInput.WriteAsync(text);
+        await p.StandardInput.WriteAsync(input);
         p.StandardInput.Close();
         await p.WaitForExitAsync();
         if (p.ExitCode != 0)
             throw new InvalidOperationException(((await stderr) + (await stdout)).Trim() is { Length: > 0 } m ? m : $"claude exit {p.ExitCode}");
-
-        var summary = (await stdout).Trim();
-        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
-        await File.WriteAllTextAsync(cachePath, summary);
-        return summary;
+        return (await stdout).Trim();
     }
 }

@@ -52,6 +52,8 @@ partial class MainWindow
         new("f", "문장 골라 선택"),
         new("", "Claude", true),
         new("S / T", "요약 / 본문 번역 (Esc 닫기)"),
+        new("a / A", "선택 부분 질문 / 스니펫 고르기·직접 입력"),
+        new("gc", "질문을 Claude 채팅으로 이어가기"),
         new("", "번역 라벨", true),
         new("t", "선택 범위, 없으면 커서 밑 단어"),
         new("", "명령", true),

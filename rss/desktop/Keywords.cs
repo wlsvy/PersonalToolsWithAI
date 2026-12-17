@@ -8,7 +8,7 @@ public static class Keywords
 {
     public sealed record Group(string Name, List<string> Words);
 
-    static readonly string? FilePath = Find();
+    static readonly string FilePath = FindFile("keywords.md");
     static DateTime _stamp;
     static List<Group> _groups = [];
 
@@ -19,11 +19,11 @@ public static class Keywords
     {
         get
         {
-            var stamp = FilePath != null && File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : default;
+            var stamp = File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : default;
             if (stamp != _stamp)
             {
                 _stamp = stamp;
-                _groups = stamp == default ? [] : Parse(File.ReadAllLines(FilePath!));
+                _groups = stamp == default ? [] : Parse(File.ReadAllLines(FilePath));
                 Version++;
             }
             return _groups;
@@ -71,14 +71,14 @@ public static class Keywords
         return [.. groups.Where(g => g.Name != "" && g.Words.Count > 0)];
     }
 
-    /// keywords.md in the nearest folder up from the app (rss/ when run from the repo's bin), else next to the settings file.
-    static string? Find()
+    /// The file in the nearest folder up from the app (rss/ when run from the repo's bin), else next to the settings file.
+    public static string FindFile(string name)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
         {
-            var p = Path.Combine(d.FullName, "keywords.md");
+            var p = Path.Combine(d.FullName, name);
             if (File.Exists(p)) return p;
         }
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rss-desktop", "keywords.md");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rss-desktop", name);
     }
 }
