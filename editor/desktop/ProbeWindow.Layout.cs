@@ -1,17 +1,17 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace EditorDesktop;
 
-/// Pane widths: the buffer tab and the right pane are resized with the splitters (they light up on hover). The widths,
-/// what the right pane shows (images / debug log / nothing) and whether the buffer tab is folded to its icon rail
-/// (Space e) are remembered in settings.json (saved on Closed, together with the session).
+/// Pane widths: the buffer tab, the right reference pane (images / contents / log) and the separate far-right Agent Chat pane
+/// are resized independently with splitters (they light up on hover). Widths and visibility are persisted in settings.json.
 public partial class ProbeWindow
 {
-    const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4;
-    const double SidebarMin = 140, RightMin = 220, RailWidth = 44;
+    const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4, ChatSplitterColumn = 5, ChatColumn = 6;
+    const double SidebarMin = 140, RightMin = 220, ChatMin = 280, RailWidth = 44;
     public const string RightImages = "images", RightLog = "log", RightToc = "toc", RightNone = "none";
-    double _rightWidth = 480, _sidebarWidth = 280;
-    bool _sidebarFolded;
+    double _rightWidth = 480, _sidebarWidth = 280, _chatWidth = 420;
+    bool _sidebarFolded, _chatVisible;
     string _rightPanel = RightImages;
 
     void InitLayout()
@@ -20,11 +20,13 @@ public partial class ProbeWindow
         columns[2].MinWidth = 240; // the editor
         if (_settings.SidebarWidth is { } sidebar) _sidebarWidth = Math.Max(SidebarMin, sidebar);
         if (_settings.LogWidth is { } right) _rightWidth = Math.Max(RightMin, right);
+        if (_settings.ChatWidth is { } chat) _chatWidth = Math.Max(ChatMin, chat);
         SetSidebarFolded(_settings.SidebarFolded ?? false);
         Editor.ShowLineNumbers = _settings.LineNumbers ?? true;
         _sticky = _settings.StickyScroll ?? true;
         // E23: the image panel is the default; an unknown value falls back to it too.
         SetRightPanel(_settings.RightPanel is RightLog or RightToc or RightNone ? _settings.RightPanel : RightImages);
+        SetChatVisible(_settings.ChatVisible ?? false);
         Closed += (_, _) =>
         {
             if (!_sidebarFolded) _sidebarWidth = columns[SidebarColumn].ActualWidth;
@@ -32,10 +34,13 @@ public partial class ProbeWindow
             _settings.SidebarFolded = _sidebarFolded;
             _settings.LineNumbers = Editor.ShowLineNumbers;
             _settings.StickyScroll = _sticky;
-            if (_rightPanel != RightNone) _rightWidth = columns[RightColumn].ActualWidth;
+            if (_rightPanel != RightNone && columns[RightColumn].ActualWidth > 0) _rightWidth = columns[RightColumn].ActualWidth;
             _settings.LogWidth = _rightWidth;
             _settings.RightPanel = _rightPanel;
-            SaveSession(); // final carets
+            if (_chatVisible && columns[ChatColumn].ActualWidth > 0) _chatWidth = columns[ChatColumn].ActualWidth;
+            _settings.ChatWidth = _chatWidth;
+            _settings.ChatVisible = _chatVisible;
+            SaveSession(); // final carets and chat threads
             try { _settings.Save(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // widths and carets are a convenience
         };
@@ -77,5 +82,33 @@ public partial class ProbeWindow
         columns[RightColumn].Width = new GridLength(show ? _rightWidth : 0);
         if (kind == RightImages) RefreshImages(force: true);
         if (kind == RightToc) RefreshOutline(force: true);
+    }
+
+    void ToggleChatPanel() => SetChatVisible(!_chatVisible, focusInput: !_chatVisible);
+
+    void FocusOrOpenChat()
+    {
+        if (!_chatVisible) SetChatVisible(true, focusInput: true);
+        else Dispatcher.UIThread.Post(() => ChatInput.Focus(), DispatcherPriority.Input);
+    }
+
+    void SetChatVisible(bool show, bool focusInput = false)
+    {
+        var columns = Layout.ColumnDefinitions;
+        if (_chatVisible && columns[ChatColumn].ActualWidth > 0) _chatWidth = columns[ChatColumn].ActualWidth;
+        _chatVisible = show;
+        ChatPanel.IsVisible = ChatSplitter.IsVisible = ChatDivider.IsVisible = show;
+        columns[ChatSplitterColumn].Width = new GridLength(show ? 1 : 0);
+        columns[ChatColumn].MinWidth = show ? ChatMin : 0;
+        columns[ChatColumn].Width = new GridLength(show ? _chatWidth : 0);
+        if (show)
+        {
+            RenderChat();
+            if (focusInput) Dispatcher.UIThread.Post(() => ChatInput.Focus(), DispatcherPriority.Input);
+        }
+        else if (ChatInput.IsFocused)
+        {
+            Editor.TextArea.Focus();
+        }
     }
 }

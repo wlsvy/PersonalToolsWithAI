@@ -69,6 +69,9 @@ public partial class ProbeWindow
     void OpenSettings()
     {
         ClosePalette(focusEditor: false);
+        CloseQuickChat(focusEditor: false);
+        SearchBar.IsVisible = false;
+        _vim.SearchPreview = null;
         Help.IsVisible = false;
         BuildSettings();
         SettingsBox.IsVisible = true;

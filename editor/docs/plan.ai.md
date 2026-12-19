@@ -2,7 +2,7 @@
 
 요약: [plan.md](plan.md)
 
-Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine), [workspace.ai.md](workspace.ai.md) (stage 8: cwd, files, buffers, vertical tab, help, rss/desk rules), [startup.ai.md](startup.ai.md) (stage 9: weather dashboard, session restore, `<leader>cd`), [sessions.ai.md](sessions.ai.md) (stage 10), [chrome.ai.md](chrome.ai.md) (stage 11). Request log: [requirements.ai.md](requirements.ai.md) (E numbers).
+Sub-docs: [ime.ai.md](ime.ai.md) (stage 1 probe), [vim.ai.md](vim.ai.md) (stage 3 engine), [workspace.ai.md](workspace.ai.md) (stage 8: cwd, files, buffers, vertical tab, help, rss/desk rules), [startup.ai.md](startup.ai.md) (stage 9: weather dashboard, session restore, `<leader>cd`), [sessions.ai.md](sessions.ai.md) (stage 10), [chrome.ai.md](chrome.ai.md) (stage 11), [images.ai.md](images.ai.md) (stage 12), [chat.ai.md](chat.ai.md) (stage 13: Agent Chat pane & QuickChat). Request log: [requirements.ai.md](requirements.ai.md) (E numbers).
 
 ## Decisions
 - Approach A: AvaloniaEdit + own vim layer. No nvim embedding.

@@ -1,12 +1,18 @@
 using System.Text.Json;
+using EditorCore;
 
 namespace EditorDesktop;
 
 /// An open file remembered in a session.
 public sealed record SessionBuffer(string Path, int Caret);
 
-/// Working directory, open files in order, and the one shown (editor/docs/sessions.md).
-public sealed record Session(string? WorkingDirectory, List<SessionBuffer> Buffers, string? Current);
+/// Working directory, open files in order, the one shown, and optional Agent Chat threads (editor/docs/sessions.md, chat.md).
+public sealed record Session(
+    string? WorkingDirectory,
+    List<SessionBuffer> Buffers,
+    string? Current,
+    List<ChatThread>? Chats = null,
+    string? CurrentChatId = null);
 
 /// One JSON file per session: ApplicationData/editor/sessions/<name>.json. "last" is written automatically.
 static class Sessions

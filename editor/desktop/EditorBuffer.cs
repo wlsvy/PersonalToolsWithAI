@@ -80,8 +80,12 @@ sealed class Settings
     /// Pane widths in pixels as the splitters left them; null = default.
     public double? SidebarWidth { get; set; }
     public double? LogWidth { get; set; }
-    /// What the right pane shows: "images" (default), "log" or "none". LogWidth is that pane's width.
+    /// What the right pane shows: "images" (default), "toc", "log" or "none". LogWidth is that pane's width.
     public string? RightPanel { get; set; }
+    /// Separate Agent Chat pane on the far right (E36) and chosen local CLI agent ("claude" or "antigravity").
+    public bool? ChatVisible { get; set; }
+    public double? ChatWidth { get; set; }
+    public string? Agent { get; set; }
     /// Buffer tab folded to its icon rail (Space e).
     public bool? SidebarFolded { get; set; }
     public bool? LineNumbers { get; set; }

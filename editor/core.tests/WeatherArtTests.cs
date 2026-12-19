@@ -107,4 +107,30 @@ public class WeatherArtTests
         Assert.False(WeatherArt.IsWaxing("Last Quarter"));
         Assert.Equal("초승달", WeatherArt.MoonNames["Waxing Crescent"]);
     }
+
+    [Fact]
+    public void DayPhasesFollowSunriseAndSunset()
+    {
+        var rise = new TimeSpan(7, 30, 0);
+        var set = new TimeSpan(17, 20, 0);
+        Assert.Equal(DayPhase.Night, WeatherArt.PhaseAt(new TimeSpan(6, 29, 0), rise, set));
+        Assert.Equal(DayPhase.Dawn, WeatherArt.PhaseAt(new TimeSpan(6, 30, 0), rise, set));
+        Assert.Equal(DayPhase.Dawn, WeatherArt.PhaseAt(new TimeSpan(8, 14, 0), rise, set));
+        Assert.Equal(DayPhase.Day, WeatherArt.PhaseAt(new TimeSpan(8, 15, 0), rise, set));
+        Assert.Equal(DayPhase.Day, WeatherArt.PhaseAt(new TimeSpan(16, 34, 0), rise, set));
+        Assert.Equal(DayPhase.Evening, WeatherArt.PhaseAt(new TimeSpan(16, 35, 0), rise, set));
+        Assert.Equal(DayPhase.Evening, WeatherArt.PhaseAt(new TimeSpan(18, 19, 0), rise, set));
+        Assert.Equal(DayPhase.Night, WeatherArt.PhaseAt(new TimeSpan(18, 20, 0), rise, set));
+        Assert.Equal(DayPhase.Night, WeatherArt.PhaseAt(new TimeSpan(23, 45, 0), rise, set));
+    }
+
+    [Fact]
+    public void DayPhasesFallBackToClockWhenAstronomyIsMissing()
+    {
+        Assert.Equal(DayPhase.Night, WeatherArt.PhaseAt(new TimeSpan(4, 59, 0)));
+        Assert.Equal(DayPhase.Dawn, WeatherArt.PhaseAt(new TimeSpan(5, 30, 0)));
+        Assert.Equal(DayPhase.Day, WeatherArt.PhaseAt(new TimeSpan(12, 0, 0)));
+        Assert.Equal(DayPhase.Evening, WeatherArt.PhaseAt(new TimeSpan(18, 0, 0)));
+        Assert.Equal(DayPhase.Night, WeatherArt.PhaseAt(new TimeSpan(20, 0, 0)));
+    }
 }

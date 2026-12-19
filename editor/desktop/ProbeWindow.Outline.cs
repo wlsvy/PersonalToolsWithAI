@@ -107,9 +107,6 @@ public partial class ProbeWindow
                 FontWeight = FontWeight.Normal,
             };
             ToolTip.SetTip(text, h.Title);
-            // Chunking aid: a line above every top-level heading except the first.
-            if (h.Level == top && h != headings[0])
-                TocList.Children.Add(new Border { Classes = { "divider" }, Height = 1, Margin = new Thickness(4, 8) });
             var row = new Border { Classes = { "tocRow" }, Margin = new Thickness((h.Level - top) * 14, 0, 0, 0), Child = new DockPanel { Children = { Marker(h.Level - top, muted), text } } };
             var line = h.Line;
             row.Tapped += (_, _) => GoToLine(line);

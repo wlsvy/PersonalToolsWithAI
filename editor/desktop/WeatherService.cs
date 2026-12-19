@@ -1,13 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
+using EditorCore;
 
 namespace EditorDesktop;
 
 public sealed record WeatherPlace(string Name, double Lat, double Lon);
 
 /// Main place from wttr.in (moon phase, feels-like); moon phase strings are wttr.in's English names.
-/// Day = now is between that day's sunrise and sunset (for the window backdrop).
-public sealed record MainWeather(int WwoCode, double Temp, double FeelsLike, int Humidity, int WindKmph, string MoonPhase, double MoonIllumination, bool Day);
+/// Sunrise / Sunset are local times of day from wttr.in's astronomy block (null if unparseable), used to pick Dawn / Day / Evening / Night.
+public sealed record MainWeather(int WwoCode, double Temp, double FeelsLike, int Humidity, int WindKmph, string MoonPhase, double MoonIllumination, TimeSpan? Sunrise, TimeSpan? Sunset);
 public sealed record PlaceWeather(int WmoCode, double Temp);
 public sealed record AirQuality(double Pm10, double Pm25);
 
@@ -73,13 +74,13 @@ public static class WeatherService
         var astro = d.GetProperty("weather")[0].GetProperty("astronomy")[0];
         string S(JsonElement e, string name) => e.GetProperty(name).GetString()!;
         // shortcut: compares the place's sunrise/sunset ("07:39 AM") with this PC's clock; wrong if the place is in another time zone.
-        var day = DateTime.TryParse(S(astro, "sunrise"), Inv, DateTimeStyles.None, out var rise) && DateTime.TryParse(S(astro, "sunset"), Inv, DateTimeStyles.None, out var set)
-            ? DateTime.Now.TimeOfDay >= rise.TimeOfDay && DateTime.Now.TimeOfDay < set.TimeOfDay
-            : IsDaytimeByClock();
+        TimeSpan? rise = DateTime.TryParse(S(astro, "sunrise"), Inv, DateTimeStyles.None, out var r) ? r.TimeOfDay : null;
+        TimeSpan? set = DateTime.TryParse(S(astro, "sunset"), Inv, DateTimeStyles.None, out var s) ? s.TimeOfDay : null;
         return new MainWeather(int.Parse(S(cur, "weatherCode"), Inv), double.Parse(S(cur, "temp_C"), Inv), double.Parse(S(cur, "FeelsLikeC"), Inv),
-            int.Parse(S(cur, "humidity"), Inv), int.Parse(S(cur, "windspeedKmph"), Inv), S(astro, "moon_phase"), double.Parse(S(astro, "moon_illumination"), Inv), day);
+            int.Parse(S(cur, "humidity"), Inv), int.Parse(S(cur, "windspeedKmph"), Inv), S(astro, "moon_phase"), double.Parse(S(astro, "moon_illumination"), Inv), rise, set);
     }
 
-    /// Fallback when there is no sunrise/sunset: 07:00–18:00 counts as day.
-    public static bool IsDaytimeByClock() => DateTime.Now.Hour is >= 7 and < 18;
+    /// Current Dawn / Day / Evening / Night from wttr.in sunrise & sunset when available, otherwise by local clock.
+    public static DayPhase CurrentPhase(MainWeather? main = null) =>
+        WeatherArt.PhaseAt(DateTime.Now.TimeOfDay, main?.Sunrise, main?.Sunset);
 }

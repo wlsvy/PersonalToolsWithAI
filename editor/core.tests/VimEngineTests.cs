@@ -316,6 +316,18 @@ public class VimEngineTests
     }
 
     static string Show(StringVimBuffer b) => b.Text.Insert(b.Caret, "|");
+
+    [Fact]
+    public void VisualModeAllowsLeaderSequencesStartingWithA()
+    {
+        var (buf, vim) = Create("|hello world");
+        vim.HostLeaderSequences.UnionWith(["aa", "ae"]);
+        string? fired = null;
+        vim.LeaderCommand += s => fired = s;
+        Feed(buf, vim, "ve<Space>ae");
+        Assert.Equal("ae", fired);
+        Assert.Equal(VimMode.Visual, vim.Mode);
+    }
 }
 
 /// String-backed IVimBuffer with snapshot undo; everything is visible.

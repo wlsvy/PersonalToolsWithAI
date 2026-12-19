@@ -62,6 +62,8 @@ public partial class ProbeWindow : Window
         InitMarkdown();
         InitImages();
         InitOutline();
+        InitChat();
+        InitQuickChat();
         InitBuffers();
         InitLayout();
         InitDashboard();
@@ -95,10 +97,14 @@ public partial class ProbeWindow : Window
     {
         _vim.SearchRequested += forward =>
         {
+            ClosePalette(focusEditor: false);
+            CloseQuickChat(focusEditor: false);
+            Help.IsVisible = false;
+            SettingsBox.IsVisible = false;
             _searchForward = forward;
-            SearchLabel.Text = forward ? "↓" : "↑";
+            SearchLabel.Text = forward ? "/" : "?";
+            SearchBox.PlaceholderText = forward ? "아래로 검색 (Enter 이동 · Esc 취소)" : "위로 검색 (Enter 이동 · Esc 취소)";
             SearchBox.Text = "";
-            PlaceSearchBar();
             SearchBar.IsVisible = true;
             SearchBox.Focus();
         };
@@ -122,17 +128,6 @@ public partial class ProbeWindow : Window
                 else _vim.CancelSearch();
             }, Avalonia.Threading.DispatcherPriority.Input);
         };
-    }
-
-    /// Puts the search popup just under the caret (clamped inside the window).
-    void PlaceSearchBar()
-    {
-        var area = Editor.TextArea;
-        var rect = area.Caret.CalculateCaretRectangle();
-        var host = (Visual)SearchBar.Parent!;
-        var p = area.TextView.TranslatePoint(new Point(rect.X - area.TextView.ScrollOffset.X, rect.Bottom - area.TextView.ScrollOffset.Y + 4), host) ?? new Point(40, 40);
-        var max = host.Bounds;
-        SearchBar.Margin = new Thickness(Math.Clamp(p.X, 8, Math.Max(8, max.Width - 270)), Math.Clamp(p.Y, 8, Math.Max(8, max.Height - 40)), 0, 0);
     }
 
     void OnKeyDown(object? sender, KeyEventArgs e)

@@ -223,7 +223,7 @@ public sealed class VimEngine(IVimBuffer buffer)
             else _op = null; // unknown object: cancel like vim
             return true;
         }
-        if ((_op != null || Mode is VimMode.Visual) && key is "i" or "a")
+        if (_leader == null && (_op != null || Mode is VimMode.Visual) && key is "i" or "a")
         {
             _obj = key[0];
             return true;

@@ -10,7 +10,9 @@ public partial class ProbeWindow
 
     Session CaptureSession() => new(_cwd,
         _buffers.Where(b => b.Path != null).Select(b => new SessionBuffer(b.Path!, b == _current ? Editor.CaretOffset : b.Caret)).ToList(),
-        _current?.Path);
+        _current?.Path,
+        CaptureChats(),
+        _activeChat.Id);
 
     /// Auto-save of "last"; failures only go to the log (the session is a convenience).
     void SaveSession()
@@ -49,6 +51,7 @@ public partial class ProbeWindow
             }
         }
         ShowBuffer(current ?? (_buffers.Count > 0 ? _buffers[0] : NewBuffer(EditorBuffer.Empty)));
+        RestoreChats(session.Chats, session.CurrentChatId);
         if (skipped > 0) Toast($"세션의 파일 {skipped}개를 열지 못했어요 (지워졌거나 UTF-8이 아니에요)", error: true);
     }
 

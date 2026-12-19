@@ -43,13 +43,13 @@ sealed class MarkdownModel(Func<bool> enabled)
     /// What is concealed off the caret line: link brackets + URL, and the ** / * / _ around emphasis (E26).
     public static bool Hides(MdStyle style) => style is MdStyle.LinkHidden or MdStyle.Marker;
 
-    /// What the concealer replaces: Hides, plus the "## " of a heading, which keeps its width as blank space so the title
-    /// stays where it was (the caret and vim motions still treat it as ordinary text; see IsConcealed).
+    /// What the concealer replaces: Hides, plus the "## " of a heading, which collapses to a uniform 2-space gap for the
+    /// left indicator bar so all heading levels align cleanly without stair-stepping (caret/vim still see raw text).
     public static bool Conceals(MdStyle style) => Hides(style) || style == MdStyle.HeadingMarker;
 }
 
-/// Conceals "[" and "](url)" of links on every line except revealed ones, so only the title shows.
-/// The document keeps the full text; the vim engine and the file never see the difference.
+/// Conceals "[" and "](url)" of links and emphasis markers on every line except revealed ones, and replaces "## " with
+/// a uniform 2-space slot where MarkdownBackground draws the left heading indicator bar.
 sealed class MarkdownConcealer(MarkdownModel model) : VisualLineElementGenerator
 {
     public override int GetFirstInterestedOffset(int startOffset)
@@ -68,11 +68,11 @@ sealed class MarkdownConcealer(MarkdownModel model) : VisualLineElementGenerator
         var line = CurrentContext.VisualLine.FirstDocumentLine;
         var md = model.Line(CurrentContext.Document, line.LineNumber);
         var span = md?.Spans.FirstOrDefault(s => MarkdownModel.Conceals(s.Style) && line.Offset + s.Start == offset);
-        return span is { Length: > 0 } s ? new ConcealedElement(s.Length, s.Style == MdStyle.HeadingMarker ? new string(' ', s.Length) : "​") : null;
+        return span is { Length: > 0 } s ? new ConcealedElement(s.Length, s.Style == MdStyle.HeadingMarker ? "  " : "​") : null;
     }
 
-    // A zero-width space stands in for the hidden text (AvaloniaEdit 12 throws on an empty FormattedTextElement text).
-    // Heading markers are replaced by as many spaces instead, so the title keeps its indentation.
+    // A zero-width space stands in for hidden inline syntax (AvaloniaEdit 12 throws on an empty FormattedTextElement text).
+    // Heading markers become a fixed 2-space margin so the left indicator bar sits cleanly beside every heading level.
     sealed class ConcealedElement(int documentLength, string text) : FormattedTextElement(text, documentLength);
 }
 
@@ -81,6 +81,12 @@ sealed class MarkdownConcealer(MarkdownModel model) : VisualLineElementGenerator
 sealed class MarkdownColorizer(MarkdownModel model, Func<string, IBrush> brush) : DocumentColorizingTransformer
 {
     static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1.0, 1.0];
+    static readonly double[] MarkerAlpha = [0.85, 0.72, 0.58, 0.46, 0.38, 0.32];
+
+    static IBrush Tinted(IBrush source, double alpha) =>
+        source is ISolidColorBrush s
+            ? new SolidColorBrush(Color.FromArgb((byte)Math.Clamp(Math.Round(s.Color.A * alpha), 0, 255), s.Color.R, s.Color.G, s.Color.B))
+            : source;
 
     protected override void ColorizeLine(DocumentLine line)
     {
@@ -97,9 +103,12 @@ sealed class MarkdownColorizer(MarkdownModel model, Func<string, IBrush> brush) 
                 {
                     case MdStyle.Heading:
                     case MdStyle.HeadingMarker:
-                        p.SetFontRenderingEmSize(p.FontRenderingEmSize * HeadingScale[s.Level - 1]);
+                        var level = Math.Clamp(s.Level, 1, 6);
+                        p.SetFontRenderingEmSize(p.FontRenderingEmSize * HeadingScale[level - 1]);
                         p.SetTypeface(With(p.Typeface, FontWeight.Bold));
-                        p.SetForegroundBrush(brush(s.Style == MdStyle.HeadingMarker ? "Muted" : "MdHeading"));
+                        p.SetForegroundBrush(s.Style == MdStyle.HeadingMarker
+                            ? Tinted(brush("Heading"), MarkerAlpha[level - 1])
+                            : brush("MdHeading"));
                         break;
                     case MdStyle.Bold:
                         p.SetTypeface(With(p.Typeface, FontWeight.Bold));
@@ -140,24 +149,58 @@ sealed class MarkdownColorizer(MarkdownModel model, Func<string, IBrush> brush) 
         new(t.FontFamily, style ?? t.Style, weight ?? t.Weight, t.Stretch);
 }
 
-/// Behind the text: full-width bands for headings (one color per level, MdH1Bg…MdH6Bg) and fenced code blocks,
-/// and thin indent guides.
+/// Behind the text: single-tone left indicator bars + fading H1/H2 bottom rules for headings (E34), full-width bands
+/// for fenced code blocks, and thin indent guides.
 sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush) : IBackgroundRenderer
 {
     public KnownLayer Layer => KnownLayer.Background;
 
-    /// Heading band: the level's color at the left blends into the same color turned 40° around the hue wheel at the right.
-    static IBrush Blend(IBrush solid)
+    static readonly double[] BarWidth = [3.8, 3.2, 2.6, 2.2, 2.0, 2.0];
+    static readonly double[] BarAlpha = [0.95, 0.78, 0.58, 0.42, 0.32, 0.26];
+    static readonly double[] BarInset = [3.5, 4.0, 4.8, 5.2, 5.6, 6.0];
+
+    static Color WithAlpha(Color c, double alpha) =>
+        Color.FromArgb((byte)Math.Clamp(Math.Round(alpha * 255), 0, 255), c.R, c.G, c.B);
+
+    static void DrawHeadingChrome(DrawingContext ctx, Rect band, double scrollX, int rawLevel, bool revealed, Color accent)
     {
-        if (solid is not ISolidColorBrush s) return solid;
-        var hsv = s.Color.ToHsv();
-        var other = new HsvColor(hsv.A, (hsv.H + 40) % 360, hsv.S, hsv.V).ToRgb();
-        return new LinearGradientBrush
+        var level = Math.Clamp(rawLevel, 1, 6);
+        var x0 = 1.5 - scrollX;
+
+        // Left vertical indicator bar in the concealed "## " slot; unfolds into colored "#" glyphs when the caret enters the line.
+        if (!revealed)
         {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-            GradientStops = [new GradientStop(s.Color, 0), new GradientStop(other, 1)],
-        };
+            var w = BarWidth[level - 1];
+            var inset = BarInset[level - 1];
+            var bottomGap = level <= 2 ? 2.0 : 0.0; // crisp breathing gap above the H1/H2 bottom rule
+            var h = Math.Max(6, band.Height - inset * 2 - bottomGap);
+            var barRect = new Rect(x0, band.Top + inset, w, h);
+            ctx.DrawRectangle(new SolidColorBrush(WithAlpha(accent, BarAlpha[level - 1])), null, new RoundedRect(barRect, w * 0.5));
+        }
+
+        // Subtle left-to-right fading bottom divider for H1 and H2 only.
+        if (level <= 2)
+        {
+            var spanWidth = Math.Max(0, (band.Width - 4) * (level == 1 ? 0.88 : 0.68));
+            if (spanWidth > 8)
+            {
+                var peak = level == 1 ? 0.46 : 0.32;
+                var y = Math.Round(band.Bottom) - 0.5;
+                var ruleBrush = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(x0, y, RelativeUnit.Absolute),
+                    EndPoint = new RelativePoint(x0 + spanWidth, y, RelativeUnit.Absolute),
+                    GradientStops =
+                    [
+                        new GradientStop(WithAlpha(accent, peak), 0),
+                        new GradientStop(WithAlpha(accent, peak * 0.52), 0.45),
+                        new GradientStop(WithAlpha(accent, 0), 1),
+                    ],
+                };
+                var thickness = level == 1 ? 1.3 : 1.0;
+                ctx.DrawLine(new Pen(ruleBrush, thickness, lineCap: PenLineCap.Round), new Point(x0, y), new Point(x0 + spanWidth, y));
+            }
+        }
     }
 
     public void Draw(TextView textView, DrawingContext ctx)
@@ -165,14 +208,16 @@ sealed class MarkdownBackground(MarkdownModel model, Func<string, IBrush> brush)
         if (!model.Enabled || textView.Document is not { } document || !textView.VisualLinesValid) return;
         var codeBg = brush("MdCodeBg");
         var guide = new Pen(brush("MdGuide"), 1);
+        var accent = brush("Heading") is ISolidColorBrush sb ? sb.Color : Color.FromRgb(0x2F, 0x6F, 0xD0);
         foreach (var visual in textView.VisualLines)
         {
-            if (model.Line(document, visual.FirstDocumentLine.LineNumber) is not { } md) continue;
+            var lineNumber = visual.FirstDocumentLine.LineNumber;
+            if (model.Line(document, lineNumber) is not { } md) continue;
             var top = visual.VisualTop - textView.ScrollOffset.Y;
             var band = new Rect(0, top, textView.Bounds.Width, visual.Height);
             if (md.InCode) ctx.FillRectangle(codeBg, band);
             else if (md.Spans is [{ Style: MdStyle.HeadingMarker, Level: var level }, ..])
-                ctx.DrawRectangle(Blend(brush($"MdH{level}Bg")), null, new RoundedRect(new Rect(3, top + 1, Math.Max(0, band.Width - 6), Math.Max(0, band.Height - 2)), 7));
+                DrawHeadingChrome(ctx, band, textView.ScrollOffset.X, level, model.Revealed(lineNumber), accent);
             foreach (var column in md.Guides)
             {
                 // +0.5: crisp 1px line on the pixel grid.

@@ -52,10 +52,18 @@ public partial class ProbeWindow
             ("Esc · Enter (대시보드)", "대시보드 닫기 (파일을 열거나 버퍼를 옮겨도 닫혀요)"),
         ]),
         ("세션", [
-            ("Space ss", "세션 저장 (이름을 물어요, 같은 이름은 덮어써요)"),
+            ("Space ss", "세션 저장 (이름을 물어요, 같은 이름은 덮어써요 · AI 대화도 함께 저장)"),
             ("Space sl", "세션 불러오기 (목록에서 고르기)"),
             ("Space sd", "세션 지우기"),
             ("last", "앱을 끄면 last로 자동 저장하고, 켜면 last를 열어요"),
+        ]),
+        ("AI 채팅 · QuickChat", [
+            (OperatingSystem.IsMacOS() ? "Cmd+K" : "Ctrl+K", "QuickChat 열기 (선택 있으면 편집, 없으면 질문 모드 · Tab으로 모드 전환)"),
+            ("Space aa · Space ae", "QuickChat 질문 모드 · 편집 모드 (스니펫 퍼지 선택 또는 직접 입력, u로 편집 취소)"),
+            ("Space ac", "우측 별도 AI 채팅 패널 열기 · 닫기"),
+            ("Space as", "선택한 영역을 AI 채팅 컨텍스트 칩으로 첨부하고 입력창으로"),
+            (OperatingSystem.IsMacOS() ? "Cmd+2 · Cmd+Shift+I" : "Ctrl+2 · Ctrl+Shift+I", "AI 채팅 입력창 포커스 (이미 포커스면 패널 닫기)"),
+            (OperatingSystem.IsMacOS() ? "Cmd+B · Cmd+O (채팅창)" : "Ctrl+B · Ctrl+O (채팅창)", "현재 파일 첨부 · 파일 골라 첨부 (Enter 전송, Shift+Enter 줄바꿈, Esc 편집기로)"),
         ]),
         ("앱", [
             ("E 아이콘 (상단 바)", "자주 쓰는 명령 메뉴"),
@@ -96,6 +104,10 @@ public partial class ProbeWindow
     void OpenHelp()
     {
         ClosePalette(focusEditor: false);
+        CloseQuickChat(focusEditor: false);
+        SearchBar.IsVisible = false;
+        _vim.SearchPreview = null;
+        SettingsBox.IsVisible = false;
         Help.IsVisible = true;
         Help.Focus();
     }

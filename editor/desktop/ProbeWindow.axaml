@@ -30,13 +30,6 @@
           <SolidColorBrush x:Key="MdCodeBg" Color="#0F303540" />
           <SolidColorBrush x:Key="MdGuide" Color="#26303540" />
           <SolidColorBrush x:Key="MdBold" Color="#C62828" />
-          <!-- Heading bands by level: blue, purple, green, orange, then gray. -->
-          <SolidColorBrush x:Key="MdH1Bg" Color="#242F6FD0" />
-          <SolidColorBrush x:Key="MdH2Bg" Color="#228E5BD6" />
-          <SolidColorBrush x:Key="MdH3Bg" Color="#222E9E6B" />
-          <SolidColorBrush x:Key="MdH4Bg" Color="#22D98A2B" />
-          <SolidColorBrush x:Key="MdH5Bg" Color="#18808890" />
-          <SolidColorBrush x:Key="MdH6Bg" Color="#12808890" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PaletteBg" Color="#2B2B2E" />
@@ -54,12 +47,6 @@
           <SolidColorBrush x:Key="MdCodeBg" Color="#14FFFFFF" />
           <SolidColorBrush x:Key="MdGuide" Color="#2EFFFFFF" />
           <SolidColorBrush x:Key="MdBold" Color="#FF6B6B" />
-          <SolidColorBrush x:Key="MdH1Bg" Color="#385B8FE8" />
-          <SolidColorBrush x:Key="MdH2Bg" Color="#34A07BE8" />
-          <SolidColorBrush x:Key="MdH3Bg" Color="#3047B77F" />
-          <SolidColorBrush x:Key="MdH4Bg" Color="#30E8A050" />
-          <SolidColorBrush x:Key="MdH5Bg" Color="#22FFFFFF" />
-          <SolidColorBrush x:Key="MdH6Bg" Color="#18FFFFFF" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -176,7 +163,7 @@
       </Border>
       <!-- ClipToBounds: the editor sheet's shadow must not spill up onto the title bar. -->
       <Panel ClipToBounds="True">
-        <Grid x:Name="Layout" ColumnDefinitions="280,1,*,1,480">
+        <Grid x:Name="Layout" ColumnDefinitions="280,1,*,1,480,0,0">
           <!-- Vertical tab: open buffers as a folder tree under the working directory; Space e folds it to an icon rail (E17). -->
           <DockPanel Grid.Column="0">
             <TextBlock x:Name="SidebarTitle" Classes="paneTitle" DockPanel.Dock="Top" />
@@ -273,9 +260,45 @@
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
             <ListBox x:Name="Log" FontFamily="Menlo, Consolas, monospace" FontSize="11" Focusable="False" Background="Transparent" />
           </DockPanel>
+          <!-- E36 separate Agent Chat pane: coexists with Images / Contents / Log on the right. -->
+          <Border x:Name="ChatDivider" Classes="divider" Grid.Column="5" IsVisible="False" />
+          <DockPanel x:Name="ChatPanel" Grid.Column="6" IsVisible="False">
+            <DockPanel DockPanel.Dock="Top" Margin="14,10,10,6">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button x:Name="ChatAgentButton" Padding="7,2" FontSize="11" Focusable="False" ToolTip.Tip="로컬 에이전트 전환 (Claude / Antigravity)" />
+                <Button x:Name="ChatNewButton" Content="+ 새 대화" Padding="7,2" FontSize="11" Focusable="False" ToolTip.Tip="새 대화 스레드" />
+                <Button x:Name="ChatThreadsButton" Content="목록" Padding="7,2" FontSize="11" Focusable="False" ToolTip.Tip="세션 대화 목록" />
+                <Button x:Name="ChatClearButton" Content="비우기" Padding="7,2" FontSize="11" Focusable="False" ToolTip.Tip="현재 대화 지우기" />
+              </StackPanel>
+              <TextBlock x:Name="ChatTitle" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <Border DockPanel.Dock="Bottom" Padding="10,8,10,10" BorderBrush="{DynamicResource PaneBorder}" BorderThickness="0,1,0,0">
+              <StackPanel Spacing="6">
+                <!-- Explicit opt-in context chips (+현재 파일, +선택 영역, +파일). -->
+                <WrapPanel x:Name="ChatContextChips" />
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="ChatAddCurrentButton" Content="+ 현재 파일" Padding="7,2" FontSize="11" Focusable="False" />
+                    <Button x:Name="ChatAddSelectionButton" Content="+ 선택 영역" Padding="7,2" FontSize="11" Focusable="False" />
+                    <Button x:Name="ChatAddFileButton" Content="+ 파일" Padding="7,2" FontSize="11" Focusable="False" />
+                  </StackPanel>
+                  <StackPanel x:Name="ChatRunBar" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" IsVisible="False">
+                    <TextBlock x:Name="ChatRunStatus" FontSize="11" Foreground="{DynamicResource Heading}" VerticalAlignment="Center" />
+                    <Button x:Name="ChatCancelButton" Content="중단" Padding="7,2" FontSize="11" Focusable="False" />
+                  </StackPanel>
+                </DockPanel>
+                <TextBox x:Name="ChatInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="150"
+                         PlaceholderText="메시지 입력 (Enter 전송 · Shift+Enter 줄바꿈 · Esc 편집기로)" />
+              </StackPanel>
+            </Border>
+            <ScrollViewer x:Name="ChatScroll" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="ChatMessages" Spacing="10" Margin="12,4,12,12" />
+            </ScrollViewer>
+          </DockPanel>
           <!-- Declared last so they lie over the panes' edges. -->
           <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" ZIndex="2" />
           <GridSplitter x:Name="LogSplitter" Grid.Column="3" ZIndex="2" />
+          <GridSplitter x:Name="ChatSplitter" Grid.Column="5" ZIndex="2" IsVisible="False" />
         </Grid>
 
         <Border x:Name="Palette" IsVisible="False" Width="560" Margin="0,48,0,0" Padding="8"
@@ -287,6 +310,39 @@
             <TextBox x:Name="PaletteInput" DockPanel.Dock="Top" PlaceholderText="명령 검색" />
             <ListBox x:Name="PaletteList" MaxHeight="320" Margin="0,6,0,0" Focusable="False" />
           </DockPanel>
+        </Border>
+
+        <!-- E37 QuickChat: top-center overlay unifying Quick Ask + single-Undo Inline Edit + Snippets. -->
+        <Border x:Name="QuickChatBox" IsVisible="False" Width="600" Margin="0,48,0,0" Padding="10,8"
+                HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="8"
+                Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
+                BoxShadow="0 6 24 0 #50000000">
+          <StackPanel Spacing="6">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="QuickModeButton" Padding="8,2" FontSize="12" FontWeight="Bold" Focusable="False" ToolTip.Tip="Tab으로 질문/편집 모드 전환" />
+                <TextBlock x:Name="QuickTargetText" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="290" />
+              </StackPanel>
+              <TextBlock x:Name="QuickHintText" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Muted}"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" Text="Tab 모드 · Enter 실행 · Esc 닫기" />
+            </DockPanel>
+            <TextBox x:Name="QuickChatInput" PlaceholderText="질문 또는 편집 지시 입력 (스니펫 검색 겸용)" />
+            <ListBox x:Name="QuickSnippetList" MaxHeight="220" Focusable="False" />
+            <Border x:Name="QuickAnswerBox" IsVisible="False" Padding="10,8" CornerRadius="6"
+                    Background="{DynamicResource MdCodeBg}" BorderBrush="{DynamicResource PaneBorder}" BorderThickness="1">
+              <StackPanel Spacing="8">
+                <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+                  <SelectableTextBlock x:Name="QuickAnswerText" TextWrapping="Wrap" FontSize="13.5" />
+                </ScrollViewer>
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                  <Button x:Name="QuickStopButton" Content="중단 (Esc)" Padding="8,3" FontSize="12" Focusable="False" IsVisible="False" />
+                  <Button x:Name="QuickContinueButton" Content="Chat에서 이어가기 (Enter)" Padding="8,3" FontSize="12" Focusable="False" />
+                  <Button x:Name="QuickApplyButton" Content="본문에 반영" Padding="8,3" FontSize="12" Focusable="False" />
+                  <Button x:Name="QuickCopyButton" Content="복사" Padding="8,3" FontSize="12" Focusable="False" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </Border>
 
         <Border x:Name="Help" IsVisible="False" Focusable="True" Width="640" Margin="0,40" Padding="16,12"
@@ -302,12 +358,15 @@
           </DockPanel>
         </Border>
 
-        <!-- / and ? search: a small popup by the caret; a real text box so the Korean IME works. -->
-        <Border x:Name="SearchBar" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Width="260" Padding="8,3"
-                CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Heading}" Background="{DynamicResource PaletteBg}">
+        <!-- E35: / and ? search unified as a top-center overlay matching Palette and QuickChat. -->
+        <Border x:Name="SearchBar" IsVisible="False" Width="480" Margin="0,48,0,0" Padding="10,7"
+                HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="8"
+                Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
+                BoxShadow="0 6 24 0 #50000000">
           <DockPanel>
-            <TextBlock x:Name="SearchLabel" DockPanel.Dock="Left" Width="20" VerticalAlignment="Center" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Heading}" />
-            <TextBox x:Name="SearchBox" BorderThickness="0" Padding="6,0,0,0" MinHeight="0" Background="Transparent" />
+            <TextBlock x:Name="SearchLabel" DockPanel.Dock="Left" Width="22" VerticalAlignment="Center"
+                       FontFamily="Menlo, Consolas, monospace" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Heading}" />
+            <TextBox x:Name="SearchBox" BorderThickness="0" Padding="6,2" MinHeight="0" Background="Transparent" />
           </DockPanel>
         </Border>
         <Border x:Name="SettingsBox" IsVisible="False" Width="520" Margin="0,40" Padding="16,12"

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using EditorCore;
 
 namespace EditorDesktop;
@@ -40,6 +41,9 @@ public partial class ProbeWindow
                 MenuItem("이미지 패널 열기/닫기", () => ToggleRightPanel(RightImages)),
                 MenuItem("목차 패널 열기/닫기", () => ToggleRightPanel(RightToc)),
                 MenuItem("디버그 로그 창 열기/닫기", () => ToggleRightPanel(RightLog)),
+                MenuItem("AI 채팅 패널 열기/닫기 (Space ac)", ToggleChatPanel),
+                MenuItem($"QuickChat ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+K)", OpenQuickChatSmart),
+                MenuItem("AI 스니펫 편집 (snippets.md)", OpenSnippetsFile),
                 MenuItem($"명령어 팔레트 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+Shift+P)", () => ShowList(null, _commands)),
             },
         };
@@ -48,8 +52,15 @@ public partial class ProbeWindow
             RefreshFrameTitles();
             if (_current != null) RefreshBuffers();
         };
-        SetScene(WeatherService.IsDaytimeByClock() ? Scene.Clear : Scene.Night); // until the first weather fetch
+        SetScene(new Scene(WeatherCondition.Clear, WeatherService.CurrentPhase())); // until the first weather fetch
+        _phaseTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _phaseTimer.Tick += (_, _) => RefreshLivePhase();
+        _phaseTimer.Start();
+        Closed += (_, _) => _phaseTimer.Stop();
     }
+
+    DispatcherTimer? _phaseTimer;
+    bool _previewingScene;
 
     MenuItem MenuItem(string header, Action run)
     {
@@ -58,15 +69,33 @@ public partial class ProbeWindow
         return item;
     }
 
+    /// Re-evaluates Dawn / Day / Evening / Night against the stored sunrise & sunset as time passes while the app stays open.
+    void RefreshLivePhase()
+    {
+        if (_previewingScene) return;
+        if (_report?.Main is { } main && _settings.WeatherPlaces is { Count: > 0 } places)
+        {
+            var next = SceneLook.Map(main.WwoCode, WeatherService.CurrentPhase(main));
+            if (next != _scene) ApplyWeatherScene(_report, places[0].Name);
+        }
+        else
+        {
+            var fallback = new Scene(WeatherCondition.Clear, WeatherService.CurrentPhase());
+            if (fallback != _scene) SetScene(fallback);
+        }
+    }
+
     /// Backdrop scene and the title-bar weather badge from the dashboard's fetch; both keep their last state when the main place failed.
     void ApplyWeatherScene(WeatherReport report, string place)
     {
         if (report.Main is not { } main) return;
-        var scene = SceneLook.Map(main.WwoCode, main.Day);
+        _previewingScene = false;
+        var phase = WeatherService.CurrentPhase(main);
+        var scene = SceneLook.Map(main.WwoCode, phase);
         var look = SceneLook.Of(scene);
         SetScene(scene);
-        // Night says "밤" like Desk; otherwise the dashboard's own weather name (finer than the scene).
-        var label = scene == Scene.Night ? look.Label : WeatherArt.Name(WeatherArt.FromWwo(main.WwoCode));
+        var weatherName = WeatherArt.Name(WeatherArt.FromWwo(main.WwoCode));
+        var label = phase == DayPhase.Day ? weatherName : $"{WeatherArt.PhaseName(phase)} {weatherName}";
         WeatherBadgeText.Text = $"{look.Icon} {place} · {label} · {main.Temp:0}°";
         WeatherBadgeText.Foreground = new SolidColorBrush(look.AccentInk);
         WeatherBadge.Background = new SolidColorBrush(look.AccentSoft);
@@ -76,7 +105,7 @@ public partial class ProbeWindow
 
     /// Backdrop scene plus the two bottom-corner glows (E20, like Microsoft Loop's landing page): the scene's accent
     /// bottom-left, its luminous mid-sky color bottom-right, fading out toward the middle so the light tint stays calm.
-    Scene _scene = Scene.Clear;
+    Scene _scene = Scene.Default;
 
     /// Sticky-scroll header: the weather's tint as a soft left→right gradient, a little darker than the sheet.
     void TintSticky()
@@ -116,28 +145,32 @@ public partial class ProbeWindow
         },
     };
 
-    /// Palette picker to preview each weather backdrop scene immediately without waiting for real weather changes.
+    /// Palette picker to preview all 24 (6 weather × 4 day-phase) scenes immediately without waiting for real weather changes.
     void PreviewWeatherScene()
     {
-        var items = Enum.GetValues<Scene>().Select(s =>
+        var items = Scene.All.Select(s =>
         {
             var look = SceneLook.Of(s);
             return new PaletteCommand(
                 () => $"{look.Icon}  {look.Label}",
                 () =>
                 {
+                    _previewingScene = true;
                     SetScene(s);
                     Toast($"배경 미리보기: {look.Icon} {look.Label}");
                 },
-                s.ToString());
+                s.SearchHint);
         }).ToList();
-        if (_report?.Main is not null && _settings.WeatherPlaces is { Count: > 0 } places)
-            items.Add(new(() => "↻  실제 날씨로 돌아가기", () =>
-            {
+        items.Add(new(() => "↻  실제 날씨로 돌아가기", () =>
+        {
+            _previewingScene = false;
+            if (_report?.Main is not null && _settings.WeatherPlaces is { Count: > 0 } places)
                 ApplyWeatherScene(_report, places[0].Name);
-                Toast("실제 날씨 배경으로 돌아갔어요");
-            }, "Reset live weather"));
-        ShowList("날씨 배경 미리보기", items);
+            else
+                SetScene(new Scene(WeatherCondition.Clear, WeatherService.CurrentPhase()));
+            Toast("실제 날씨 배경으로 돌아갔어요");
+        }, "Reset live weather"));
+        ShowList("날씨 배경 미리보기 (6날씨 × 4시간대)", items);
     }
 
     /// Pane headings like the RSS app's column titles: the name in bold, then a small muted detail

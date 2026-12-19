@@ -1,6 +1,7 @@
 namespace EditorCore;
 
 public enum WeatherKind { Sunny, Partly, Cloudy, Rain, Snow, Thunder, Fog }
+public enum DayPhase { Dawn, Day, Evening, Night }
 
 /// Dashboard weather pixel art and grading, ported from the nvim dashboard (~/.config/nvim/lua/config/weather.lua).
 /// Icons are N×N grids of color keys (null = empty): a solid key like "AirGood", or "Name0".."Name15" = a shade of
@@ -14,6 +15,40 @@ public static class WeatherArt
         WeatherKind.Sunny => "맑음", WeatherKind.Partly => "구름 조금", WeatherKind.Cloudy => "흐림", WeatherKind.Rain => "비",
         WeatherKind.Snow => "눈", WeatherKind.Thunder => "뇌우", _ => "안개",
     };
+
+    public static string PhaseName(DayPhase p) => p switch
+    {
+        DayPhase.Dawn => "새벽", DayPhase.Day => "낮", DayPhase.Evening => "저녁", _ => "밤",
+    };
+
+    /// Sunrise-centered dawn [sunrise - 60m, sunrise + 45m), sunset-centered evening [sunset - 45m, sunset + 60m),
+    /// daytime in between, and night outside; falls back to fixed clock bands (05–07 / 07–17 / 17–19:30 / night).
+    public static DayPhase PhaseAt(TimeSpan now, TimeSpan? sunrise = null, TimeSpan? sunset = null)
+    {
+        static double Norm(double min) => ((min % 1440) + 1440) % 1440;
+        static bool InWindow(double t, double start, double end)
+        {
+            var (s, e) = (Norm(start), Norm(end));
+            return s <= e ? t >= s && t < e : t >= s || t < e;
+        }
+
+        var t = Norm(now.TotalMinutes);
+        if (sunrise is { } rise && sunset is { } set && rise < set)
+        {
+            var (r, s) = (rise.TotalMinutes, set.TotalMinutes);
+            if (InWindow(t, r - 60, r + 45)) return DayPhase.Dawn;
+            if (InWindow(t, s - 45, s + 60)) return DayPhase.Evening;
+            if (r + 45 < s - 45 && t >= r + 45 && t < s - 45) return DayPhase.Day;
+            return DayPhase.Night;
+        }
+        return t switch
+        {
+            >= 5 * 60 and < 7 * 60 => DayPhase.Dawn,
+            >= 7 * 60 and < 17 * 60 => DayPhase.Day,
+            >= 17 * 60 and < 19 * 60 + 30 => DayPhase.Evening,
+            _ => DayPhase.Night,
+        };
+    }
 
     /// Solid color key for the kind's label.
     public static string NameKey(WeatherKind k) => k switch

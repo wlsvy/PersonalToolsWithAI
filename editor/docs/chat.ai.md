@@ -1,0 +1,96 @@
+# Agent Chat Panel & QuickChat — design (AI)
+
+요약: [chat.md](chat.md)
+
+Requests E35 (search central overlay), E36 (Agent Chat separate right pane), E37 (QuickChat central overlay with Ask + Inline Edit + Snippets) (2026-12-19). Standalone inside `editor/` (no shared code with `rss/*` or `native-host/*`, per [plan.ai.md](plan.ai.md)).
+
+## 1. Architecture & File Layout
+
+```
+editor/
+  core/
+    ChatSupport.cs              UI-free pure types & helpers:
+                                - ChatRole, ChatContextKind, ChatContextItem, ChatTurn, ChatThread
+                                - ChatSnippet + ParseSnippets(text) + ExpandSnippet(template, selection)
+                                - ChatPrompt.BuildAskInput(...) / BuildEditInput(...)
+                                - ChatMarkdown.SplitBlocks(text) -> text & fenced-code segments
+                                - ChatMarkdown.UnwrapEditOutput(raw, originalHadFence)
+    VimEngine.cs                Fix visual-mode <leader>a / <leader>i collision with text-object prefix (_leader == null guard)
+  core.tests/
+    ChatSupportTests.cs         Unit tests for snippets, prompt XML assembly, block splitting, fence unwrapping
+    VimEngineTests.cs           Unit test for visual-mode <Space>aa / <Space>ae leader sequences
+  desktop/
+    LocalAgent.cs               Cross-OS CLI discovery & async runner (CancellationToken, process tree kill):
+                                - "claude" (default): claude -p --model sonnet --system-prompt <sys> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config
+                                - "antigravity": agy --input-format stream-json --output-format stream-json --model gemini-4-neon-medium --sandbox --disable-slash-commands -p=
+    ProbeWindow.Chat.cs         Separate right pane (Grid.Column 6), thread list/new/clear, context chips (+현재 파일, +선택 영역, +파일 고르기), message cards & code-block copy/insert/replace
+    ProbeWindow.QuickChat.cs    Top-center overlay (QuickChatBox): Ask & Edit modes (Tab toggles), snippets.md auto-seed + fuzzy picker, single-Undo inline buffer edit, "Chat에서 이어가기"
+    Sessions.cs                 Extend Session record with optional List<ChatThread>? Chats = null, string? CurrentChatId = null
+    EditorBuffer.cs             Extend Settings with ChatVisible, ChatWidth, Agent
+    ProbeWindow.Layout.cs       7-column layout: 0 Sidebar | 1 Splitter | 2 Editor | 3 RightSplitter | 4 RightPanel (Images/TOC/Log) | 5 ChatSplitter | 6 ChatPanel
+    ProbeWindow.axaml(.cs)      SearchBar moved to top-center overlay (PlaceSearchBar removed); ChatPanel & QuickChatBox XAML
+    ProbeWindow.Palette.cs      Leader maps (ac, as, aa, ae), global shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+Shift+I), palette commands
+    ProbeWindow.Chrome.cs       App menu items for Chat & QuickChat
+    ProbeWindow.Help.cs         Shortcut guide section for Chat & QuickChat
+```
+
+## 2. Local Agent Runner (`desktop/LocalAgent.cs`)
+
+- **Binary lookup** (`FindBinary(name)`):
+  - Splits `PATH` by `Path.PathSeparator` plus standard user locations:
+    - Windows (`OperatingSystem.IsWindows()`): `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `%APPDATA%\npm`, `~/.local/bin`; probes `<name>.exe`, `<name>.cmd`, `<name>`. When resolved path ends with `.cmd` or `.bat`, launches via `cmd.exe` with `/d /s /c` using `ArgumentList` / safe quoting, `CreateNoWindow = true`.
+    - macOS (`OperatingSystem.IsMacOS()`): `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`; probes `<name>`.
+- **Conversation-first isolation**:
+  - `WorkingDirectory = Path.GetTempPath()` so repo-level `CLAUDE.md`/hooks do not hijack writing prompts.
+  - `claude`: `-p --model sonnet --system-prompt <systemPrompt> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config`, UTF-8 stdin without BOM.
+  - `antigravity`: `--input-format stream-json --output-format stream-json --model gemini-4-neon-medium --sandbox --disable-slash-commands -p=`, stdin = single NDJSON line `{"event":"user","message":{"content":"<systemPrompt>\n\n<input>"}}`, extracts `result.response` from the final `{"event":"result",...}` line.
+- **Cancellation**: `CancellationToken` registers `process.Kill(entireProcessTree: true)` so clicking `중단` or pressing `Esc` in QuickChat terminates the child CLI immediately.
+
+## 3. Separate Agent Chat Panel (`desktop/ProbeWindow.Chat.cs`, E36)
+
+- **Grid columns**: `ColumnDefinitions="280,1,*,1,480,0,0"` initialized dynamically by `ProbeWindow.Layout.cs`:
+  - Columns `3..4`: existing reference pane (`RightImages` / `RightToc` / `RightLog` / `RightNone`), width `_rightWidth` (`Settings.LogWidth`).
+  - Columns `5..6`: `ChatDivider` + `ChatSplitter` (col 5, width `1` when `_chatVisible` else `0`) and `ChatPanel` (col 6, `MinWidth = 260` when shown else `0`, width `_chatWidth`, default `420`, saved in `Settings.ChatWidth` and `Settings.ChatVisible`).
+- **Context selection ("선택해서 보내기")**:
+  - Explicit `_chatContexts` list per active thread (or composer):
+    - `+ 현재 파일`: attaches `_current` buffer by path/name (reads latest `Document.Text` at send time).
+    - `+ 선택 영역`: snapshots current `Editor.SelectedText` with buffer name and `L<start>-L<end>` range (`Space as` from visual mode opens Chat, attaches the visual selection chip, exits visual mode, and focuses `ChatInput`).
+    - `+ 파일`: opens fuzzy picker over open buffers + workspace files (`ListFiles(_cwd)`) to attach any file.
+  - Chips render in a `WrapPanel` above `ChatInput` with click-to-remove `✕`.
+- **Session persistence**:
+  - `Session` (`desktop/Sessions.cs`): `Session(WorkingDirectory, Buffers, Current, Chats, CurrentChatId)`.
+  - Backward-compatible with existing session JSONs (`Chats` null → creates one default `ChatThread`).
+  - Saved automatically into `sessions/last.json` on turn completion / thread change / exit, and included in named sessions (`Space ss` / `Space sl`).
+- **Response actions**:
+  - Assistant reply parsed via `ChatMarkdown.SplitBlocks(answer)` into prose blocks (`SelectableTextBlock`) and fenced code blocks (`Border` with monospace `SelectableTextBlock` + header action bar: `복사`, `커서에 삽입`, `선택 교체`).
+  - Card footer has whole-reply `복사`, `커서에 삽입`, `선택 교체`.
+  - Buffer insertion/replacement runs inside `Document.UndoStack.StartUndoGroup()` / `EndUndoGroup()` so vim `u` reverts it in a single step.
+
+## 4. QuickChat Central Overlay (`desktop/ProbeWindow.QuickChat.cs`, E37)
+
+- **Overlay placement**: Top-center card (`Width="600"`, `Margin="0,48,0,0"`), matching `Palette` and `SearchBar`.
+- **Captured target**: Opening QuickChat snapshots `(Buffer, CaretOffset, SelectionStart, SelectionLength, SelectedText, StartLine, EndLine)` before moving focus to `QuickChatInput`, then exits vim visual/insert mode cleanly if needed while keeping the snapshot range.
+- **Two modes (`QuickMode.Ask` / `QuickMode.Edit`)**:
+  - `Tab` (or clicking the mode pill) switches between `질문 (Ask)` and `편집 (Edit)`.
+  - Entry shortcuts:
+    - `Space aa`: QuickChat in **Ask** mode.
+    - `Space ae` or `Cmd+K` (`Ctrl+K` on Windows): QuickChat in **Edit** mode when selection exists (or Edit-insert at caret; `Tab` switches to Ask anytime).
+- **Snippets (`ApplicationData/editor/snippets.md`)**:
+  - Auto-created with default Korean presets (`설명`, `요약`, `다듬기`, `교정`, `번역`, `목록 정리`) if missing; editable in-app via palette command `"AI 스니펫 파일 열기"`.
+  - Format: `## [ask|edit] 이름` (optional `[ask]` or `[edit]` tag sets recommended mode; `{selection}` placeholder or prepended target text).
+  - Typing in `QuickChatInput` filters snippets fuzzily via `Fuzzy.Filter`; row 0 when text is non-empty can either run a matched snippet or `"직접 지시: <typed>"` (pressing `Enter` runs the selected row; `Shift+Enter` or selecting `"직접 지시"` forces raw prompt).
+- **Execution**:
+  - **Ask mode**: shows response inside `QuickChatAnswerPanel` with `[Chat에서 이어가기 (Enter)]`, `[복사]`, `[본문 반영]`, `[닫기 (Esc)]`. Handoff appends the turn + target context to a thread in `ChatPanel`, opens `ChatPanel`, closes QuickChat, and focuses `ChatInput`.
+  - **Edit mode**: prompts agent to return only replacement/inserted text, unwraps accidental outer code fences via `ChatMarkdown.UnwrapEditOutput`, applies to target buffer in one `UndoStack` group, selects/moves caret to the edited text, closes QuickChat, focuses `Editor.TextArea`, and toasts `"편집 적용됨 (u로 실행 취소)"`.
+
+## 5. Search Overlay Unification (E35)
+
+- `SearchBar` in `ProbeWindow.axaml` becomes a top-center card (`Width="480"`, `Margin="0,48,0,0"`, `HorizontalAlignment="Center"`, `VerticalAlignment="Top"`, `PaletteBg` + `BoxShadow`).
+- Delete `PlaceSearchBar()` in `ProbeWindow.axaml.cs`; `Editor.TextArea.GotFocus` closes `SearchBar` and `QuickChatBox` alongside `Palette`, `Help`, `SettingsBox`.
+
+## 6. Cross-OS & Verification
+
+- Paths via `Path.Combine` + `Environment.GetFolderPath(SpecialFolder.ApplicationData)` (`snippets.md`, `sessions/*.json`).
+- CLI lookup handles macOS (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`) and Windows (`WinGet\Links`, `AppData\Roaming\npm`, `~/.local/bin`, `.exe`/`.cmd`).
+- Keyboard shortcuts use `OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control` for `Cmd/Ctrl+K` and `Cmd/Ctrl+Shift+I`.
+- Verify: `dotnet run --project editor/core.tests` and `dotnet build editor/desktop` (0 errors). State Windows runtime & `.cmd` CLI execution as unverified on macOS.

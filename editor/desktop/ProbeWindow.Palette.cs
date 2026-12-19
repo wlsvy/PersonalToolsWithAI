@@ -52,6 +52,18 @@ public partial class ProbeWindow
             new(() => _rightPanel == RightImages ? "이미지 패널 닫기" : "이미지 패널 열기", () => ToggleRightPanel(RightImages), "Image panel pictures toggle"),
             new(() => _rightPanel == RightToc ? "목차 패널 닫기" : "목차 패널 열기", () => ToggleRightPanel(RightToc), "Table of contents outline headings toc panel toggle"),
             new(() => _rightPanel == RightLog ? "디버그 로그 창 닫기" : "디버그 로그 창 열기", () => ToggleRightPanel(RightLog), "Toggle debug log"),
+            new(() => _chatVisible ? "AI 채팅 패널 닫기 (Space ac)" : "AI 채팅 패널 열기 (Space ac)", ToggleChatPanel, "Agent chat panel toggle ai claude antigravity"),
+            new(() => "AI 채팅 입력창으로 포커스", FocusOrOpenChat, "Focus agent chat input"),
+            new(() => $"QuickChat 열기 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+K)", OpenQuickChatSmart, "QuickChat inline ask edit ai snippet"),
+            new(() => "QuickChat 질문 모드 (Space aa)", () => OpenQuickChat(QuickChatMode.Ask), "QuickChat ask question"),
+            new(() => "QuickChat 편집 모드 (Space ae)", () => OpenQuickChat(QuickChatMode.Edit), "QuickChat inline edit replace"),
+            new(() => "선택 영역을 AI 채팅에 첨부 (Space as)", () => AttachSelectionToChat(focusChat: true), "Attach selection to agent chat context"),
+            new(() => "현재 파일을 AI 채팅에 첨부", AttachCurrentBufferToChat, "Attach current buffer file to agent chat context"),
+            new(() => "AI 채팅에 파일 골라 첨부", PickContextFileForChat, "Pick file context for agent chat"),
+            new(() => "AI 채팅 새 대화", () => NewChatThread(focusInput: true), "New agent chat thread conversation"),
+            new(() => "AI 채팅 스레드 목록", PickChatThread, "Switch agent chat thread list history"),
+            new(() => $"AI 에이전트 전환 (현재: {LocalAgent.Label(_settings.Agent)})", CycleAgent, "Switch AI agent Claude Antigravity"),
+            new(() => "AI 스니펫 파일 열기 (snippets.md)", OpenSnippetsFile, "Edit AI QuickChat snippets presets"),
         ];
         // Tunnel on the window so these work whatever has focus, before AvaloniaEdit or the vim layer see them.
         AddHandler(KeyDownEvent, OnGlobalKey, RoutingStrategies.Tunnel);
@@ -61,12 +73,15 @@ public partial class ProbeWindow
         Editor.TextArea.GotFocus += (_, _) =>
         {
             ClosePalette(focusEditor: false);
+            CloseQuickChat(focusEditor: false);
+            SearchBar.IsVisible = false;
+            _vim.SearchPreview = null;
             Help.IsVisible = false;
             SettingsBox.IsVisible = false;
         };
         PaletteList.Tapped += (_, _) => RunSelected();
-        // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua).
-        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw"]);
+        // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua) + AI chat/QuickChat leader maps.
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae"]);
         _vim.LeaderCommand += seq =>
         {
             Action? run = seq switch
@@ -79,6 +94,10 @@ public partial class ProbeWindow
                 "sd" => DeleteSessionCommand,
                 "e" => ToggleSidebar,
                 "vw" => ToggleWrap,
+                "ac" => ToggleChatPanel,
+                "as" => () => AttachSelectionToChat(focusChat: true),
+                "aa" => () => OpenQuickChat(QuickChatMode.Ask),
+                "ae" => () => OpenQuickChat(QuickChatMode.Edit),
                 _ => null,
             };
             run?.Invoke();
@@ -108,9 +127,20 @@ public partial class ProbeWindow
             if (Palette.IsVisible) ClosePalette();
             else ShowList(null, _commands);
         }
+        else if (m == command && Is(Key.K, PhysicalKey.K))
+        {
+            if (QuickChatBox.IsVisible) CloseQuickChat();
+            else OpenQuickChatSmart();
+        }
+        else if ((m == (command | KeyModifiers.Shift) && Is(Key.I, PhysicalKey.I))
+                 || (m == command && Is(Key.D2, PhysicalKey.Digit2)))
+        {
+            if (ChatInput.IsFocused) ToggleChatPanel();
+            else FocusOrOpenChat();
+        }
         else if (m == KeyModifiers.None && e.Key == Key.F1) ToggleHelp();
         else if (m == command && Is(Key.S, PhysicalKey.S)) SaveCurrent();
-        // Back to the text from the sidebar / palette / help, wherever the focus is (Editor.GotFocus closes the overlays).
+        // Back to the text from the sidebar / palette / chat / help, wherever the focus is (Editor.GotFocus closes the overlays).
         else if (m == command && Is(Key.D1, PhysicalKey.Digit1)) Editor.TextArea.Focus(); // the TextArea itself, or the caret stays hidden
         // rss/desk: Ctrl+Tab moves between tabs on both OS; here the tabs are buffers.
         else if (e.Key == Key.Tab && m == KeyModifiers.Control) CycleBuffer(1);
@@ -142,7 +172,11 @@ public partial class ProbeWindow
 
     void OpenPalette(string? title, string placeholder, string text)
     {
+        CloseQuickChat(focusEditor: false);
+        SearchBar.IsVisible = false;
+        _vim.SearchPreview = null;
         Help.IsVisible = false;
+        SettingsBox.IsVisible = false;
         PaletteTitle.Text = title;
         PaletteTitle.IsVisible = title != null;
         PaletteInput.PlaceholderText = placeholder;
