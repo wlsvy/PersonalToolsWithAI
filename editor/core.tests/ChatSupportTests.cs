@@ -88,4 +88,18 @@ public class ChatSupportTests
             """;
         Assert.Equal("최종 답변입니다.", ChatMarkdown.ExtractAgyResponse(ndjson));
     }
+
+    [Fact]
+    public void ToInlineRunsStripsMarkersAndStylesMarkdown()
+    {
+        var runs = ChatMarkdown.ToInlineRuns("## 제목 `코드`\n- **굵게**와 [링크](https://example.com)\n> 인용");
+
+        Assert.Contains(runs, r => r.Text == "제목 " && r.HeadingLevel == 2 && r.Bold);
+        Assert.Contains(runs, r => r.Text == "코드" && r.HeadingLevel == 2 && r.Code);
+        Assert.Contains(runs, r => r.Text == "•" && r.ListMarker);
+        Assert.Contains(runs, r => r.Text == "굵게" && r.Bold);
+        Assert.Contains(runs, r => r.Text == "링크" && r.Link);
+        Assert.Contains(runs, r => r.Text == "인용" && r.Quote);
+        Assert.DoesNotContain(runs, r => r.Text.Contains("##") || r.Text.Contains("**") || r.Text.Contains("https://"));
+    }
 }

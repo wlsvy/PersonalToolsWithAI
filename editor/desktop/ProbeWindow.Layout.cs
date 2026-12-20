@@ -7,8 +7,9 @@ namespace EditorDesktop;
 /// are resized independently with splitters (they light up on hover). Widths and visibility are persisted in settings.json.
 public partial class ProbeWindow
 {
-    const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4, ChatSplitterColumn = 5, ChatColumn = 6;
-    const double SidebarMin = 140, RightMin = 220, ChatMin = 280, RailWidth = 44;
+    const int SidebarColumn = 0, RightSplitterColumn = 3, RightColumn = 4;
+    const int ChatWorkspaceColumn = 0, ChatSplitterColumn = 1, ChatColumn = 2;
+    const double SidebarMin = 140, RightMin = 220, ChatMin = 280, WorkspaceMin = 320, RailWidth = 44;
     public const string RightImages = "images", RightLog = "log", RightToc = "toc", RightNone = "none";
     double _rightWidth = 480, _sidebarWidth = 280, _chatWidth = 420;
     bool _sidebarFolded, _chatVisible;
@@ -18,6 +19,7 @@ public partial class ProbeWindow
     {
         var columns = Layout.ColumnDefinitions;
         columns[2].MinWidth = 240; // the editor
+        ChatLayout.ColumnDefinitions[ChatWorkspaceColumn].MinWidth = WorkspaceMin;
         if (_settings.SidebarWidth is { } sidebar) _sidebarWidth = Math.Max(SidebarMin, sidebar);
         if (_settings.LogWidth is { } right) _rightWidth = Math.Max(RightMin, right);
         if (_settings.ChatWidth is { } chat) _chatWidth = Math.Max(ChatMin, chat);
@@ -37,7 +39,8 @@ public partial class ProbeWindow
             if (_rightPanel != RightNone && columns[RightColumn].ActualWidth > 0) _rightWidth = columns[RightColumn].ActualWidth;
             _settings.LogWidth = _rightWidth;
             _settings.RightPanel = _rightPanel;
-            if (_chatVisible && columns[ChatColumn].ActualWidth > 0) _chatWidth = columns[ChatColumn].ActualWidth;
+            var chatColumns = ChatLayout.ColumnDefinitions;
+            if (_chatVisible && chatColumns[ChatColumn].ActualWidth > 0) _chatWidth = chatColumns[ChatColumn].ActualWidth;
             _settings.ChatWidth = _chatWidth;
             _settings.ChatVisible = _chatVisible;
             SaveSession(); // final carets and chat threads
@@ -94,7 +97,7 @@ public partial class ProbeWindow
 
     void SetChatVisible(bool show, bool focusInput = false)
     {
-        var columns = Layout.ColumnDefinitions;
+        var columns = ChatLayout.ColumnDefinitions;
         if (_chatVisible && columns[ChatColumn].ActualWidth > 0) _chatWidth = columns[ChatColumn].ActualWidth;
         _chatVisible = show;
         ChatPanel.IsVisible = ChatSplitter.IsVisible = ChatDivider.IsVisible = show;

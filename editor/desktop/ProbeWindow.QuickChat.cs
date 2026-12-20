@@ -319,6 +319,7 @@ public partial class ProbeWindow
         QuickAnswerBox.IsVisible = true;
         QuickStopButton.IsVisible = true;
         QuickContinueButton.IsVisible = QuickApplyButton.IsVisible = QuickCopyButton.IsVisible = false;
+        QuickAnswerText.Inlines!.Clear();
         QuickAnswerText.Foreground = ThemeBrush("Muted");
         QuickAnswerText.Text = $"{LocalAgent.Label(agentId)} {(mode == QuickChatMode.Edit ? "편집 내용 생성 중…" : "답변 생성 중…")}";
 
@@ -360,12 +361,13 @@ public partial class ProbeWindow
             _quickLastAnswer = reply;
             QuickChatInput.Text = "";
             QuickAnswerText.Foreground = null;
-            QuickAnswerText.Text = reply;
+            PopulateMarkdownInlines(QuickAnswerText, reply);
             QuickContinueButton.IsVisible = QuickApplyButton.IsVisible = QuickCopyButton.IsVisible = true;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            QuickAnswerText.Inlines!.Clear();
             QuickAnswerText.Foreground = Brushes.IndianRed;
             QuickAnswerText.Text = $"실패: {ex.Message}";
         }

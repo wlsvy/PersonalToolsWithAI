@@ -102,7 +102,7 @@ public partial class ProbeWindow : Window
             Help.IsVisible = false;
             SettingsBox.IsVisible = false;
             _searchForward = forward;
-            SearchLabel.Text = forward ? "/" : "?";
+            SearchLabel.Text = forward ? "↓" : "↑";
             SearchBox.PlaceholderText = forward ? "아래로 검색 (Enter 이동 · Esc 취소)" : "위로 검색 (Enter 이동 · Esc 취소)";
             SearchBox.Text = "";
             SearchBar.IsVisible = true;

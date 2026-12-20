@@ -29,6 +29,16 @@ public sealed class ChatThread
 
 public sealed record ChatSnippet(string Name, string Prompt, QuickChatMode? Mode = null);
 public readonly record struct ChatBlock(bool IsCode, string Language, string Text);
+public readonly record struct ChatInlineRun(
+    string Text,
+    int HeadingLevel = 0,
+    bool Bold = false,
+    bool Italic = false,
+    bool Code = false,
+    bool Link = false,
+    bool ListMarker = false,
+    bool Quote = false,
+    bool Muted = false);
 
 public static class ChatSnippets
 {
@@ -256,6 +266,156 @@ public static class ChatMarkdown
             return string.Join("\n", lines[1..^1]);
         }
         return trimmed;
+    }
+
+    /// Converts markdown prose into coalesced inline runs for a single SelectableTextBlock so drag-selection stays intact.
+    public static List<ChatInlineRun> ToInlineRuns(string text)
+    {
+        var runs = new List<ChatInlineRun>();
+        if (string.IsNullOrEmpty(text)) return runs;
+
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        string? fence = null;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            var trimStart = line.TrimStart();
+            if (fence == null && TryOpenFence(trimStart, out var openMarker, out _))
+            {
+                fence = openMarker;
+                continue;
+            }
+            if (fence != null)
+            {
+                if (trimStart.StartsWith(fence, StringComparison.Ordinal) && trimStart[fence.Length..].Trim().Length == 0)
+                {
+                    fence = null;
+                    continue;
+                }
+                if (runs.Count > 0) runs.Add(new ChatInlineRun("\n"));
+                runs.Add(new ChatInlineRun(line, Code: true));
+                continue;
+            }
+
+            if (runs.Count > 0) runs.Add(new ChatInlineRun("\n"));
+            if (line.Length == 0) continue;
+
+            var trimmed = line.Trim();
+            if (IsHorizontalRule(trimmed))
+            {
+                runs.Add(new ChatInlineRun("────────────────────", Muted: true));
+                continue;
+            }
+
+            var quote = false;
+            var content = line;
+            if (trimStart.StartsWith('>'))
+            {
+                quote = true;
+                var after = trimStart.Length > 1 && trimStart[1] == ' ' ? trimStart[2..] : trimStart[1..];
+                content = after;
+                runs.Add(new ChatInlineRun("│ ", ListMarker: true, Quote: true));
+                if (content.Length == 0) continue;
+            }
+
+            var md = MarkdownSyntax.Parse(content)[0];
+            AppendStyledLine(runs, content, md, quote);
+        }
+        return runs;
+    }
+
+    static bool IsHorizontalRule(string trimmed)
+    {
+        if (trimmed.Length < 3) return false;
+        var ch = trimmed[0];
+        if (ch is not ('-' or '*' or '_')) return false;
+        var count = 0;
+        foreach (var c in trimmed)
+        {
+            if (c == ch) count++;
+            else if (c != ' ') return false;
+        }
+        return count >= 3;
+    }
+
+    static void AppendStyledLine(List<ChatInlineRun> runs, string line, MdLine md, bool quote)
+    {
+        var n = line.Length;
+        var hidden = new bool[n];
+        var heading = new int[n];
+        var bold = new bool[n];
+        var italic = new bool[n];
+        var code = new bool[n];
+        var link = new bool[n];
+        var listMarker = new bool[n];
+
+        foreach (var s in md.Spans)
+        {
+            var end = Math.Min(n, s.Start + s.Length);
+            switch (s.Style)
+            {
+                case MdStyle.HeadingMarker:
+                case MdStyle.LinkHidden:
+                case MdStyle.Marker:
+                    for (var k = s.Start; k < end; k++) hidden[k] = true;
+                    break;
+                case MdStyle.InlineCode:
+                    var ticks = 0;
+                    while (s.Start + ticks < end && line[s.Start + ticks] == '`') ticks++;
+                    var innerStart = Math.Min(end, s.Start + ticks);
+                    var innerEnd = Math.Max(innerStart, end - ticks);
+                    for (var k = s.Start; k < innerStart; k++) hidden[k] = true;
+                    for (var k = innerEnd; k < end; k++) hidden[k] = true;
+                    for (var k = innerStart; k < innerEnd; k++) code[k] = true;
+                    break;
+                case MdStyle.Heading:
+                    for (var k = s.Start; k < end; k++) { heading[k] = s.Level; bold[k] = true; }
+                    break;
+                case MdStyle.Bold:
+                    for (var k = s.Start; k < end; k++) bold[k] = true;
+                    break;
+                case MdStyle.Italic:
+                    for (var k = s.Start; k < end; k++) italic[k] = true;
+                    break;
+                case MdStyle.BoldItalic:
+                    for (var k = s.Start; k < end; k++) { bold[k] = true; italic[k] = true; }
+                    break;
+                case MdStyle.LinkText:
+                    for (var k = s.Start; k < end; k++) link[k] = true;
+                    break;
+                case MdStyle.ListMarker:
+                    for (var k = s.Start; k < end; k++) { listMarker[k] = true; bold[k] = true; }
+                    break;
+            }
+        }
+
+        var sb = new StringBuilder();
+        (int H, bool B, bool I, bool C, bool L, bool M)? cur = null;
+
+        void Flush()
+        {
+            if (sb.Length == 0 || cur is not { } st) return;
+            runs.Add(new ChatInlineRun(sb.ToString(), st.H, st.B, st.I, st.C, st.L, st.M, quote));
+            sb.Clear();
+        }
+
+        for (var k = 0; k < n; k++)
+        {
+            if (hidden[k]) continue;
+            var style = (heading[k], bold[k], italic[k], code[k], link[k], listMarker[k]);
+            if (cur != style)
+            {
+                Flush();
+                cur = style;
+            }
+            // Replace single-character unordered list bullets (-, *, +) with a clean dot.
+            var ch = line[k];
+            if (listMarker[k] && ch is '-' or '*' or '+' && (k == 0 || !listMarker[k - 1]) && (k + 1 == n || !listMarker[k + 1]))
+                sb.Append('•');
+            else
+                sb.Append(ch);
+        }
+        Flush();
     }
 
     /// Extracts the assistant text from Antigravity CLI's stream-json output (last {"event":"result",...} NDJSON line).

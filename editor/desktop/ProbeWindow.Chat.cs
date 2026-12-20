@@ -17,7 +17,11 @@ namespace EditorDesktop;
 /// and provides whole-reply and per-code-block Copy / Insert-at-caret / Replace-selection actions.
 public partial class ProbeWindow
 {
+    static readonly FontFamily ChatMonoFont = new("Menlo, Consolas, monospace");
+    static readonly double[] ChatHeadingSize = [17.5, 15.5, 14.5, 14.0, 13.5, 13.5];
+
     readonly List<ChatThread> _chats = [new()];
+    readonly HashSet<ChatTurn> _rawChatTurns = [];
     ChatThread _activeChat = null!;
     CancellationTokenSource? _chatCts;
 
@@ -538,13 +542,28 @@ public partial class ProbeWindow
 
             // 2. Assistant answer card
             var aiStack = new StackPanel { Spacing = 7 };
-            aiStack.Children.Add(new TextBlock
+            var aiHead = new DockPanel();
+            var isRaw = _rawChatTurns.Contains(turn);
+            if (turn.Answer != null && !turn.Failed)
+            {
+                var currentTurn = turn;
+                var rawToggle = SmallActionButton(isRaw ? "서식 보기" : "원문 보기", () =>
+                {
+                    if (!_rawChatTurns.Remove(currentTurn)) _rawChatTurns.Add(currentTurn);
+                    RenderChatMessages(scrollToEnd: false);
+                });
+                DockPanel.SetDock(rawToggle, Dock.Right);
+                aiHead.Children.Add(rawToggle);
+            }
+            aiHead.Children.Add(new TextBlock
             {
                 Text = LocalAgent.Label(_settings.Agent),
                 FontSize = 11.5,
                 FontWeight = FontWeight.Bold,
                 Foreground = turn.Failed ? Brushes.IndianRed : muted,
+                VerticalAlignment = VerticalAlignment.Center,
             });
+            aiStack.Children.Add(aiHead);
 
             if (turn.Answer == null)
             {
@@ -565,18 +584,37 @@ public partial class ProbeWindow
                     Foreground = Brushes.IndianRed,
                 });
             }
+            else if (isRaw)
+            {
+                aiStack.Children.Add(new SelectableTextBlock
+                {
+                    Text = turn.Answer,
+                    FontFamily = ChatMonoFont,
+                    FontSize = 12.5,
+                    TextWrapping = TextWrapping.Wrap,
+                });
+
+                var fullAnswer = turn.Answer;
+                var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 2, 0, 0) };
+                footer.Children.Add(SmallActionButton("전체 복사", () => CopyToClipboard(fullAnswer, "답변을 복사했어요")));
+                footer.Children.Add(SmallActionButton("커서에 삽입", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: false)));
+                footer.Children.Add(SmallActionButton("선택 교체", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: true)));
+                aiStack.Children.Add(footer);
+            }
             else
             {
                 foreach (var block in ChatMarkdown.SplitBlocks(turn.Answer))
                 {
                     if (!block.IsCode)
                     {
-                        aiStack.Children.Add(new SelectableTextBlock
+                        var prose = new SelectableTextBlock
                         {
-                            Text = block.Text,
                             TextWrapping = TextWrapping.Wrap,
                             FontSize = 13.5,
-                        });
+                            LineHeight = 20,
+                        };
+                        PopulateMarkdownInlines(prose, block.Text);
+                        aiStack.Children.Add(prose);
                     }
                     else
                     {
@@ -592,7 +630,7 @@ public partial class ProbeWindow
                         {
                             Text = block.Language.Length > 0 ? block.Language : "code",
                             FontSize = 11,
-                            FontFamily = new FontFamily("Menlo, Consolas, monospace"),
+                            FontFamily = ChatMonoFont,
                             Foreground = muted,
                             VerticalAlignment = VerticalAlignment.Center,
                         });
@@ -612,7 +650,7 @@ public partial class ProbeWindow
                                     new SelectableTextBlock
                                     {
                                         Text = codeText,
-                                        FontFamily = new FontFamily("Menlo, Consolas, monospace"),
+                                        FontFamily = ChatMonoFont,
                                         FontSize = 12.5,
                                         TextWrapping = TextWrapping.Wrap,
                                     },
@@ -643,6 +681,54 @@ public partial class ProbeWindow
 
         if (scrollToEnd)
             Dispatcher.UIThread.Post(() => ChatScroll.ScrollToEnd(), DispatcherPriority.Background);
+    }
+
+    /// Populates a single SelectableTextBlock with lightweight styled markdown Runs so drag-selection spans the whole block.
+    void PopulateMarkdownInlines(SelectableTextBlock target, string markdown)
+    {
+        var accent = ThemeBrush("Heading");
+        var mdHeading = ThemeBrush("MdHeading");
+        var mdCode = ThemeBrush("MdCode");
+        var mdCodeBg = ThemeBrush("MdCodeBg");
+        var muted = ThemeBrush("Muted");
+
+        target.Text = null;
+        target.Inlines!.Clear();
+        foreach (var part in ChatMarkdown.ToInlineRuns(markdown))
+        {
+            var run = new Run(part.Text);
+            if (part.HeadingLevel > 0)
+            {
+                run.FontSize = ChatHeadingSize[Math.Clamp(part.HeadingLevel, 1, 6) - 1];
+                run.FontWeight = FontWeight.Bold;
+                run.Foreground = mdHeading;
+            }
+            if (part.Bold) run.FontWeight = FontWeight.Bold;
+            if (part.Italic) run.FontStyle = FontStyle.Italic;
+            if (part.Code)
+            {
+                run.FontFamily = ChatMonoFont;
+                if (part.HeadingLevel == 0) run.FontSize = 12.5;
+                run.Foreground = mdCode;
+                run.Background = mdCodeBg;
+            }
+            else if (part.Link)
+            {
+                run.Foreground = accent;
+                run.TextDecorations = TextDecorations.Underline;
+            }
+            else if (part.ListMarker)
+            {
+                run.Foreground = accent;
+                run.FontWeight = FontWeight.Bold;
+            }
+            else if (part.Muted || part.Quote)
+            {
+                run.Foreground = muted;
+                if (part.Quote) run.FontStyle = FontStyle.Italic;
+            }
+            target.Inlines.Add(run);
+        }
     }
 
     static Button SmallActionButton(string label, Action onClick)

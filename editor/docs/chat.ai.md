@@ -48,9 +48,7 @@ editor/
 
 ## 3. Separate Agent Chat Panel (`desktop/ProbeWindow.Chat.cs`, E36)
 
-- **Grid columns**: `ColumnDefinitions="280,1,*,1,480,0,0"` initialized dynamically by `ProbeWindow.Layout.cs`:
-  - Columns `3..4`: existing reference pane (`RightImages` / `RightToc` / `RightLog` / `RightNone`), width `_rightWidth` (`Settings.LogWidth`).
-  - Columns `5..6`: `ChatDivider` + `ChatSplitter` (col 5, width `1` when `_chatVisible` else `0`) and `ChatPanel` (col 6, `MinWidth = 260` when shown else `0`, width `_chatWidth`, default `420`, saved in `Settings.ChatWidth` and `Settings.ChatVisible`).
+- **Grid columns**: outer `ChatLayout` (`ColumnDefinitions="*,0,0"`) wraps `Layout` (`280,1,*,1,480`) in Col 0, `ChatDivider` + `ChatSplitter` (`ZIndex 3`, `ResizeDirection="Columns"`) in Col 1 (width `1` when `_chatVisible` else `0`), and `ChatPanel` in Col 2 (`MinWidth = 280` when shown else `0`, width `_chatWidth`, default `420`, saved in `Settings.ChatWidth` and `Settings.ChatVisible`). This ensures `ChatSplitter` always resizes against the flexible workspace (`*`) whether `Images`/`TOC`/`Log` is open or hidden.
 - **Context selection ("선택해서 보내기")**:
   - Explicit `_chatContexts` list per active thread (or composer):
     - `+ 현재 파일`: attaches `_current` buffer by path/name (reads latest `Document.Text` at send time).
@@ -61,9 +59,10 @@ editor/
   - `Session` (`desktop/Sessions.cs`): `Session(WorkingDirectory, Buffers, Current, Chats, CurrentChatId)`.
   - Backward-compatible with existing session JSONs (`Chats` null → creates one default `ChatThread`).
   - Saved automatically into `sessions/last.json` on turn completion / thread change / exit, and included in named sessions (`Space ss` / `Space sl`).
-- **Response actions**:
-  - Assistant reply parsed via `ChatMarkdown.SplitBlocks(answer)` into prose blocks (`SelectableTextBlock`) and fenced code blocks (`Border` with monospace `SelectableTextBlock` + header action bar: `복사`, `커서에 삽입`, `선택 교체`).
-  - Card footer has whole-reply `복사`, `커서에 삽입`, `선택 교체`.
+- **Response rendering & actions**:
+  - Assistant reply parsed via `ChatMarkdown.SplitBlocks(answer)` into prose blocks and fenced code blocks (`Border` with monospace `SelectableTextBlock` + header action bar: `복사`, `커서에 삽입`, `선택 교체`).
+  - Each prose block renders inside a single `SelectableTextBlock` via `ChatMarkdown.ToInlineRuns(text)` (`PopulateMarkdownInlines`, reusing `MarkdownSyntax.Parse` for headings, bold, italic, inline code, links, list bullets, horizontal rules, and quotes) so multi-paragraph drag-selection never breaks; a per-turn `원문 보기`/`서식 보기` toggle switches the card to raw monospace text. QuickChat's `QuickAnswerText` uses the same `PopulateMarkdownInlines`.
+  - Card footer has whole-reply `복사`, `커서에 삽입`, `선택 교체` (always using raw `turn.Answer`).
   - Buffer insertion/replacement runs inside `Document.UndoStack.StartUndoGroup()` / `EndUndoGroup()` so vim `u` reverts it in a single step.
 
 ## 4. QuickChat Central Overlay (`desktop/ProbeWindow.QuickChat.cs`, E37)
