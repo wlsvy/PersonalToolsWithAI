@@ -3,6 +3,7 @@
 // or prompts/translate.md.
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 
 namespace RssDesktop;
 
@@ -67,7 +68,7 @@ public static class Summarizer
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
         var cachePath = CachePath(id, kind); // fixed now, so switching profiles mid-run can't misfile the result
-        var summary = await Claude(await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")), text);
+        var summary = await Call(await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")), text);
         Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
         await File.WriteAllTextAsync(cachePath, summary);
         return summary;
@@ -78,31 +79,67 @@ public static class Summarizer
     public static async Task<string> Ask(string input)
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
-        return await Claude(await File.ReadAllTextAsync(Path.Combine(dir, "chat.md")), input);
+        return await Call(await File.ReadAllTextAsync(Path.Combine(dir, "chat.md")), input);
     }
+
+    /// Who runs summaries, translations and questions (settings). Same agents and arguments as native-host/clip_host.mjs AGENTS.
+    public const string ClaudeAgent = "claude", AntigravityAgent = "antigravity";
+    public static readonly string[] Agents = [ClaudeAgent, AntigravityAgent];
+    public static string Label(string agent) => agent == AntigravityAgent ? "Antigravity" : "Claude";
+    public static string Agent { get; set; } = ClaudeAgent;
+
+    static Task<string> Call(string prompt, string input) => Agent == AntigravityAgent ? Antigravity(prompt, input) : Claude(prompt, input);
 
     static async Task<string> Claude(string systemPrompt, string input)
     {
-        var psi = new ProcessStartInfo("claude")
+        // No tools (the input is untrusted web text); default login, but no global CLAUDE.md, plugins, hooks or MCP.
+        var (code, stdout, stderr) = await Exec("claude", ["-p", "--model", "sonnet", "--system-prompt", systemPrompt,
+            "--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"], input);
+        if (code != 0) throw new InvalidOperationException((stderr + stdout).Trim() is { Length: > 0 } m ? m : $"claude exit {code}");
+        return stdout.Trim();
+    }
+
+    /// agy has no system-prompt or no-tools flag: the prompt goes in front of the message, and stdin is read only as stream-json.
+    /// Write tools are auto-denied headless, but file reads can't be turned off (docs/features/ai-agent.ai.md); the reader shows plain text.
+    static async Task<string> Antigravity(string prompt, string input)
+    {
+        var message = JsonSerializer.Serialize(new { @event = "user", message = new { content = prompt + "\n\n" + input } }) + "\n";
+        var (code, stdout, stderr) = await Exec("agy", ["--input-format", "stream-json", "--output-format", "stream-json",
+            "--model", "gemini-4-neon-medium", "--sandbox", "--disable-slash-commands", "-p="], message);
+        // A failed run still prints a result line with the reason, so read it before the exit code.
+        if (!stdout.Contains("{\"event\":\"result\"") && code != 0)
+            throw new InvalidOperationException((stderr + stdout).Trim() is { Length: > 0 } m ? m : $"agy exit {code}");
+        return AgyResponse(stdout);
+    }
+
+    /// The answer in agy's last stream-json result line (same rule as clip_host.mjs agyResponse).
+    public static string AgyResponse(string stdout)
+    {
+        var line = stdout.Split('\n').LastOrDefault(l => l.StartsWith("{\"event\":\"result\""))
+            ?? throw new InvalidOperationException("agy가 결과를 내지 않았습니다: " + stdout.Trim()[..Math.Min(500, stdout.Trim().Length)]);
+        var r = JsonDocument.Parse(line).RootElement.GetProperty("result");
+        if (r.GetProperty("status").GetString() != "SUCCESS")
+            throw new InvalidOperationException("agy: " + (r.TryGetProperty("error", out var e) && e.GetString() is { Length: > 0 } msg ? msg : r.GetProperty("status").GetString()));
+        return r.TryGetProperty("response", out var resp) && resp.GetString()?.Trim() is { Length: > 0 } text
+            ? text : throw new InvalidOperationException("agy가 빈 답을 돌려줬습니다.");
+    }
+
+    static async Task<(int Code, string Stdout, string Stderr)> Exec(string bin, string[] args, string input)
+    {
+        var psi = new ProcessStartInfo(bin)
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
             WorkingDirectory = Path.GetTempPath(), // keep this repo's CLAUDE.md/.claude out of it
             CreateNoWindow = true,
         };
-        // No tools (the input is untrusted web text); default login, but no global CLAUDE.md, plugins, hooks or MCP.
-        foreach (var a in new[] { "-p", "--model", "sonnet", "--system-prompt", systemPrompt,
-                     "--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config" })
-            psi.ArgumentList.Add(a);
-
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("claude를 실행하지 못했습니다.");
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException($"{bin}를 실행하지 못했습니다.");
         var stdout = p.StandardOutput.ReadToEndAsync();
         var stderr = p.StandardError.ReadToEndAsync();
         await p.StandardInput.WriteAsync(input);
         p.StandardInput.Close();
         await p.WaitForExitAsync();
-        if (p.ExitCode != 0)
-            throw new InvalidOperationException(((await stderr) + (await stdout)).Trim() is { Length: > 0 } m ? m : $"claude exit {p.ExitCode}");
-        return (await stdout).Trim();
+        return (p.ExitCode, await stdout, await stderr);
     }
 }

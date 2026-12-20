@@ -6,6 +6,11 @@ import { recentClips, rememberClip } from '../features/clip-history/clip-history
 
 const status = document.getElementById('status');
 
+// 결과 화면(result.js)이 열릴 때 읽는다
+const agentBox = document.getElementById('agent');
+agentBox.value = (await chrome.storage.local.get('agent')).agent ?? 'claude';
+agentBox.addEventListener('change', () => chrome.storage.local.set({ agent: agentBox.value }));
+
 async function clip(append) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   let md;

@@ -114,6 +114,14 @@ partial class MainWindow
         FillProfiles();
     }
 
+    void OnAgentChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_backgroundReady || AgentBox.SelectedIndex < 0) return;
+        Summarizer.Agent = Summarizer.Agents[AgentBox.SelectedIndex];
+        _settings = _settings with { Agent = Summarizer.Agent };
+        SaveSettings();
+    }
+
     void OnProfileChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (!_backgroundReady || ProfileBox.SelectedItem is not BrowserProfile p || p.Dir == _settings.BrowserProfile) return;

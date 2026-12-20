@@ -467,6 +467,10 @@
                   <Button Classes="pill" Content="피드 · 글 목록 · 본문 글꼴 설정…" HorizontalAlignment="Left" Click="OnOpenFonts"
                           ToolTip.Tip="패널별 글꼴, 크기, 자간, 줄 간격" />
                   <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
+                  <TextBlock Text="요약 · 번역 · 질문 AI" FontWeight="SemiBold" FontSize="15" />
+                  <ComboBox x:Name="AgentBox" HorizontalAlignment="Stretch" SelectionChanged="OnAgentChanged"
+                            ToolTip.Tip="S 요약 · t 번역 · a/A 질문에 쓸 AI. 이미 저장된 요약·번역은 바꾼 뒤에도 그대로 보여요." />
+                  <Border Height="1" Background="{DynamicResource Line}" Margin="0,4" />
                   <TextBlock Text="링크를 열 브라우저 · 프로필" FontWeight="SemiBold" FontSize="15" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="브라우저" Classes="muted" FontSize="12" />

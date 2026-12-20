@@ -2,7 +2,13 @@
 
 요약: [ai-agent.md](ai-agent.md)
 
-Status: plan, not implemented. Open questions and extensibility decisions in ai-agent.md must be answered first.
+Status (2026-12-18): implemented with mitigations (user chose option 2 after the step 1 findings below).
+
+## As built
+- native-host: `clip_host.mjs` `AGENTS` {claude, antigravity} (`bin`, `args(prompt)`, `input(prompt, text)`, `output(stdout)`), `agyResponse`, `findBin(name)`; `msg.agent ?? 'claude'`. Test: `node native-host/clip_host.test.mjs`.
+- mytools: popup `<select id="agent">` → `chrome.storage.local.agent`; `result.js` reads it once at load, sends `{...msg, agent}`, status labels use it. marked `image` renderer: href not found in `doc.markdown` → plain `<a>` link (no load); found → default render.
+- Desk/Desktop: see `rss/docs/requirements.ai.md` R66.
+- Verified (macOS): host translate round-trip with both agents; Desk build (needed `-p:NuGetPackageRoot=<abs>` in an env with no HOME). Not verified: Windows `agy` binary name/path, rss/desktop build (offline restore), UI clicks.
 
 ## Current state
 

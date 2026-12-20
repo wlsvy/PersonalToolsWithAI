@@ -77,7 +77,7 @@ partial class MainWindow
     void ShowAsks(EntryItem item)
     {
         var list = _asks.GetValueOrDefault(AskKey(item)) ?? [];
-        AskText.Text = string.Join("\n\n— — —\n\n", list.Select(x => $"Q. {x.Q}\n\n{x.A ?? "Claude가 답하는 중…"}"));
+        AskText.Text = string.Join("\n\n— — —\n\n", list.Select(x => $"Q. {x.Q}\n\n{x.A ?? Summarizer.Label(Summarizer.Agent) + "가 답하는 중…"}"));
         AskSection.IsVisible = list.Count > 0;
         AskSpinner.IsVisible = list.Any(x => x.A == null);
     }

@@ -7,7 +7,15 @@ const HOST = 'com.personaltools.clip';
 
 // LLM 출력은 웹 글에서 온 것이라 raw HTML은 태그로 해석하지 않고 글자로 보여준다 (스크립트는 확장 CSP가 어차피 막는다)
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-marked.use({ renderer: { html: ({ text }) => escapeHtml(text) } });
+// 원문에 없던 이미지 주소는 불러오지 않고 링크로만 둔다. 본문 속 지시로 모델이 읽은 내용을 이미지 주소에 실어
+// 내보내는 것을 막는다(Antigravity는 파일 읽기 도구를 끌 수 없다). false를 돌려주면 기본 렌더러가 그린다.
+marked.use({
+  renderer: {
+    html: ({ text }) => escapeHtml(text),
+    image: ({ href, text }) => doc?.markdown?.includes(href) ? false
+      : `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">[이미지: ${escapeHtml(text || href)}]</a>`,
+  },
+});
 
 async function render(el, md) {
   el.innerHTML = marked.parse(md);
@@ -36,6 +44,9 @@ function setStatus(text, busy = false) {
   status.classList.toggle('busy', busy);
 }
 const key = new URLSearchParams(location.search).get('id');
+// popup에서 고른 AI. 이 화면을 연 뒤에 바꾸면 다음에 연 화면부터 적용된다.
+const { agent = 'claude' } = await chrome.storage.local.get('agent');
+const agentLabel = { claude: 'Claude', antigravity: 'Antigravity' }[agent] ?? agent;
 const doc = await loadDoc();
 
 // 사이드 패널은 추출보다 먼저 열려 데이터가 뒤늦게 들어온다. 리스너를 먼저 달아야 그 사이에 들어온 값을 놓치지 않는다.
@@ -60,7 +71,7 @@ async function loadDoc() {
 // 호스트 응답과 같은 { ok, ... } 모양으로 맞춘다
 async function ask(msg) {
   try {
-    return await chrome.runtime.sendNativeMessage(HOST, msg);
+    return await chrome.runtime.sendNativeMessage(HOST, { ...msg, agent });
   } catch (e) {
     const hint = /not found/i.test(e.message) ? ' — native-host/install.sh (Windows는 install.ps1) 를 먼저 실행하세요.' : '';
     return { ok: false, error: e.message + hint };
@@ -82,7 +93,7 @@ if (!doc) {
 
   // 새로고침마다 다시 요약하지 않도록 결과를 같은 키에 붙여 둔다
   if (!doc.summary) {
-    setStatus('요약 중… (sonnet)', true);
+    setStatus(`요약 중… (${agentLabel})`, true);
     const r = await ask({ action: 'summary', url: doc.url, markdown: doc.markdown });
     if (r.ok) {
       doc.summary = r.text;
@@ -132,7 +143,7 @@ $('copy-translation').addEventListener('click', () => copy(doc.translation));
 
 $('translate').addEventListener('click', async () => {
   $('translate').disabled = true;
-  setStatus('번역 중… (sonnet, 긴 글은 몇 분 걸립니다)', true);
+  setStatus(`번역 중… (${agentLabel}, 긴 글은 몇 분 걸립니다)`, true);
   const r = await ask({ action: 'translate', markdown: doc.markdown });
   if (!r.ok) {
     setStatus(`번역 실패: ${r.error}`);
@@ -167,7 +178,7 @@ $('chat-form').addEventListener('submit', async (e) => {
   const question = $('chat-input').value.trim();
   if (!question || $('chat-send').disabled) return;
   $('chat-input').disabled = $('chat-send').disabled = true;
-  setStatus('답변 중… (sonnet)', true);
+  setStatus(`답변 중… (${agentLabel})`, true);
   const history = doc.chat ?? [];
   const r = await ask({ action: 'chat', markdown: doc.markdown, summary: doc.summary, history, question });
   $('chat-input').disabled = $('chat-send').disabled = false;

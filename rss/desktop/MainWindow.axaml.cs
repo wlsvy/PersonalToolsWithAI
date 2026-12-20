@@ -21,7 +21,8 @@ public partial class MainWindow : Window
         string Browser = "default", string BrowserProfile = "", string View = "all",
         List<Profile>? Profiles = null, string ActiveProfile = DefaultProfile,
         bool Categorize = false, CategoryWeights? Weights = null,
-        PanelFont? FeedFont = null, PanelFont? ListFont = null, PanelFont? BodyFont = null);
+        PanelFont? FeedFont = null, PanelFont? ListFont = null, PanelFont? BodyFont = null,
+        string Agent = Summarizer.ClaudeAgent);
 
     sealed record Profile(string Name, string ServerUrl, string Token);
 
@@ -77,6 +78,9 @@ public partial class MainWindow : Window
         SceneBox.SelectedIndex = Math.Max(0, Array.IndexOf(SceneModes, s.Scene));
         BrowserBox.ItemsSource = Browsers.Kinds.Select(Browsers.Label).ToList();
         BrowserBox.SelectedIndex = Math.Max(0, Array.IndexOf(Browsers.Kinds, s.Browser));
+        Summarizer.Agent = Summarizer.Agents.Contains(s.Agent) ? s.Agent : Summarizer.ClaudeAgent;
+        AgentBox.ItemsSource = Summarizer.Agents.Select(a => a == Summarizer.AntigravityAgent ? "Antigravity (도구를 끌 수 없음)" : Summarizer.Label(a)).ToList();
+        AgentBox.SelectedIndex = Array.IndexOf(Summarizer.Agents, Summarizer.Agent);
         FillProfiles();
         _view = s.View;
         InitCategories();

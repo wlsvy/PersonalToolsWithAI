@@ -119,7 +119,7 @@ partial class MainWindow
     readonly Dictionary<string, EntryItem> _aiRunning = [];
 
     static string Working(string kind) =>
-        kind == Summarizer.Summary ? "Claude가 요약하는 중… (보통 10~30초)" : "Claude가 번역하는 중… (글이 길면 몇 분 걸립니다)";
+        $"{Summarizer.Label(Summarizer.Agent)}가 " + (kind == Summarizer.Summary ? "요약하는 중… (보통 10~30초)" : "번역하는 중… (글이 길면 몇 분 걸립니다)");
 
     void SetAiText(string kind, string text)
     {
