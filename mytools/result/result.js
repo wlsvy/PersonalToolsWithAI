@@ -7,12 +7,22 @@ const HOST = 'com.personaltools.clip';
 
 // LLM 출력은 웹 글에서 온 것이라 raw HTML은 태그로 해석하지 않고 글자로 보여준다 (스크립트는 확장 CSP가 어차피 막는다)
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-// 원문에 없던 이미지 주소는 불러오지 않고 링크로만 둔다. 본문 속 지시로 모델이 읽은 내용을 이미지 주소에 실어
-// 내보내는 것을 막는다(Antigravity는 파일 읽기 도구를 끌 수 없다). false를 돌려주면 기본 렌더러가 그린다.
+// 원문의 이미지와 주소가 정확히 같은 것만 불러오고 나머지는 링크로만 둔다. 본문 속 지시로 모델이 읽은 내용을
+// 이미지 주소에 실어 내보내는 것을 막는다(Antigravity는 파일 읽기 도구를 끌 수 없다). 원문도 같은 파서로 읽어
+// 비교한다(부분 문자열 비교는 원문 주소의 앞부분만 써서 통과할 수 있었다). false를 돌려주면 기본 렌더러가 그린다.
+// shortcut: 원문 이미지 여러 개 중 무엇을 고르느냐로 몇 비트는 여전히 샐 수 있다. 막아야 하면 모든 이미지를 링크로.
+let sourceImages;
+function isSourceImage(href) {
+  if (!sourceImages) {
+    sourceImages = new Set();
+    marked.walkTokens(marked.lexer(doc?.markdown ?? ''), (t) => { if (t.type === 'image') sourceImages.add(t.href); });
+  }
+  return sourceImages.has(href);
+}
 marked.use({
   renderer: {
     html: ({ text }) => escapeHtml(text),
-    image: ({ href, text }) => doc?.markdown?.includes(href) ? false
+    image: ({ href, text }) => isSourceImage(href) ? false
       : `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">[이미지: ${escapeHtml(text || href)}]</a>`,
   },
 });
