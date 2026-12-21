@@ -165,7 +165,7 @@
       <Panel ClipToBounds="True">
         <!-- Outer split: [Workspace (Buffers | Editor | Images/TOC/Log)] | [Agent Chat] so ChatSplitter always resizes against *. -->
         <Grid x:Name="ChatLayout" ColumnDefinitions="*,0,0">
-        <Grid x:Name="Layout" Grid.Column="0" ColumnDefinitions="280,1,*,1,480">
+        <Grid x:Name="Layout" Grid.Column="0" ClipToBounds="True" ColumnDefinitions="280,1,*,1,480">
           <!-- Vertical tab: open buffers as a folder tree under the working directory; Space e folds it to an icon rail (E17). -->
           <DockPanel Grid.Column="0">
             <TextBlock x:Name="SidebarTitle" Classes="paneTitle" DockPanel.Dock="Top" />

@@ -19,6 +19,9 @@ public partial class ProbeWindow
     {
         var columns = Layout.ColumnDefinitions;
         columns[2].MinWidth = 240; // the editor
+        // The right pane would otherwise keep its full width when the window is narrow and spill over the chat pane.
+        Layout.SizeChanged += (_, _) => FitRight();
+        LogSplitter.DragCompleted += (_, _) => { if (_rightPanel != RightNone) _rightWidth = columns[RightColumn].ActualWidth; };
         ChatLayout.ColumnDefinitions[ChatWorkspaceColumn].MinWidth = WorkspaceMin;
         if (_settings.SidebarWidth is { } sidebar) _sidebarWidth = Math.Max(SidebarMin, sidebar);
         if (_settings.LogWidth is { } right) _rightWidth = Math.Max(RightMin, right);
@@ -36,7 +39,6 @@ public partial class ProbeWindow
             _settings.SidebarFolded = _sidebarFolded;
             _settings.LineNumbers = Editor.ShowLineNumbers;
             _settings.StickyScroll = _sticky;
-            if (_rightPanel != RightNone && columns[RightColumn].ActualWidth > 0) _rightWidth = columns[RightColumn].ActualWidth;
             _settings.LogWidth = _rightWidth;
             _settings.RightPanel = _rightPanel;
             var chatColumns = ChatLayout.ColumnDefinitions;
@@ -72,7 +74,6 @@ public partial class ProbeWindow
     void SetRightPanel(string kind)
     {
         var columns = Layout.ColumnDefinitions;
-        if (_rightPanel != RightNone && columns[RightColumn].ActualWidth > 0) _rightWidth = columns[RightColumn].ActualWidth; // keep what the splitter left
         _rightPanel = kind;
         var show = kind != RightNone;
         LogPanel.IsVisible = kind == RightLog;
@@ -83,8 +84,20 @@ public partial class ProbeWindow
         // MinWidth would keep a hidden column open, so it only applies while shown.
         columns[RightColumn].MinWidth = show ? RightMin : 0;
         columns[RightColumn].Width = new GridLength(show ? _rightWidth : 0);
+        FitRight();
         if (kind == RightImages) RefreshImages(force: true);
         if (kind == RightToc) RefreshOutline(force: true);
+    }
+
+    /// Shrinks the right pane to what is left of the workspace after the buffer tab and the editor's minimum (back up to its own width when there is room).
+    void FitRight()
+    {
+        if (_rightPanel == RightNone || Layout.Bounds.Width <= 0) return;
+        var columns = Layout.ColumnDefinitions;
+        var room = Layout.Bounds.Width - columns[SidebarColumn].ActualWidth - 2 - columns[2].MinWidth;
+        var width = Math.Min(_rightWidth, Math.Max(0, room));
+        columns[RightColumn].MinWidth = Math.Min(RightMin, width);
+        columns[RightColumn].Width = new GridLength(width);
     }
 
     void ToggleChatPanel() => SetChatVisible(!_chatVisible, focusInput: !_chatVisible);
