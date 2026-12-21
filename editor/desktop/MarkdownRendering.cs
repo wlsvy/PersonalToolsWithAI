@@ -13,19 +13,40 @@ sealed class MarkdownModel(Func<bool> enabled)
     TextDocument? _document;
     ITextSourceVersion? _version;
     IReadOnlyList<MdLine> _lines = [];
+    TableRow?[] _tables = [];
 
     public bool Enabled => enabled();
 
+    void Ensure(TextDocument document)
+    {
+        if (_document == document && _version != null && _version.Equals(document.Version)) return;
+        _document = document;
+        _version = document.Version;
+        var text = document.Text;
+        _lines = MarkdownSyntax.Parse(text);
+        _tables = MarkdownTable.Find(text, _lines);
+    }
+
     public MdLine? Line(TextDocument document, int lineNumber)
     {
-        if (_document != document || _version == null || !_version.Equals(document.Version))
-        {
-            _document = document;
-            _version = document.Version;
-            _lines = MarkdownSyntax.Parse(document.Text);
-        }
+        Ensure(document);
         return lineNumber - 1 < _lines.Count ? _lines[lineNumber - 1] : null;
     }
+
+    /// The pipe-table row on this line, or null.
+    public TableRow? Table(TextDocument document, int lineNumber)
+    {
+        Ensure(document);
+        return lineNumber >= 1 && lineNumber <= _tables.Length ? _tables[lineNumber - 1] : null;
+    }
+
+    /// Row of the table at a 0-based line index (the generator walks a whole table to size its columns).
+    public TableRow? TableAt(int index) => index >= 0 && index < _tables.Length ? _tables[index] : null;
+
+    public bool HasTables => _tables.Any(t => t != null);
+
+    /// True when the caret or a selection touches any of lines first..last (1-based): a table shows its source as a whole.
+    public Func<int, int, bool> RevealedRange { get; set; } = (_, _) => false;
 
     /// Lines that show their source as typed: the caret line and lines under a selection (anti-conceal).
     public Func<int, bool> Revealed { get; set; } = _ => false;

@@ -20,6 +20,12 @@ Stage 6, E24 test version (2026-12-15). User asked to put it in directly as a te
 - Hop: `VimEngine.IsHidden` (`Func<int,bool>`, new) removes targets; host passes `MarkdownModel.IsConcealed(document, offset)`. Test: `VimEngineTests.HopSkipsHiddenOffsets`.
 - Risk: if a font draws U+200B with width, a thin gap shows where the URL was (check by eye).
 
+## Tables
+- `core/MarkdownTable.cs`: `Find(text, syntax)` → one `TableRow?` per line (Header / Delimiter / Body, Cells, Aligns, First/Last 0-based). Header needs `|`, next line a delimiter row (`:?-+:?` cells, `|` present) with the same cell count; body = following lines containing `|` until a blank/non-pipe line; never inside `InCode`. `\|` is a literal pipe. Tests: `MarkdownTableTests`.
+- `desktop/MarkdownTableRendering.cs` `MarkdownTableGenerator` (inserted at index 0 of `ElementGenerators`): one `InlineObjectElement(line.Length, control)` per table line while `MarkdownModel.RevealedRange(First+1, Last+1)` is false. Column widths measured from `TextBlock`s over the whole table, cached per (version, view width, font); scaled down to the view width (min 48px) with wrapping. Delimiter line = 2px rule. Control `IsHitTestVisible=false` so clicks land on the text view.
+- Reveal is per table: `ProbeWindow.Markdown.cs` redraws first..last lines of the old/new table when the caret enters/leaves; `view.SizeChanged` redraws when tables exist.
+- Not verified by eye on either OS (build + parser tests only).
+
 ## Rules
 - Inline order: code spans claim their range first, then `***`, `**`, `*`/`_`; a later match overlapping a claimed range is dropped (no nesting). `_` needs non-word neighbours; emphasis needs non-space just inside the delimiters.
 - Heading needs `#{1,6}` then space/tab or end of line, at column 0.

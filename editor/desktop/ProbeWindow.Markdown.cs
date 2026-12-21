@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using EditorCore;
 
 namespace EditorDesktop;
 
@@ -17,17 +18,25 @@ public partial class ProbeWindow
         var area = Editor.TextArea;
         var view = area.TextView;
         model.Revealed = line => line == area.Caret.Line || SelectionCovers(line);
+        model.RevealedRange = (first, last) => (area.Caret.Line >= first && area.Caret.Line <= last)
+            || Enumerable.Range(first, last - first + 1).Any(SelectionCovers);
         view.LineTransformers.Add(new MarkdownColorizer(model, ThemeBrush));
         view.BackgroundRenderers.Add(new MarkdownBackground(model, ThemeBrush));
         view.ElementGenerators.Add(new MarkdownConcealer(model));
+        view.ElementGenerators.Insert(0, new MarkdownTableGenerator(model, Editor, ThemeBrush)); // wins the tie at a line's start
+        // Table rows are scaled to the view width, so a resize lays them out again.
+        view.SizeChanged += (_, e) => { if (e.WidthChanged && model.HasTables) view.Redraw(); };
         _vim.IsHidden = offset => model.IsConcealed(Editor.Document, offset);
         // Moving to another line hides the old line's URLs again and shows the new line's source.
         area.Caret.PositionChanged += (_, _) =>
         {
             if (area.Caret.Line == _revealedLine) return;
-            RedrawLine(_revealedLine);
+            var (was, now) = (model.Table(Editor.Document, _revealedLine), model.Table(Editor.Document, area.Caret.Line));
+            var oldLine = _revealedLine;
             _revealedLine = area.Caret.Line;
-            RedrawLine(_revealedLine);
+            if (was != null && now != null && was.First == now.First) return; // still inside the same table: it stays as source
+            RedrawLineOrTable(oldLine, was);
+            RedrawLineOrTable(_revealedLine, now);
         };
         area.SelectionChanged += (_, _) => view.Redraw();
         ActualThemeVariantChanged += (_, _) => view.Redraw();
@@ -38,6 +47,16 @@ public partial class ProbeWindow
         var selection = Editor.TextArea.Selection;
         return !selection.IsEmpty && line >= Math.Min(selection.StartPosition.Line, selection.EndPosition.Line)
                                   && line <= Math.Max(selection.StartPosition.Line, selection.EndPosition.Line);
+    }
+
+    /// A table is shown or hidden as a whole, so its first..last lines redraw together.
+    void RedrawLineOrTable(int line, TableRow? table)
+    {
+        var document = Editor.Document;
+        if (table == null) { RedrawLine(line); return; }
+        var from = document.GetLineByNumber(Math.Min(table.First + 1, document.LineCount));
+        var to = document.GetLineByNumber(Math.Min(table.Last + 1, document.LineCount));
+        Editor.TextArea.TextView.Redraw(from.Offset, to.EndOffset - from.Offset);
     }
 
     void RedrawLine(int line)
