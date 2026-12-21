@@ -26,7 +26,7 @@ public partial class ProbeWindow
     void LoadSession(Session session)
     {
         if (_current != null) _vim.Handle(VimKey.Esc);
-        _buffers.Clear();
+        _buffers.RemoveAll(b => b != _scratch); // the notepad keeps its text across loads
         _current = null!;
         if (session.WorkingDirectory is { } dir && Directory.Exists(dir) && dir != _cwd)
         {
@@ -50,7 +50,7 @@ public partial class ProbeWindow
                 Add($"── session skipped {entry.Path}: {e.Message}");
             }
         }
-        ShowBuffer(current ?? (_buffers.Count > 0 ? _buffers[0] : NewBuffer(EditorBuffer.Empty)));
+        ShowBuffer(current ?? _buffers.Find(b => b != _scratch) ?? _scratch);
         RestoreChats(session.Chats, session.CurrentChatId);
         if (skipped > 0) Toast($"세션의 파일 {skipped}개를 열지 못했어요 (지워졌거나 UTF-8이 아니에요)", error: true);
     }

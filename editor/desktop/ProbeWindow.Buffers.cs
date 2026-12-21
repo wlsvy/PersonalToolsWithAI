@@ -26,6 +26,7 @@ public partial class ProbeWindow
     readonly Settings _settings = Settings.Load();
     readonly List<EditorBuffer> _buffers = [];
     EditorBuffer _current = null!;
+    EditorBuffer _scratch = null!; // the always-open notepad; survives session loads, never closes, never saved
     int _nextBufferId = 1;
     string _cwd = "";
     bool _syncingSidebar;
@@ -61,6 +62,7 @@ public partial class ProbeWindow
                 else if (!_syncingSidebar && list.SelectedItem is SidebarRow { BufferId: { } id }) SwitchTo(_buffers.First(b => b.Id == id));
                 Editor.TextArea.Focus();
             };
+        _scratch = NewBuffer(EditorBuffer.Scratch);
         LoadSession(Sessions.Read(Sessions.Last) ?? new Session(null, [], null));
     }
 
@@ -110,7 +112,7 @@ public partial class ProbeWindow
     /// Redraws the vertical tab, window title and status line.
     void RefreshBuffers()
     {
-        var rows = FoldedView(BufferTree.Build(_cwd, _buffers.Select(b => (b.Id, b.Path)))).Select(r =>
+        var rows = FoldedView(BufferTree.Build(_cwd, _buffers.Where(b => !b.IsScratch).Select(b => (b.Id, b.Path)))).Select(r =>
         {
             var buffer = r.BufferId is { } id ? _buffers.First(b => b.Id == id) : null;
             var (icon, brush) = r.IsDirectory ? (FolderIcon, Ink) : IconFor(r.Label);
@@ -118,6 +120,8 @@ public partial class ProbeWindow
                 buffer != null ? $"#{buffer.Id}" : "", buffer?.IsModified == true ? "●" : "", r.BufferId,
                 r.IsDirectory ? (_foldedDirs.Contains(r.Key) ? "▸" : "▾") : "", r.IsDirectory ? r.Key : null);
         }).ToList();
+        // The notepad always heads the tree, outside the folder layout.
+        rows.Insert(0, new SidebarRow("", _scratch.Name, FileIcon, Ink, _scratch == _current ? FontWeight.Bold : FontWeight.Medium, $"#{_scratch.Id}", "", _scratch.Id));
         // Folded rail: buffers only, in open order (the tree's folders don't fit in 44px).
         var rail = _buffers.Select(b =>
         {
@@ -186,7 +190,7 @@ public partial class ProbeWindow
         {
             var buffer = NewBuffer(id => EditorBuffer.Load(id, path));
             // An untouched empty [No Name] buffer is replaced, like vim does on :e.
-            if (_current is { Path: null, IsModified: false } scratch && scratch.Document.TextLength == 0) _buffers.Remove(scratch);
+            if (_current is { Path: null, IsModified: false, IsScratch: false } blank && blank.Document.TextLength == 0) _buffers.Remove(blank);
             ShowBuffer(buffer);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.DecoderFallbackException)
@@ -242,6 +246,11 @@ public partial class ProbeWindow
     void SaveCurrent(Action? then = null)
     {
         var buffer = _current;
+        if (buffer.IsScratch)
+        {
+            Toast("임시 버퍼는 파일로 저장되지 않아요");
+            return;
+        }
         if (buffer.Path == null)
         {
             ShowInput("저장할 파일 이름 (작업 디렉터리 기준 경로)", "", name =>
@@ -275,6 +284,11 @@ public partial class ProbeWindow
     void CloseCurrent()
     {
         var buffer = _current;
+        if (buffer.IsScratch)
+        {
+            Toast("임시 버퍼는 닫을 수 없어요");
+            return;
+        }
         if (!buffer.IsModified)
         {
             Remove(buffer);

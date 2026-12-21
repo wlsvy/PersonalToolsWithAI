@@ -26,10 +26,13 @@ sealed class EditorBuffer
         Document = new TextDocument(text);
     }
 
-    public bool IsModified => !Document.UndoStack.IsOriginalFile;
-    public string Name => Path == null ? EditorCore.BufferTree.NoName : System.IO.Path.GetFileName(Path);
+    /// The always-open notepad: never saved, never "modified" (so no save prompts), kept only in memory.
+    public bool IsScratch { get; private init; }
+    public bool IsModified => !IsScratch && !Document.UndoStack.IsOriginalFile;
+    public string Name => IsScratch ? "[Scratch]" : Path == null ? EditorCore.BufferTree.NoName : System.IO.Path.GetFileName(Path);
 
     public static EditorBuffer Empty(int id) => new(id, null, "");
+    public static EditorBuffer Scratch(int id) => new(id, null, "") { IsScratch = true };
 
     public static EditorBuffer Load(int id, string path)
     {
