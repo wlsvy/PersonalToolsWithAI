@@ -144,8 +144,11 @@ public partial class ProbeWindow
         var view = Editor.TextArea.TextView;
         var line = Editor.TextArea.Caret.Line;
         if (line < 1 || line > Editor.Document.LineCount) return;
+        view.EnsureVisualLines();
         var top = view.GetVisualTopByDocumentLine(line);
         var height = view.GetVisualLine(line)?.Height ?? view.DefaultLineHeight;
-        Editor.ScrollToVerticalOffset(Math.Max(0, top - (view.Bounds.Height - height) / 2));
+        var y = Math.Clamp(top - (view.Bounds.Height - height) / 2, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
+        // Same route as HalfPage in AvaloniaEditBuffer: set the view's own offset, not the template ScrollViewer's.
+        ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Vector(view.ScrollOffset.X, y);
     }
 }
