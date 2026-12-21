@@ -48,6 +48,7 @@ public static class ChatSnippets
         - `## 이름` 또는 `## [ask] 이름` / `## [edit] 이름` 아래에 지시문을 적습니다.
         - `[ask]`는 질문 모드로, `[edit]`는 본문 편집 모드로 자동 전환합니다.
         - `{selection}`을 적으면 선택한 텍스트가 그 자리에 들어가고, 적지 않으면 별도 맥락 블록으로 함께 전달됩니다.
+        - `{clipboard}`를 적으면 클립보드의 텍스트가 그 자리에 들어갑니다.
 
         ## [edit] 다듬기
         의미는 유지하면서 문장을 더 자연스럽고 간결하게 다듬어줘.
@@ -102,12 +103,17 @@ public static class ChatSnippets
         return (null, header);
     }
 
-    /// Replaces {selection} when explicitly present; otherwise returns the template as-is (selection rides in <target>/<context>).
-    public static (string Instruction, bool InlinedSelection) Expand(string template, string? selection)
+    public const string ClipboardToken = "{clipboard}";
+
+    /// Replaces {selection} / {clipboard} when explicitly present (one pass, so inserted text is never re-expanded);
+    /// otherwise returns the template as-is (selection rides in <target>/<context>).
+    public static (string Instruction, bool InlinedSelection) Expand(string template, string? selection, string? clipboard = null)
     {
-        if (!string.IsNullOrEmpty(selection) && template.Contains("{selection}", StringComparison.Ordinal))
-            return (template.Replace("{selection}", selection, StringComparison.Ordinal), true);
-        return (template.Trim(), false);
+        var inlined = !string.IsNullOrEmpty(selection) && template.Contains("{selection}", StringComparison.Ordinal);
+        var text = System.Text.RegularExpressions.Regex.Replace(template, @"\{(selection|clipboard)\}", m =>
+            m.Value == ClipboardToken ? (string.IsNullOrEmpty(clipboard) ? m.Value : clipboard)
+            : string.IsNullOrEmpty(selection) ? m.Value : selection);
+        return (inlined ? text : text.Trim(), inlined);
     }
 }
 

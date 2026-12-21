@@ -71,7 +71,7 @@ User request 2026-12-14; done before stages 4–7.
 | Ctrl+Tab / Ctrl+Shift+Tab | next / previous buffer (Ctrl on both OS, rss/desk rule) |
 
 ## rss/desk rules applied
-Help popup `?`/F1 · Ctrl+Tab tabs · toast bottom-right (2.5 s, error red 6 s) · transparent splitters (no divider lines) · Material path icons · UI font `Pretendard, Apple SD Gothic Neo, Malgun Gothic, Segoe UI` Medium (editor stays monospace). Deviation: the bottom vim mode line stays (mode, pending, file, ●); strategy/IME/OS moved to `LogInfo` in the log panel. Not applied: acrylic/pastel background, title bar removal, settings popup.
+Help popup `?`/F1 · Ctrl+Tab tabs · toast top-center of the edit panel (2.5 s, error red 6 s) · transparent splitters (no divider lines) · Material path icons · UI font `Pretendard, Apple SD Gothic Neo, Malgun Gothic, Segoe UI` Medium (editor stays monospace). Deviation: the bottom vim mode line stays (mode, pending, file, ●); strategy/IME/OS moved to `LogInfo` in the log panel. Not applied: acrylic/pastel background, title bar removal, settings popup.
 
 ## Selection color
 `TextArea.SelectionBrush = #487C9EC9` (low-saturation blue, alpha), `SelectionForeground = null`, `SelectionBorder = null`.

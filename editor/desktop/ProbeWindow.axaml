@@ -227,6 +227,11 @@
                 <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
                   <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />
                 </ScrollViewer>
+                <!-- Toast: top center of the edit panel, above everything in it. -->
+                <Border x:Name="ToastBox" IsVisible="False" IsHitTestVisible="False" Margin="16" Padding="12,8" CornerRadius="6"
+                        HorizontalAlignment="Center" VerticalAlignment="Top" MaxWidth="480">
+                  <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" />
+                </Border>
               </Panel>
             </DockPanel>
           </Panel>
@@ -381,11 +386,6 @@
             <TextBlock DockPanel.Dock="Bottom" Text="바로 적용돼요 · Esc 로 닫기" Foreground="{DynamicResource Muted}" Margin="0,10,0,0" />
             <StackPanel x:Name="SettingsBody" />
           </DockPanel>
-        </Border>
-
-        <Border x:Name="ToastBox" IsVisible="False" IsHitTestVisible="False" Margin="16" Padding="12,8" CornerRadius="6"
-                HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="480">
-          <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" />
         </Border>
       </Panel>
     </DockPanel>

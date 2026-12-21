@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using EditorCore;
@@ -9,11 +11,22 @@ using EditorCore;
 namespace EditorDesktop;
 
 /// QuickChat top-center overlay (E37, editor/docs/chat.md): unifies fast inline Q&A (Ask) and single-Undo text
-/// replacement/insertion (Edit), backed by user-editable presets in ApplicationData/editor/snippets.md.
+/// replacement/insertion (Edit), backed by user-editable presets in the repo's editor/snippets.md.
 public partial class ProbeWindow
 {
-    static readonly string SnippetsFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "snippets.md");
+    // Lives in the repo (editor/snippets.md) so it syncs over git; found from this source file's path, baked in at build time.
+    // ponytail: a build moved to another folder keeps pointing at the old checkout; resolve at runtime if that ever matters.
+    static readonly string SnippetsFilePath = Path.GetFullPath(Path.Combine(SourceDir(), "..", "snippets.md"));
+    static readonly string LegacySnippetsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "snippets.md");
+    static string SourceDir([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
+
+    /// First run in the repo: carries over the old per-user file so existing edits survive, else seeds the defaults.
+    static void EnsureSnippetsFile()
+    {
+        if (File.Exists(SnippetsFilePath)) return;
+        if (File.Exists(LegacySnippetsPath)) File.Copy(LegacySnippetsPath, SnippetsFilePath);
+        else File.WriteAllText(SnippetsFilePath, ChatSnippets.DefaultMarkdown);
+    }
 
     sealed record QuickChoice(string Title, string Badge, string Detail, Action Run);
 
@@ -136,11 +149,7 @@ public partial class ProbeWindow
 
         try
         {
-            if (!File.Exists(SnippetsFilePath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(SnippetsFilePath)!);
-                File.WriteAllText(SnippetsFilePath, ChatSnippets.DefaultMarkdown, Encoding.UTF8);
-            }
+            EnsureSnippetsFile();
             var stamp = File.GetLastWriteTimeUtc(SnippetsFilePath);
             if (stamp != _snippetsStamp || _cachedSnippets.Count == 0)
             {
@@ -159,11 +168,7 @@ public partial class ProbeWindow
     {
         try
         {
-            if (!File.Exists(SnippetsFilePath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(SnippetsFilePath)!);
-                File.WriteAllText(SnippetsFilePath, ChatSnippets.DefaultMarkdown, Encoding.UTF8);
-            }
+            EnsureSnippetsFile();
             OpenPath(SnippetsFilePath);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -304,7 +309,17 @@ public partial class ProbeWindow
 
         var target = _quickTarget ?? CaptureEditorTarget();
         var selection = target?.HasSelection == true ? target.SelectedText : null;
-        var (instruction, inlined) = ChatSnippets.Expand(promptTemplate, selection);
+        string? clipboard = null;
+        if (promptTemplate.Contains(ChatSnippets.ClipboardToken, StringComparison.Ordinal))
+        {
+            clipboard = Clipboard is { } cb ? await cb.TryGetTextAsync() : null;
+            if (string.IsNullOrEmpty(clipboard))
+            {
+                Toast("클립보드에 텍스트가 없어요", error: true);
+                return;
+            }
+        }
+        var (instruction, inlined) = ChatSnippets.Expand(promptTemplate, selection, clipboard);
         var displayQuestion = snippetName != null && selection != null && !inlined
             ? $"[{snippetName}] {instruction}"
             : instruction;

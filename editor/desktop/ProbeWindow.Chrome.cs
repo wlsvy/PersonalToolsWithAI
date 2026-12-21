@@ -43,7 +43,6 @@ public partial class ProbeWindow
                 MenuItem("디버그 로그 창 열기/닫기", () => ToggleRightPanel(RightLog)),
                 MenuItem("AI 채팅 패널 열기/닫기 (Space ac)", ToggleChatPanel),
                 MenuItem($"QuickChat ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+K)", OpenQuickChatSmart),
-                MenuItem("AI 스니펫 편집 (snippets.md)", OpenSnippetsFile),
                 MenuItem($"명령어 팔레트 ({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+Shift+P)", () => ShowList(null, _commands)),
             },
         };

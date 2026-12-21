@@ -95,13 +95,16 @@ static class LocalAgent
         return answer;
     }
 
+    // Claude may only search/read the web: no file or shell tools. --allowedTools because print mode can't ask for permission.
+    const string WebTools = "WebSearch,WebFetch";
+
     static ProcessStartInfo CreateStartInfo(string bin, string kind, string systemPrompt)
     {
         string[] args = kind == Antigravity
             ? ["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-neon-medium",
                "--sandbox", "--disable-slash-commands", "-p="]
             : ["-p", "--model", "sonnet", "--system-prompt", systemPrompt,
-               "--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"];
+               "--tools", WebTools, "--allowedTools", WebTools, "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"];
 
         var psi = new ProcessStartInfo
         {

@@ -21,7 +21,7 @@ editor/
     VimEngineTests.cs           Unit test for visual-mode <Space>aa / <Space>ae leader sequences
   desktop/
     LocalAgent.cs               Cross-OS CLI discovery & async runner (CancellationToken, process tree kill):
-                                - "claude" (default): claude -p --model sonnet --system-prompt <sys> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config
+                                - "claude" (default): claude -p --model sonnet --system-prompt <sys> --tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch" --no-session-persistence --setting-sources "" --strict-mcp-config
                                 - "antigravity": agy --input-format stream-json --output-format stream-json --model gemini-4-neon-medium --sandbox --disable-slash-commands -p=
     ProbeWindow.Chat.cs         Separate right pane (Grid.Column 6), thread list/new/clear, context chips (+현재 파일, +선택 영역, +파일 고르기), message cards & code-block copy/insert/replace
     ProbeWindow.QuickChat.cs    Top-center overlay (QuickChatBox): Ask & Edit modes (Tab toggles), snippets.md auto-seed + fuzzy picker, single-Undo inline buffer edit, "Chat에서 이어가기"
@@ -42,7 +42,7 @@ editor/
     - macOS (`OperatingSystem.IsMacOS()`): `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`; probes `<name>`.
 - **Conversation-first isolation**:
   - `WorkingDirectory = Path.GetTempPath()` so repo-level `CLAUDE.md`/hooks do not hijack writing prompts.
-  - `claude`: `-p --model sonnet --system-prompt <systemPrompt> --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config`, UTF-8 stdin without BOM.
+  - `claude`: `-p --model sonnet --system-prompt <systemPrompt> --tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch" --no-session-persistence --setting-sources "" --strict-mcp-config`, UTF-8 stdin without BOM.
   - `antigravity`: `--input-format stream-json --output-format stream-json --model gemini-4-neon-medium --sandbox --disable-slash-commands -p=`, stdin = single NDJSON line `{"event":"user","message":{"content":"<systemPrompt>\n\n<input>"}}`, extracts `result.response` from the final `{"event":"result",...}` line.
 - **Cancellation**: `CancellationToken` registers `process.Kill(entireProcessTree: true)` so clicking `중단` or pressing `Esc` in QuickChat terminates the child CLI immediately.
 
@@ -74,9 +74,9 @@ editor/
   - Entry shortcuts:
     - `Space aa`: QuickChat in **Ask** mode.
     - `Space ae` or `Cmd+K` (`Ctrl+K` on Windows): QuickChat in **Edit** mode when selection exists (or Edit-insert at caret; `Tab` switches to Ask anytime).
-- **Snippets (`ApplicationData/editor/snippets.md`)**:
+- **Snippets (repo `editor/snippets.md`, located via `[CallerFilePath]`; first run copies the old `ApplicationData/editor/snippets.md` or seeds defaults)**:
   - Auto-created with default Korean presets (`설명`, `요약`, `다듬기`, `교정`, `번역`, `목록 정리`) if missing; editable in-app via palette command `"AI 스니펫 파일 열기"`.
-  - Format: `## [ask|edit] 이름` (optional `[ask]` or `[edit]` tag sets recommended mode; `{selection}` placeholder or prepended target text).
+  - Format: `## [ask|edit] 이름` (optional `[ask]` or `[edit]` tag sets recommended mode; `{selection}` / `{clipboard}` placeholders; clipboard empty → red toast and no run; otherwise selection rides as target text).
   - Typing in `QuickChatInput` filters snippets fuzzily via `Fuzzy.Filter`; row 0 when text is non-empty can either run a matched snippet or `"직접 지시: <typed>"` (pressing `Enter` runs the selected row; `Shift+Enter` or selecting `"직접 지시"` forces raw prompt).
 - **Execution**:
   - **Ask mode**: shows response inside `QuickChatAnswerPanel` with `[Chat에서 이어가기 (Enter)]`, `[복사]`, `[본문 반영]`, `[닫기 (Esc)]`. Handoff appends the turn + target context to a thread in `ChatPanel`, opens `ChatPanel`, closes QuickChat, and focuses `ChatInput`.
@@ -89,7 +89,7 @@ editor/
 
 ## 6. Cross-OS & Verification
 
-- Paths via `Path.Combine` + `Environment.GetFolderPath(SpecialFolder.ApplicationData)` (`snippets.md`, `sessions/*.json`).
+- Paths via `Path.Combine` + `Environment.GetFolderPath(SpecialFolder.ApplicationData)` (`sessions/*.json`; `snippets.md` lives in the repo).
 - CLI lookup handles macOS (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`) and Windows (`WinGet\Links`, `AppData\Roaming\npm`, `~/.local/bin`, `.exe`/`.cmd`).
 - Keyboard shortcuts use `OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control` for `Cmd/Ctrl+K` and `Cmd/Ctrl+Shift+I`.
 - Verify: `dotnet run --project editor/core.tests` and `dotnet build editor/desktop` (0 errors). State Windows runtime & `.cmd` CLI execution as unverified on macOS.

@@ -34,6 +34,17 @@ public class ChatSupportTests
     }
 
     [Fact]
+    public void ClipboardTokenIsReplacedAndNeverReExpanded()
+    {
+        var (text, inlined) = ChatSnippets.Expand("번역: {clipboard} / {selection}", "{clipboard}", "클립 {selection}");
+        Assert.True(inlined);
+        Assert.Equal("번역: 클립 {selection} / {clipboard}", text);
+
+        var (noClip, _) = ChatSnippets.Expand("요약: {clipboard}", null, "");
+        Assert.Equal("요약: {clipboard}", noClip);
+    }
+
+    [Fact]
     public void DefaultSnippetsCoverAskAndEdit()
     {
         var defaults = ChatSnippets.Parse(ChatSnippets.DefaultMarkdown);
