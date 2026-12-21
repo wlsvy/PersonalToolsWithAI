@@ -132,6 +132,20 @@ public partial class ProbeWindow
         var document = Editor.Document;
         Editor.CaretOffset = document.GetLineByNumber(Math.Clamp(line, 1, document.LineCount)).Offset;
         Editor.TextArea.Caret.BringCaretToView();
+        CenterCaret();
+        // Line heights below the viewport are estimates until measured; re-center once they settle.
+        Dispatcher.UIThread.Post(CenterCaret, DispatcherPriority.Background);
         Editor.TextArea.Focus();
+    }
+
+    /// Scrolls so the caret line sits mid-viewport (near the file's start/end the scroll clamps, so it can't be centered there).
+    void CenterCaret()
+    {
+        var view = Editor.TextArea.TextView;
+        var line = Editor.TextArea.Caret.Line;
+        if (line < 1 || line > Editor.Document.LineCount) return;
+        var top = view.GetVisualTopByDocumentLine(line);
+        var height = view.GetVisualLine(line)?.Height ?? view.DefaultLineHeight;
+        Editor.ScrollToVerticalOffset(Math.Max(0, top - (view.Bounds.Height - height) / 2));
     }
 }
