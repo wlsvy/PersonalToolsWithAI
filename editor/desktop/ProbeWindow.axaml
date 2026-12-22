@@ -30,6 +30,17 @@
           <SolidColorBrush x:Key="MdCodeBg" Color="#0F303540" />
           <SolidColorBrush x:Key="MdGuide" Color="#26303540" />
           <SolidColorBrush x:Key="MdBold" Color="#C62828" />
+          <SolidColorBrush x:Key="ChatUserBubbleBg" Color="#F2F3F6" />
+          <SolidColorBrush x:Key="ChatUserBubbleBorder" Color="#D4D9E2" />
+          <SolidColorBrush x:Key="ChatAgyBubbleBg" Color="#E7F1FF" />
+          <SolidColorBrush x:Key="ChatAgyBubbleBorder" Color="#ADC9FA" />
+          <SolidColorBrush x:Key="ChatAgyAccent" Color="#2563EB" />
+          <SolidColorBrush x:Key="ChatClaudeBubbleBg" Color="#FFF1E4" />
+          <SolidColorBrush x:Key="ChatClaudeBubbleBorder" Color="#F2C296" />
+          <SolidColorBrush x:Key="ChatClaudeAccent" Color="#C85F1A" />
+          <SolidColorBrush x:Key="ChatErrorBubbleBg" Color="#FDEEEF" />
+          <SolidColorBrush x:Key="ChatErrorBubbleBorder" Color="#E6A4A8" />
+          <SolidColorBrush x:Key="ChatErrorAccent" Color="#C0392B" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="PaletteBg" Color="#2B2B2E" />
@@ -47,6 +58,17 @@
           <SolidColorBrush x:Key="MdCodeBg" Color="#14FFFFFF" />
           <SolidColorBrush x:Key="MdGuide" Color="#2EFFFFFF" />
           <SolidColorBrush x:Key="MdBold" Color="#FF6B6B" />
+          <SolidColorBrush x:Key="ChatUserBubbleBg" Color="#30333A" />
+          <SolidColorBrush x:Key="ChatUserBubbleBorder" Color="#484D58" />
+          <SolidColorBrush x:Key="ChatAgyBubbleBg" Color="#1E2B3E" />
+          <SolidColorBrush x:Key="ChatAgyBubbleBorder" Color="#3A5985" />
+          <SolidColorBrush x:Key="ChatAgyAccent" Color="#6EA8FF" />
+          <SolidColorBrush x:Key="ChatClaudeBubbleBg" Color="#36261C" />
+          <SolidColorBrush x:Key="ChatClaudeBubbleBorder" Color="#7A4E31" />
+          <SolidColorBrush x:Key="ChatClaudeAccent" Color="#F2A25C" />
+          <SolidColorBrush x:Key="ChatErrorBubbleBg" Color="#3B2326" />
+          <SolidColorBrush x:Key="ChatErrorBubbleBorder" Color="#8E4449" />
+          <SolidColorBrush x:Key="ChatErrorAccent" Color="#F07878" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -303,7 +325,7 @@
             </StackPanel>
           </Border>
           <ScrollViewer x:Name="ChatScroll" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel x:Name="ChatMessages" Spacing="10" Margin="12,4,12,12" />
+            <StackPanel x:Name="ChatMessages" Spacing="14" Margin="12,6,12,14" />
           </ScrollViewer>
         </DockPanel>
         <GridSplitter x:Name="ChatSplitter" Grid.Column="1" ZIndex="3" IsVisible="False" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />

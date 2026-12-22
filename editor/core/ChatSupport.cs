@@ -15,6 +15,7 @@ public sealed class ChatTurn
     public string Question { get; set; } = "";
     public string? Answer { get; set; }
     public bool Failed { get; set; }
+    public string? Agent { get; set; }
     public List<string> ContextLabels { get; set; } = [];
 }
 

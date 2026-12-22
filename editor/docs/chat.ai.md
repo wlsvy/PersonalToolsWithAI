@@ -59,10 +59,12 @@ editor/
   - `Session` (`desktop/Sessions.cs`): `Session(WorkingDirectory, Buffers, Current, Chats, CurrentChatId)`.
   - Backward-compatible with existing session JSONs (`Chats` null → creates one default `ChatThread`).
   - Saved automatically into `sessions/last.json` on turn completion / thread change / exit, and included in named sessions (`Space ss` / `Space sl`).
-- **Response rendering & actions**:
+- **Response rendering, speech bubbles & actions**:
+  - `ChatTurn.Agent` persists the normalized agent ID (`"claude"` / `"antigravity"`) per turn (nullable for backward compatibility with older session JSONs, falling back to `_settings.Agent`).
+  - User questions render as right-aligned speech bubbles (`BuildSpeechBubble`, top-right vector tail, neutral `ChatUserBubbleBg`/`ChatUserBubbleBorder`) and assistant replies render as left-aligned speech bubbles (top-left vector tail) tinted per model in both Light and Dark `ThemeDictionaries`: `ChatAgyBubble*` (blue) for Antigravity, `ChatClaudeBubble*` (orange) for Claude, and `ChatErrorBubble*` on failure. `ChatAgentButton` mirrors the active agent's accent dot and border.
   - Assistant reply parsed via `ChatMarkdown.SplitBlocks(answer)` into prose blocks and fenced code blocks (`Border` with monospace `SelectableTextBlock` + header action bar: `복사`, `커서에 삽입`, `선택 교체`).
-  - Each prose block renders inside a single `SelectableTextBlock` via `ChatMarkdown.ToInlineRuns(text)` (`PopulateMarkdownInlines`, reusing `MarkdownSyntax.Parse` for headings, bold, italic, inline code, links, list bullets, horizontal rules, and quotes) so multi-paragraph drag-selection never breaks; a per-turn `원문 보기`/`서식 보기` toggle switches the card to raw monospace text. QuickChat's `QuickAnswerText` uses the same `PopulateMarkdownInlines`.
-  - Card footer has whole-reply `복사`, `커서에 삽입`, `선택 교체` (always using raw `turn.Answer`).
+  - Each prose block renders inside a single `SelectableTextBlock` via `ChatMarkdown.ToInlineRuns(text)` (`PopulateMarkdownInlines`, reusing `MarkdownSyntax.Parse` for headings, bold, italic, inline code, links, list bullets, horizontal rules, and quotes) so multi-paragraph drag-selection never breaks; a per-turn `원문 보기`/`서식 보기` toggle switches the bubble to raw monospace text. QuickChat's `QuickAnswerText` uses the same `PopulateMarkdownInlines` and passes its executing agent ID into `ContinueQuickChatInPanel`.
+  - Bubble footer (`WrapPanel`) has whole-reply `복사`, `커서에 삽입`, `선택 교체` (always using raw `turn.Answer`).
   - Buffer insertion/replacement runs inside `Document.UndoStack.StartUndoGroup()` / `EndUndoGroup()` so vim `u` reverts it in a single step.
 
 ## 4. QuickChat Central Overlay (`desktop/ProbeWindow.QuickChat.cs`, E37)

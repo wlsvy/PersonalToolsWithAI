@@ -34,7 +34,7 @@ public partial class ProbeWindow
     EditorTarget? _quickTarget;
     List<QuickChoice> _quickChoices = [];
     CancellationTokenSource? _quickCts;
-    string? _quickLastQuestion, _quickLastAnswer;
+    string? _quickLastQuestion, _quickLastAnswer, _quickLastAgent;
     DateTime _snippetsStamp;
     List<ChatSnippet> _cachedSnippets = [];
 
@@ -94,7 +94,7 @@ public partial class ProbeWindow
         if (_vim.Mode != VimMode.Normal) _vim.Handle(VimKey.Esc);
 
         _quickMode = mode;
-        _quickLastQuestion = _quickLastAnswer = null;
+        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = null;
         QuickAnswerBox.IsVisible = false;
         QuickSnippetList.IsVisible = true;
         QuickChatInput.Text = "";
@@ -111,7 +111,7 @@ public partial class ProbeWindow
         QuickChatBox.IsVisible = false;
         _quickChoices = [];
         QuickSnippetList.ItemsSource = null;
-        _quickLastQuestion = _quickLastAnswer = null;
+        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = null;
         if (focusEditor) Editor.TextArea.Focus();
     }
 
@@ -329,6 +329,7 @@ public partial class ProbeWindow
         _quickCts = cts;
         _quickLastQuestion = displayQuestion;
         _quickLastAnswer = null;
+        _quickLastAgent = agentId;
 
         QuickSnippetList.IsVisible = false;
         QuickAnswerBox.IsVisible = true;
@@ -420,7 +421,8 @@ public partial class ProbeWindow
             { } t => new ChatContextItem(ChatContextKind.File, t.FileLabel, t.Buffer.Path, t.Buffer.Path == null ? t.Buffer.Document.Text : null),
             _ => null,
         };
+        var agentId = _quickLastAgent;
         CloseQuickChat(focusEditor: false);
-        ContinueQuickChatInPanel(ctx, q, a);
+        ContinueQuickChatInPanel(ctx, q, a, agentId);
     }
 }

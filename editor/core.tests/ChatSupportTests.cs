@@ -113,4 +113,18 @@ public class ChatSupportTests
         Assert.Contains(runs, r => r.Text == "인용" && r.Quote);
         Assert.DoesNotContain(runs, r => r.Text.Contains("##") || r.Text.Contains("**") || r.Text.Contains("https://"));
     }
+
+    [Fact]
+    public void ChatTurnAgentRoundTripsAndLegacyJsonDefaultsToNull()
+    {
+        var turn = new ChatTurn { Question = "안녕", Answer = "반가워요", Agent = "antigravity" };
+        var json = System.Text.Json.JsonSerializer.Serialize(turn);
+        var restored = System.Text.Json.JsonSerializer.Deserialize<ChatTurn>(json);
+        Assert.NotNull(restored);
+        Assert.Equal("antigravity", restored.Agent);
+
+        var legacy = System.Text.Json.JsonSerializer.Deserialize<ChatTurn>("""{"Question":"질문","Answer":"답변"}""");
+        Assert.NotNull(legacy);
+        Assert.Null(legacy.Agent);
+    }
 }

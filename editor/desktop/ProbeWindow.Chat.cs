@@ -19,6 +19,11 @@ public partial class ProbeWindow
 {
     static readonly FontFamily ChatMonoFont = new("Menlo, Consolas, monospace");
     static readonly double[] ChatHeadingSize = [17.5, 15.5, 14.5, 14.0, 13.5, 13.5];
+    static readonly Geometry LeftTailFill = Geometry.Parse("M 9,0.5 L 1.2,0.5 C 0.3,0.5 0.1,1.3 0.7,1.9 L 7.5,10.5 L 9,10.5 Z");
+    static readonly Geometry LeftTailStroke = Geometry.Parse("M 8.5,0.5 L 1.2,0.5 C 0.3,0.5 0.1,1.3 0.7,1.9 L 7.5,10.5");
+    static readonly Geometry RightTailFill = Geometry.Parse("M 0,0.5 L 7.8,0.5 C 8.7,0.5 8.9,1.3 8.3,1.9 L 1.5,10.5 L 0,10.5 Z");
+    static readonly Geometry RightTailStroke = Geometry.Parse("M 0.5,0.5 L 7.8,0.5 C 8.7,0.5 8.9,1.3 8.3,1.9 L 1.5,10.5");
+    static readonly BoxShadows BubbleShadow = BoxShadows.Parse("0 1 3 0 #18000000");
 
     readonly List<ChatThread> _chats = [new()];
     readonly HashSet<ChatTurn> _rawChatTurns = [];
@@ -55,8 +60,21 @@ public partial class ProbeWindow
         ChatCancelButton.Click += (_, _) => CancelChatRun();
 
         ChatInput.AddHandler(KeyDownEvent, OnChatInputKey, RoutingStrategies.Tunnel);
-        ActualThemeVariantChanged += (_, _) => { if (ChatPanel.IsVisible) RenderChat(); };
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            if (ChatPanel.IsVisible) RenderChat();
+            else RefreshAgentLabels();
+        };
         RefreshAgentLabels();
+    }
+
+    (IBrush Bg, IBrush Border, IBrush Accent) GetAgentPalette(string? agentId, bool failed = false)
+    {
+        if (failed)
+            return (ThemeBrush("ChatErrorBubbleBg"), ThemeBrush("ChatErrorBubbleBorder"), ThemeBrush("ChatErrorAccent"));
+        return LocalAgent.Normalize(agentId) == LocalAgent.Antigravity
+            ? (ThemeBrush("ChatAgyBubbleBg"), ThemeBrush("ChatAgyBubbleBorder"), ThemeBrush("ChatAgyAccent"))
+            : (ThemeBrush("ChatClaudeBubbleBg"), ThemeBrush("ChatClaudeBubbleBorder"), ThemeBrush("ChatClaudeAccent"));
     }
 
     void CycleAgent()
@@ -64,14 +82,40 @@ public partial class ProbeWindow
         _settings.Agent = LocalAgent.Next(_settings.Agent);
         TrySave(_settings.Save, "설정 저장");
         RefreshAgentLabels();
-        if (ChatPanel.IsVisible) RenderChatHeader();
+        if (ChatPanel.IsVisible)
+        {
+            RenderChatHeader();
+            if (_activeChat.Turns.Any(t => t.Agent == null))
+                RenderChatMessages(scrollToEnd: false);
+        }
         Toast($"AI 에이전트: {LocalAgent.Label(_settings.Agent)}");
     }
 
     void RefreshAgentLabels()
     {
-        var label = LocalAgent.Label(_settings.Agent);
-        ChatAgentButton.Content = label;
+        var (_, border, accent) = GetAgentPalette(_settings.Agent);
+        ChatAgentButton.BorderBrush = border;
+        ChatAgentButton.Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 5,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new Avalonia.Controls.Shapes.Ellipse
+                {
+                    Width = 7,
+                    Height = 7,
+                    Fill = accent,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+                new TextBlock
+                {
+                    Text = LocalAgent.Label(_settings.Agent),
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            },
+        };
     }
 
     List<ChatThread> CaptureChats() => _chats;
@@ -347,17 +391,19 @@ public partial class ProbeWindow
             .ToList();
         var promptInput = ChatPrompt.BuildAskInput(contexts, history, question);
 
+        var agentId = LocalAgent.Normalize(_settings.Agent);
         var turn = new ChatTurn
         {
             Question = question,
+            Agent = agentId,
             ContextLabels = thread.Contexts.Select(c => c.Kind == ChatContextKind.Selection ? $"✂ {c.Label}" : c.Label).ToList(),
         };
         thread.Turns.Add(turn);
         SaveSession();
 
-        var agentId = _settings.Agent;
         var cts = new CancellationTokenSource();
         _chatCts = cts;
+        ChatRunStatus.Foreground = GetAgentPalette(agentId).Accent;
         ChatRunStatus.Text = $"{LocalAgent.Label(agentId)} 생각 중…";
         ChatRunBar.IsVisible = true;
         RenderChatMessages(scrollToEnd: true);
@@ -393,7 +439,7 @@ public partial class ProbeWindow
     }
 
     /// Appends a completed QuickChat Q&A into the Chat panel so the user can keep conversing with full context.
-    void ContinueQuickChatInPanel(ChatContextItem? context, string question, string answer)
+    void ContinueQuickChatInPanel(ChatContextItem? context, string question, string answer, string? agentId = null)
     {
         var thread = _activeChat.Turns.Count == 0 && _activeChat.Contexts.Count == 0 ? _activeChat : new ChatThread();
         if (!ReferenceEquals(thread, _activeChat))
@@ -408,7 +454,13 @@ public partial class ProbeWindow
             thread.Contexts.Add(context);
             labels.Add(context.Kind == ChatContextKind.Selection ? $"✂ {context.Label}" : context.Label);
         }
-        thread.Turns.Add(new ChatTurn { Question = question, Answer = answer, ContextLabels = labels });
+        thread.Turns.Add(new ChatTurn
+        {
+            Question = question,
+            Answer = answer,
+            Agent = LocalAgent.Normalize(agentId ?? _settings.Agent),
+            ContextLabels = labels,
+        });
         SaveSession();
         SetChatVisible(true, focusInput: true);
     }
@@ -496,10 +548,10 @@ public partial class ProbeWindow
     {
         ChatMessages.Children.Clear();
         var muted = ThemeBrush("Muted");
-        var accent = ThemeBrush("Heading");
-        var border = ThemeBrush("PaneBorder");
+        var userLabelBrush = ThemeBrush("MdHeading");
         var codeBg = ThemeBrush("MdCodeBg");
-        var cardBg = ThemeBrush("PaletteBg");
+        var userBg = ThemeBrush("ChatUserBubbleBg");
+        var userBorder = ThemeBrush("ChatUserBubbleBorder");
 
         if (_activeChat.Turns.Count == 0)
         {
@@ -516,33 +568,60 @@ public partial class ProbeWindow
 
         foreach (var turn in _activeChat.Turns)
         {
-            // 1. User question card
-            var userStack = new StackPanel { Spacing = 4 };
-            var userHead = new DockPanel();
-            userHead.Children.Add(new TextBlock { Text = "나", FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = accent });
+            var turnGroup = new StackPanel { Spacing = 6 };
+
+            // 1. User question speech bubble (right-aligned)
+            var userHead = new DockPanel
+            {
+                Margin = new Thickness(4, 0, 10, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+            };
+            var meLabel = new TextBlock
+            {
+                Text = "나",
+                FontSize = 11.5,
+                FontWeight = FontWeight.Bold,
+                Foreground = userLabelBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            DockPanel.SetDock(meLabel, Dock.Right);
+            userHead.Children.Add(meLabel);
             if (turn.ContextLabels.Count > 0)
             {
                 userHead.Children.Add(new TextBlock
                 {
-                    Text = "  ·  " + string.Join(", ", turn.ContextLabels),
-                    FontSize = 11,
+                    Text = string.Join(", ", turn.ContextLabels) + "  ·  ",
+                    FontSize = 10.5,
                     Foreground = muted,
                     TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center,
                 });
             }
-            userStack.Children.Add(userHead);
-            userStack.Children.Add(new SelectableTextBlock { Text = turn.Question, TextWrapping = TextWrapping.Wrap, FontSize = 13.5 });
-            ChatMessages.Children.Add(new Border
+            var userBubble = BuildSpeechBubble(
+                new SelectableTextBlock
+                {
+                    Text = turn.Question,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 13.5,
+                    LineHeight = 20,
+                },
+                userBg,
+                userBorder,
+                alignRight: true);
+            turnGroup.Children.Add(new StackPanel
             {
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(10, 7),
-                Background = codeBg,
-                Child = userStack,
+                Spacing = 3,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(32, 0, 0, 0),
+                Children = { userHead, userBubble },
             });
 
-            // 2. Assistant answer card
-            var aiStack = new StackPanel { Spacing = 7 };
-            var aiHead = new DockPanel();
+            // 2. Assistant answer speech bubble (left-aligned, tinted per model: agy-blue / claude-orange)
+            var agentId = LocalAgent.Normalize(turn.Agent ?? _settings.Agent);
+            var agentLabel = LocalAgent.Label(agentId);
+            var (aiBg, aiBorder, aiAccent) = GetAgentPalette(agentId, turn.Failed);
+
+            var aiHead = new DockPanel { Margin = new Thickness(10, 0, 4, 0) };
             var isRaw = _rawChatTurns.Contains(turn);
             if (turn.Answer != null && !turn.Failed)
             {
@@ -552,24 +631,41 @@ public partial class ProbeWindow
                     if (!_rawChatTurns.Remove(currentTurn)) _rawChatTurns.Add(currentTurn);
                     RenderChatMessages(scrollToEnd: false);
                 });
+                rawToggle.Margin = new Thickness(8, 0, 0, 0);
                 DockPanel.SetDock(rawToggle, Dock.Right);
                 aiHead.Children.Add(rawToggle);
             }
-            aiHead.Children.Add(new TextBlock
+            aiHead.Children.Add(new StackPanel
             {
-                Text = LocalAgent.Label(_settings.Agent),
-                FontSize = 11.5,
-                FontWeight = FontWeight.Bold,
-                Foreground = turn.Failed ? Brushes.IndianRed : muted,
+                Orientation = Orientation.Horizontal,
+                Spacing = 5,
                 VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new Avalonia.Controls.Shapes.Ellipse
+                    {
+                        Width = 7,
+                        Height = 7,
+                        Fill = aiAccent,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                    new TextBlock
+                    {
+                        Text = agentLabel,
+                        FontSize = 11.5,
+                        FontWeight = FontWeight.Bold,
+                        Foreground = aiAccent,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                },
             });
-            aiStack.Children.Add(aiHead);
 
+            var aiStack = new StackPanel { Spacing = 7 };
             if (turn.Answer == null)
             {
                 aiStack.Children.Add(new TextBlock
                 {
-                    Text = $"{LocalAgent.Label(_settings.Agent)}가 답변을 작성하는 중…",
+                    Text = $"{agentLabel}가 답변을 작성하는 중…",
                     FontSize = 13,
                     Foreground = muted,
                 });
@@ -581,7 +677,7 @@ public partial class ProbeWindow
                     Text = turn.Answer,
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12.5,
-                    Foreground = Brushes.IndianRed,
+                    Foreground = aiAccent,
                 });
             }
             else if (isRaw)
@@ -593,13 +689,7 @@ public partial class ProbeWindow
                     FontSize = 12.5,
                     TextWrapping = TextWrapping.Wrap,
                 });
-
-                var fullAnswer = turn.Answer;
-                var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 2, 0, 0) };
-                footer.Children.Add(SmallActionButton("전체 복사", () => CopyToClipboard(fullAnswer, "답변을 복사했어요")));
-                footer.Children.Add(SmallActionButton("커서에 삽입", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: false)));
-                footer.Children.Add(SmallActionButton("선택 교체", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: true)));
-                aiStack.Children.Add(footer);
+                aiStack.Children.Add(BuildActionFooter(turn.Answer));
             }
             else
             {
@@ -637,10 +727,10 @@ public partial class ProbeWindow
 
                         aiStack.Children.Add(new Border
                         {
-                            CornerRadius = new CornerRadius(6),
+                            CornerRadius = new CornerRadius(7),
                             Padding = new Thickness(8, 6),
                             Background = codeBg,
-                            BorderBrush = border,
+                            BorderBrush = aiBorder,
                             BorderThickness = new Thickness(1),
                             Child = new StackPanel
                             {
@@ -659,28 +749,94 @@ public partial class ProbeWindow
                         });
                     }
                 }
-
-                var fullAnswer = turn.Answer;
-                var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 2, 0, 0) };
-                footer.Children.Add(SmallActionButton("전체 복사", () => CopyToClipboard(fullAnswer, "답변을 복사했어요")));
-                footer.Children.Add(SmallActionButton("커서에 삽입", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: false)));
-                footer.Children.Add(SmallActionButton("선택 교체", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: true)));
-                aiStack.Children.Add(footer);
+                aiStack.Children.Add(BuildActionFooter(turn.Answer));
             }
 
-            ChatMessages.Children.Add(new Border
+            var aiBubble = BuildSpeechBubble(aiStack, aiBg, aiBorder, alignRight: false);
+            turnGroup.Children.Add(new StackPanel
             {
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(10, 8),
-                Background = cardBg,
-                BorderBrush = border,
-                BorderThickness = new Thickness(1),
-                Child = aiStack,
+                Spacing = 3,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 20, 0),
+                Children = { aiHead, aiBubble },
             });
+
+            ChatMessages.Children.Add(turnGroup);
         }
 
         if (scrollToEnd)
             Dispatcher.UIThread.Post(() => ChatScroll.ScrollToEnd(), DispatcherPriority.Background);
+    }
+
+    WrapPanel BuildActionFooter(string fullAnswer)
+    {
+        var footer = new WrapPanel { Margin = new Thickness(0, 2, 0, -2) };
+        foreach (var (label, action) in new (string, Action)[]
+        {
+            ("전체 복사", () => CopyToClipboard(fullAnswer, "답변을 복사했어요")),
+            ("커서에 삽입", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: false)),
+            ("선택 교체", () => InsertIntoCurrentEditor(fullAnswer, replaceSelection: true)),
+        })
+        {
+            var btn = SmallActionButton(label, action);
+            btn.Margin = new Thickness(0, 0, 4, 4);
+            footer.Children.Add(btn);
+        }
+        return footer;
+    }
+
+    static Grid BuildSpeechBubble(Control content, IBrush bg, IBrush border, bool alignRight)
+    {
+        var bubble = new Border
+        {
+            CornerRadius = alignRight ? new CornerRadius(13, 0, 13, 13) : new CornerRadius(0, 13, 13, 13),
+            Padding = alignRight ? new Thickness(12, 8) : new Thickness(12, 9),
+            Background = bg,
+            BorderBrush = border,
+            BorderThickness = new Thickness(1),
+            BoxShadow = BubbleShadow,
+            Child = content,
+        };
+
+        // Tail overlaps the bubble's vertical border by 2px so its opaque fill cleanly hides the seam at any DPI scale.
+        var tail = new Panel
+        {
+            Width = 9,
+            Height = 12,
+            VerticalAlignment = VerticalAlignment.Top,
+            HorizontalAlignment = alignRight ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            Margin = alignRight ? new Thickness(-2, 0, 0, 0) : new Thickness(0, 0, -2, 0),
+            ZIndex = 1,
+            IsHitTestVisible = false,
+            Children =
+            {
+                new Avalonia.Controls.Shapes.Path
+                {
+                    Data = alignRight ? RightTailFill : LeftTailFill,
+                    Fill = bg,
+                },
+                new Avalonia.Controls.Shapes.Path
+                {
+                    Data = alignRight ? RightTailStroke : LeftTailStroke,
+                    Stroke = border,
+                    StrokeThickness = 1,
+                    StrokeLineCap = PenLineCap.Round,
+                },
+            },
+        };
+
+        var grid = new Grid
+        {
+            HorizontalAlignment = alignRight ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            ColumnDefinitions = alignRight
+                ? new ColumnDefinitions("*,7")
+                : new ColumnDefinitions("7,*"),
+        };
+        Grid.SetColumn(bubble, alignRight ? 0 : 1);
+        Grid.SetColumn(tail, alignRight ? 1 : 0);
+        grid.Children.Add(bubble);
+        grid.Children.Add(tail);
+        return grid;
     }
 
     /// Populates a single SelectableTextBlock with lightweight styled markdown Runs so drag-selection spans the whole block.
