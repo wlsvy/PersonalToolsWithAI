@@ -78,6 +78,32 @@ public class HtmlListTests
     }
 
     [Fact]
+    public void KoreaKrPolicyNewsBecomesFeedItems()
+    {
+        const string url = "https://www.korea.kr/news/policyNewsList.do?smenu=EDS01";
+        Assert.True(HtmlList.Handles(url));
+        Assert.False(HtmlList.Handles("https://www.korea.kr/news/policyNewsView.do?newsId=148978419"));
+
+        var feed = HtmlList.Parse(url, new MemoryStream(Encoding.UTF8.GetBytes("""
+            <html><head><title>정책뉴스 | 뉴스 | 대한민국 정책브리핑</title></head><body>
+            <div class="list_type"><ul><li><a href="/news/policyNewsView.do?newsId=148978419" onclick="goDetailView(); return false;">
+              <span class="thumb"><img src="x.jpg"/></span>
+              <span class="text"><strong>
+                내년 집단기초연구에 4693억 투입…505개 과제 지원
+              </strong><span class="lead">정부가 내년 …</span>
+              <span class="source"><span>2026-12-21</span><span>과학기술정보통신부</span></span></span>
+            </a></li></ul></div>
+            <ul class="lst"><li><a href="/news/policyNewsView.do?newsId=148978125&pWise=mostViewNewsSub&pWiseSub=B5">많이 본 뉴스</a></li></ul>
+            </body></html>
+            """)));
+
+        var item = Assert.Single(feed.Items);
+        Assert.Equal("https://www.korea.kr/news/policyNewsView.do?newsId=148978419", item.Id);
+        Assert.Equal("내년 집단기초연구에 4693억 투입…505개 과제 지원", item.Title.Text);
+        Assert.Equal(new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.FromHours(9)), item.PublishDate);
+    }
+
+    [Fact]
     public void KasiSkyEventsBecomeOneItemPerEvent()
     {
         const string url = "https://astro.kasi.re.kr/kor/life/pageView/7";

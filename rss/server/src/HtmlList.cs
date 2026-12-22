@@ -24,6 +24,10 @@ public static class HtmlList
         new("dart.fss.or.kr", ["/dsab007/detailSearch.ax"], "tr", "a[href^='/dsaf001/']", "td:nth-child(5)", "td:nth-child(2) a"),
         // MTN reporter pages, e.g. /reporter/서정근: <li><a href="/article/…"> <h2>title</h2> <p>summary</p> <time>yyyy-MM-dd HH:mm:ss
         new("news.mtn.co.kr", ["/reporter/"], "li", "a[href^='/article/']", "time", Title: "h2"),
+        // korea.kr policy news (no RSS offered), e.g. /news/policyNewsList.do?smenu=EDS01:
+        // <div class="list_type"><li><a href="/news/policyNewsView.do?newsId=…"> <strong>title</strong> … <span class="source"><span>yyyy-MM-dd</span>
+        // (.list_type skips the undated "많이 본 뉴스" sidebar links that carry &pWise=…)
+        new("www.korea.kr", ["/news/policyNewsList.do"], ".list_type li", "a[href*='policyNewsView.do']", ".source span:first-child", Title: "strong"),
     ];
 
     static readonly TimeSpan Kst = TimeSpan.FromHours(9);
@@ -76,7 +80,7 @@ public static class HtmlList
         return feed;
     }
 
-    /// Items in page order; links resolved against the page and de-duplicated; dates read as KST ("yyyy.MM.dd HH:mm", "yyyy.MM.dd" or "yyyy-MM-dd HH:mm:ss").
+    /// Items in page order; links resolved against the page and de-duplicated; dates read as KST ("yyyy.MM.dd HH:mm", "yyyy.MM.dd", "yyyy-MM-dd HH:mm:ss" or "yyyy-MM-dd").
     public static SyndicationFeed Parse(string url, Stream html)
     {
         var page = new Uri(url);
@@ -107,7 +111,7 @@ public static class HtmlList
     static DateTimeOffset? Date(IElement? el)
     {
         var s = el?.TextContent.Trim() ?? "";
-        foreach (var f in new[] { "yyyy.MM.dd HH:mm", "yyyy.MM.dd", "yyyy-MM-dd HH:mm:ss" })
+        foreach (var f in new[] { "yyyy.MM.dd HH:mm", "yyyy.MM.dd", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd" })
             if (DateTime.TryParseExact(s, f, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
                 return new DateTimeOffset(d, Kst);
         return null; // e.g. "수시": Fetcher falls back to fetch time
