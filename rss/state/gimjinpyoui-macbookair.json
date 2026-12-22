@@ -6,7 +6,7 @@
       "siteUrl": "https://www.inven.co.kr/webzine/news/?sclass=26",
       "category": "game",
       "updated": 0,
-      "readUntil": 1797236318
+      "readUntil": 1797839967
     },
     {
       "url": "http://localhost:1200/nasa/apod",
@@ -30,7 +30,7 @@
       "siteUrl": "https://www.theverge.com",
       "category": "tech",
       "updated": 0,
-      "readUntil": 1797559315
+      "readUntil": 1797703200
     },
     {
       "url": "https://bbs.ruliweb.com/news/rss",
@@ -62,7 +62,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1797322920
+      "readUntil": 1797829560
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00159616",
@@ -70,7 +70,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1797406140
+      "readUntil": 1797842580
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00164645",
@@ -86,7 +86,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1797496080
+      "readUntil": 1797840540
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=00413046",
@@ -102,7 +102,7 @@
       "siteUrl": "https://dart.fss.or.kr",
       "category": "dart",
       "updated": 0,
-      "readUntil": 1797579540
+      "readUntil": 1797835680
     },
     {
       "url": "https://dart.fss.or.kr/api/companyRSS.xml?crpCd=01096341",
@@ -150,7 +150,7 @@
       "siteUrl": "https://news.hada.io",
       "category": "tech",
       "updated": 0,
-      "readUntil": 1797557627
+      "readUntil": 1797757830
     },
     {
       "url": "https://feeds.science.org/rss/science-aop.xml",
@@ -166,7 +166,7 @@
       "siteUrl": "https://news.jtbc.co.kr",
       "category": "jtbc",
       "updated": 1796258475596,
-      "readUntil": 1797587542
+      "readUntil": 1797838327
     },
     {
       "url": "https://news.mtn.co.kr/reporter/%EC%84%9C%EC%A0%95%EA%B7%BC",
@@ -182,7 +182,7 @@
       "siteUrl": "https://news.ycombinator.com/",
       "category": "tech",
       "updated": 1797381927861,
-      "readUntil": 1797562429
+      "readUntil": 1797814089
     },
     {
       "url": "https://www.hankyung.com/feed/finance",
@@ -190,7 +190,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-finance",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797577435
+      "readUntil": 1797831052
     },
     {
       "url": "https://www.hankyung.com/feed/international",
@@ -198,7 +198,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-international",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797579354
+      "readUntil": 1797828849
     },
     {
       "url": "https://www.hankyung.com/feed/it",
@@ -206,7 +206,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-it",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797572464
+      "readUntil": 1797832139
     },
     {
       "url": "https://www.hankyung.com/feed/realestate",
@@ -214,7 +214,7 @@
       "siteUrl": "https://www.hankyung.com/all-news-realestate",
       "category": "hankyung",
       "updated": 0,
-      "readUntil": 1797575684
+      "readUntil": 1797820044
     },
     {
       "url": "https://www.hankyung.com/mr",
@@ -230,7 +230,7 @@
       "siteUrl": "https://www.hankyung.com/premium9/0102001",
       "category": "hankyung",
       "updated": 1796258475195,
-      "readUntil": 1797578940
+      "readUntil": 1797830340
     },
     {
       "url": "https://www.jejunews.com/rss/allArticle.xml",
@@ -238,7 +238,7 @@
       "siteUrl": "http://www.jejunews.com",
       "category": "jejunews",
       "updated": 1796394569903,
-      "readUntil": 1797600294
+      "readUntil": 1797865050
     },
     {
       "url": "https://www.microsoft.com/en-us/research/feed/",
@@ -254,7 +254,7 @@
       "siteUrl": "https://www.yna.co.kr/culture/all",
       "category": "yna",
       "updated": 0,
-      "readUntil": 1797751253
+      "readUntil": 1797756725
     },
     {
       "url": "https://www.yna.co.kr/rss/entertainment.xml",
@@ -262,7 +262,7 @@
       "siteUrl": "https://www.yna.co.kr/entertainment/all",
       "category": "yna",
       "updated": 1796955786700,
-      "readUntil": 1797728408
+      "readUntil": 1797831848
     },
     {
       "url": "https://www.yna.co.kr/rss/international.xml",
@@ -270,7 +270,7 @@
       "siteUrl": "https://www.yna.co.kr/international/all",
       "category": "yna",
       "updated": 1796955785658,
-      "readUntil": 1797754226
+      "readUntil": 1797759752
     },
     {
       "url": "https://www.yna.co.kr/rss/opinion.xml",
@@ -278,7 +278,7 @@
       "siteUrl": "https://www.yna.co.kr/opinion/index",
       "category": "yna",
       "updated": 1796955787273,
-      "readUntil": 1797721681
+      "readUntil": 1797829200
     },
     {
       "url": "https://www.yna.co.kr/rss/society.xml",
@@ -286,7 +286,7 @@
       "siteUrl": "https://www.yna.co.kr/society/all",
       "category": "yna",
       "updated": 1796955784754,
-      "readUntil": 1797754581
+      "readUntil": 1797759025
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-Aj0XAlKdvhwo_Zpi5SMjA",
@@ -470,7 +470,7 @@
       "siteUrl": "https://www.youtube.com/channel/UCTHCOPwqNfZ0uiKOvFyhGwg",
       "category": "Videos",
       "updated": 1797488110557,
-      "readUntil": 1797750336
+      "readUntil": 1797759454
     },
     {
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUj6rrhMTR9pipbAWBAMvUQ",
@@ -1135,6 +1135,19 @@
     },
     {
       "feedUrl": "https://news.ycombinator.com/rss",
+      "guid": "https://verne.sh/goodbye-anthropic/",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797832883071,
+      "url": "https://verne.sh/goodbye-anthropic/",
+      "title": "Goodbye, Anthropic",
+      "author": "",
+      "published": 1797810636,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://news.ycombinator.com/rss",
       "guid": "https://wassimulator.com/blog/programming-vehicles-in-games",
       "read": false,
       "readAt": 0,
@@ -1544,6 +1557,19 @@
     },
     {
       "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026121140016",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797833843284,
+      "url": "https://www.hankyung.com/article/2026121140016",
+      "title": "\u0022AI \uAC70\uD488 \uBD95\uAD34\uB860\uC740 \uC624\uD574\u0022\u2026\uC678\uC778 \uBCF5\uADC0\uD574 \uAC00\uC7A5 \uBA3C\uC800 \uB2F4\uC744 \uC8FC\uC2DD\uC740 [2027 \uC99D\uC2DC\uB97C \uBB3B\uB2E4]",
+      "author": "\uACE0\uC815\uC0BC",
+      "published": 1797802202,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
       "guid": "https://www.hankyung.com/article/2026121151936",
       "read": false,
       "readAt": 0,
@@ -1739,6 +1765,19 @@
     },
     {
       "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026121882356",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797833856724,
+      "url": "https://www.hankyung.com/article/2026121882356",
+      "title": "\uAE08\uAC12 34%\uB098 \uD3ED\uB77D\uD558\uC790\u2026\uD55C\uC740, 13\uB144 \uB9CC\uC5D0 \uACB0\uB2E8 \uB0B4\uB838\uB2E4 [\uD22C\uC790\uD1A1]",
+      "author": "\uC774\uC218",
+      "published": 1797750002,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
       "guid": "https://www.hankyung.com/article/202612188886i",
       "read": false,
       "readAt": 0,
@@ -1748,6 +1787,45 @@
       "title": "\uD398\uB8E8\uC640 \uC190\uC7A1\uACE0 \u7F8E \uB9C8\uC2A4\uAC00 \uAE30\uB300\uAE4C\uC9C0\u2026 \uC870\uC120\uC8FC \u0027\uBD88\uAE30\uB465\u0027",
       "author": "\uACE0\uC1A1\uD76C",
       "published": 1797576688,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/202612201112i",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797834278937,
+      "url": "https://www.hankyung.com/article/202612201112i",
+      "title": "\u0022\uD574\uC800\uCF00\uC774\uBE14 \uC131\uC7A5 \uAE30\uB300\u0022\u2026LS\uB9C8\uB9B0\uC194\uB8E8\uC158, \uC601\uC5C5\uC774\uC775 \uC804\uB9DD\uCE58 22.8% \u2191",
+      "author": "\uC2EC\uC6B0\uC77C",
+      "published": 1797749629,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026122117846",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797834313113,
+      "url": "https://www.hankyung.com/article/2026122117846",
+      "title": "\uC6D0\uC804\uB3C4 \uB300\uB7C9\uC73C\uB85C \uCC0D\uC5B4\uB0B8\uB2E4\u2026\u0022\uB450\uC0B0\uC5D0\uB108\uBE4C\uB9AC\uD2F0 2.6\uC870 \uC7AD\uD31F \uAE30\uD68C\u0022",
+      "author": "\uAC15\uACBD\uC8FC",
+      "published": 1797809690,
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/finance",
+      "guid": "https://www.hankyung.com/article/2026122127806",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797833886276,
+      "url": "https://www.hankyung.com/article/2026122127806",
+      "title": "\u0027\uC0BC\uC131\uC804\uC790, \uB531 7\uC77C \uB0A8\uC558\uB2E4\u0027\u2026\uAC1C\uBBF8\uB4E4\uC774 \uB2EC\uB825 \uD655\uC778\uD558\uB294 \uC774\uC720 [\uBD84\uC11D\u002B]",
+      "author": "\uB178\uC815\uB3D9",
+      "published": 1797831052,
       "image": ""
     },
     {
@@ -1983,6 +2061,19 @@
       "image": ""
     },
     {
+      "feedUrl": "https://www.hankyung.com/feed/international",
+      "guid": "https://www.hankyung.com/article/2026121897897",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797833940028,
+      "url": "https://www.hankyung.com/article/2026121897897",
+      "title": "\uD1B1\uC73C\uB85C \uCC3D\uC0B4 \uC790\uB974\uACE0 \uCE68\uB300 \uC2DC\uD2B8 \uC774\uC6A9\uD574 \uD0C8\uC625\u2026\uBCA8\uAE30\uC5D0 \uB610 \u0027\uBC1C\uCE75\u0027",
+      "author": "\uC774\uBCF4\uBC30",
+      "published": 1797599020,
+      "image": ""
+    },
+    {
       "feedUrl": "https://www.hankyung.com/feed/it",
       "guid": "https://www.hankyung.com/article/202611309082i",
       "read": false,
@@ -2172,6 +2263,19 @@
       "url": "",
       "title": "",
       "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.hankyung.com/feed/realestate",
+      "guid": "https://www.hankyung.com/article/2026122012481",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797834259746,
+      "url": "https://www.hankyung.com/article/2026122012481",
+      "title": "\uD604\uB300\uAC74\uC124, \uD30C\uD478\uC544\uB274\uAE30\uB2C8\uC11C 2.1\uC870 LNG \uD504\uB85C\uC81D\uD2B8 \uC218\uC8FC",
+      "author": "\uC774\uC720\uC815",
+      "published": 1797758312,
       "image": ""
     },
     {
@@ -2460,6 +2564,19 @@
       "url": "",
       "title": "",
       "author": "",
+      "image": ""
+    },
+    {
+      "feedUrl": "https://www.jejunews.com/rss/allArticle.xml",
+      "guid": "http://www.jejunews.com/news/articleView.html?idxno=2229547",
+      "read": false,
+      "readAt": 0,
+      "starred": true,
+      "starredAt": 1797833434380,
+      "url": "http://www.jejunews.com/news/articleView.html?idxno=2229547",
+      "title": "\uB098\uC05C \uB188\uC740 \uBC8C \uBC1B\uB294\uB2E4",
+      "author": "\uC81C\uC8FC\uC77C\uBCF4",
+      "published": 1797779340,
       "image": ""
     },
     {
