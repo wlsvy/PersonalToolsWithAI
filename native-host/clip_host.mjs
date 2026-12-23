@@ -8,10 +8,21 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const IS_WIN = process.platform === 'win32';
+// WinGet은 claude.exe를 Links 대신 Packages\<패키지> 폴더에 두고 그 폴더를 사용자 PATH에 더한다.
+// 설치 전에 뜬 Chrome은 예전 PATH를 물려주므로 Packages 하위 폴더를 직접 뒤진다.
+const WINGET_PACKAGES = IS_WIN && process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Packages');
+const wingetPackageDirs = () => {
+  try {
+    return readdirSync(WINGET_PACKAGES).map((d) => join(WINGET_PACKAGES, d));
+  } catch {
+    return [];
+  }
+};
 const DIRS = [
   ...(process.env.PATH ?? '').split(delimiter),
   ...(IS_WIN
     ? [
+        ...wingetPackageDirs(),
         process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links'),
         process.env.APPDATA && join(process.env.APPDATA, 'npm'),
         join(homedir(), '.local', 'bin'),

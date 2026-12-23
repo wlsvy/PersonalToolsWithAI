@@ -26,7 +26,14 @@ static class LocalAgent
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            if (!string.IsNullOrEmpty(local)) dirs.Add(Path.Combine(local, "Microsoft", "WinGet", "Links"));
+            if (!string.IsNullOrEmpty(local))
+            {
+                dirs.Add(Path.Combine(local, "Microsoft", "WinGet", "Links"));
+                // WinGet puts claude.exe under Packages\<package> and adds that folder to the user PATH;
+                // a process started before the install still has the old PATH, so search the folders directly.
+                var packages = Path.Combine(local, "Microsoft", "WinGet", "Packages");
+                if (Directory.Exists(packages)) dirs.AddRange(Directory.GetDirectories(packages));
+            }
             if (!string.IsNullOrEmpty(roaming)) dirs.Add(Path.Combine(roaming, "npm"));
             if (!string.IsNullOrEmpty(home)) dirs.Add(Path.Combine(home, ".local", "bin"));
         }
