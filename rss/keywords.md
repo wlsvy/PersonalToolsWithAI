@@ -48,6 +48,7 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 - /russia|러시아/
 - /ukraine|우크라이나/
 - /중동|saudi|사우디|iraq|이라크|중앙아시아/
+- 호르무즈
 
 ## 국내 게임업계
 
@@ -109,11 +110,27 @@ RSS 데스크톱 앱의 피드 트리에서, 제목에 아래 키워드가 들�
 
 - [신간]
 - /(?<![a-z0-9])신간(?![a-z0-9])/
+- /새 ?책|출간|신간 ?도서|개정판|완역본/
+- /(?<![가-힣])신작(?!로)|차기작|후속작/
+- /(?<![가-힣])신곡(?!동|수중보)|새 ?앨범|신보 ?발매|(정규|미니|싱글) ?(\d+집 ?)?앨범|음원 ?(발매|공개)|컴백/
+- /(영화|극장|국내|전 ?세계|단독|재)[^,.…]{0,10}개봉|개봉(일|박두| ?예정| ?확정)|\d+일 ?개봉/
+- /(콘서트|공연|뮤지컬|연극|내한|팬미팅|페스티벌|전시)[^.…]{0,20}(예매|티켓 ?(오픈|예매)|개최 ?확정)/
+- /티켓 ?오픈|선예매|내한 ?(공연|콘서트)|(전국|월드) ?투어/
+- /(드라마|예능|시리즈|애니메이션|웹툰|웹소설)[^.…]{0,20}(첫 ?방송|첫 ?공개|공개 ?확정|방영 ?확정|연재 ?시작|제작 ?확정)/
+- /(티저|예고편|메인 ?포스터)[^.…]{0,10}공개/
+- /\b(new (book|novel|memoir)|book (release|launch)|(revised|expanded|anniversary) edition)\b/
+- /\b(sequel|prequel|spin-?off|follow-up (film|movie|game|novel|album|series))\b/
+- /\b(new (album|single|song|EP)|(album|single|EP) (release|drop)|comeback (album|single|stage))\b/
+- /\b(hits? (theaters|theatres|cinemas)|(theatrical|movie|film) release|release date|(movie|film) premieres?)\b/
+- /\b(tickets? (go(es)? )?on sale|pre-?sale|(world|arena|stadium|concert) tour|tour dates)\b/
+- /\b(series premiere|season \d+ (premiere|release)|renewed for|greenlit|(premieres|streaming) (on|this) )/
+- /\b(teaser|trailer|(official|main) poster)\b[^.…]{0,20}\b(released?|revealed?|unveiled|drops?|dropped)\b|\b(releases?|reveals?|unveils?|drops?)\b[^.…]{0,20}\b(teaser|trailer|poster)\b/
 
 ## 사건사고
 
-- /사고|사건|화재|범죄|흉기|폭행|살해|방화|사망|성폭행|도박|산사태|홍수|숨져| 숨진 ?채 |징역/
+- /사고|사건|(?<!문)화재(?!단)|범죄|흉기|폭행|살해|방화|사망|성폭행|도박|산사태|홍수|숨져|숨진 ?채|징역/
 - /(?<![a-z0-9가-힣])벌금형?(?![a-z0-9])/
+- /해킹 ?피해/
 - /Incident|cyberattack/
 
 ## 트럼프
