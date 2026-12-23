@@ -75,6 +75,7 @@ Help popup `?`/F1 · Ctrl+Tab tabs · toast top-center of the edit panel (2.5 s,
 
 ## Selection color
 `TextArea.SelectionBrush = #487C9EC9` (low-saturation blue, alpha), `SelectionForeground = null`, `SelectionBorder = null`.
+Chat panel: `ProbeWindow.axaml` `Window.Styles` `SelectableTextBlock` sets the same `SelectionBrush` (default was the saturated system accent) and `Background=Transparent` so the whole block is hit-testable and a drag can start in blank space (a null-Background TextBlock only hits on glyphs).
 
 ## Verified
 - Windows: core tests (incl. BufferTree) pass, desktop builds 0 warnings, app starts.

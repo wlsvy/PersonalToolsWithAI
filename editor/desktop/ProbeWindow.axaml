@@ -74,6 +74,12 @@
     </ResourceDictionary>
   </Window.Resources>
   <Window.Styles>
+    <!-- Chat text selection: same low-saturation blue as the editor (ProbeWindow.axaml.cs); a transparent Background
+         makes the whole block hit-testable so a drag can start in blank space, not only on glyphs. -->
+    <Style Selector="SelectableTextBlock">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="SelectionBrush" Value="#487C9EC9" />
+    </Style>
     <!-- Splitters sit over the 1px divider lines (wider hit area via negative margin); they light up only on hover. -->
     <Style Selector="GridSplitter">
       <Setter Property="Background" Value="Transparent" />
