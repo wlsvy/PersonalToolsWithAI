@@ -221,10 +221,12 @@ public sealed class FeedNode(string title, long? feedId, string? group, string c
     public const string Videos = "Videos";
     /// Top folder of the Finance view; its "전체" shows the market dashboard (Markets.cs).
     public const string Finance = "Finance";
+    public const string Sns = "SNS";
 
-    /// View a folder path belongs to: "pictures", "videos", "finance" or "articles" (everything else).
+    /// View a folder path belongs to: "pictures", "videos", "finance", "sns" or "articles" (everything else).
     public static string ViewOf(string category) =>
-        Under(category, Pictures) ? "pictures" : Under(category, Videos) ? "videos" : Under(category, Finance) ? "finance" : "articles";
+        Under(category, Pictures) ? "pictures" : Under(category, Videos) ? "videos" : Under(category, Finance) ? "finance"
+        : Under(category, Sns) ? "sns" : "articles";
 
     static bool Under(string category, string top) => category == top || category.StartsWith(top + "/");
 

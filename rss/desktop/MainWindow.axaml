@@ -422,7 +422,7 @@
       <!-- Sidebar: feeds -->
       <DockPanel Grid.Column="0" Background="{DynamicResource SidebarBg}">
         <!-- Views (Folo-like): All / Articles / Pictures / Videos, each filtering the tree by its top-level folder. -->
-        <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="10,12,10,0">
+        <UniformGrid DockPanel.Dock="Top" Columns="6" Margin="10,12,10,0">
           <Button x:Name="ViewAll" Classes="view" Tag="all" Click="OnViewClicked" ToolTip.Tip="전체">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
               <PathIcon Width="18" Height="18" Data="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z" HorizontalAlignment="Center" />
@@ -451,6 +451,12 @@
             <StackPanel Spacing="3" HorizontalAlignment="Center">
               <PathIcon Width="18" Height="18" Data="M3,20 H21 V22 H1 V2 H3 Z M5,17 L10,11 L14,14 L20,6 L21.5,7.3 L14.3,16.7 L10.2,13.6 L6.5,18.1 Z" HorizontalAlignment="Center" />
               <TextBlock x:Name="ViewFinanceCount" FontSize="10" HorizontalAlignment="Center" Classes="muted" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="ViewSns" Classes="view" Tag="sns" Click="OnViewClicked" ToolTip.Tip="SNS (SNS 폴더 피드)">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <PathIcon Width="18" Height="18" Data="M20,2 H4 C2.9,2 2,2.9 2,4 V22 L6,18 H20 C21.1,18 22,17.1 22,16 V4 C22,2.9 21.1,2 20,2 Z M7,9 H17 V11 H7 Z M7,13 H14 V15 H7 Z M7,5 H17 V7 H7 Z" HorizontalAlignment="Center" />
+              <TextBlock x:Name="ViewSnsCount" FontSize="10" HorizontalAlignment="Center" Classes="muted" />
             </StackPanel>
           </Button>
         </UniformGrid>

@@ -25,8 +25,9 @@ partial class MainWindow
         var hadKeywords = _feedRoots.SelectMany(n => n.Descendants()).Where(n => n.IsKeyword).Select(n => $"f{n.FeedId}").ToHashSet();
         UpdateViewBar(feeds);
         _feedRoots = FeedNode.Build([.. feeds.Where(f => _view == "all" || FeedNode.ViewOf(f.Category) == _view)], _feedTitles, expanded);
-        // Videos view: the lone "Videos" folder adds nothing, so its children sit at the top level.
-        if (_view == "videos" && _feedRoots.FirstOrDefault(n => n.Group == FeedNode.Videos) is { } top)
+        // Videos/SNS views: the lone top folder adds nothing, so its children sit at the top level.
+        if (_view switch { "videos" => FeedNode.Videos, "sns" => FeedNode.Sns, _ => null } is { } lone
+            && _feedRoots.FirstOrDefault(n => n.Group == lone) is { } top)
         {
             var i = _feedRoots.IndexOf(top);
             _feedRoots.RemoveAt(i);
@@ -88,18 +89,19 @@ partial class MainWindow
             "pictures" => (FeedNode.Pictures, null),
             "videos" => (FeedNode.Videos, null),
             "finance" => (FeedNode.Finance, null),
+            "sns" => (FeedNode.Sns, null),
             "articles" => (null, MediaTops),
             _ => (null, null),
         },
     };
 
-    static readonly Dictionary<string, string> ViewNames = new() { ["all"] = "전체", ["articles"] = "Articles", ["pictures"] = "Pictures", ["videos"] = "Videos", ["finance"] = "Finance" };
+    static readonly Dictionary<string, string> ViewNames = new() { ["all"] = "전체", ["articles"] = "Articles", ["pictures"] = "Pictures", ["videos"] = "Videos", ["finance"] = "Finance", ["sns"] = "SNS" };
 
     void UpdateViewBar(List<Feed> feeds)
     {
         int Unread(string v) => feeds.Where(f => v == "all" || FeedNode.ViewOf(f.Category) == v).Sum(f => f.Unread);
         foreach (var (v, button, count) in new[] { ("all", ViewAll, ViewAllCount), ("articles", ViewArticles, ViewArticlesCount),
-                     ("pictures", ViewPictures, ViewPicturesCount), ("videos", ViewVideos, ViewVideosCount), ("finance", ViewFinance, ViewFinanceCount) })
+                     ("pictures", ViewPictures, ViewPicturesCount), ("videos", ViewVideos, ViewVideosCount), ("finance", ViewFinance, ViewFinanceCount), ("sns", ViewSns, ViewSnsCount) })
         {
             button.Classes.Set("selected", v == _view);
             var n = Unread(v);

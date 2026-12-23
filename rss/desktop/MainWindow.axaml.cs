@@ -41,10 +41,10 @@ public partial class MainWindow : Window
     EntryItem? _current;
     bool _suppressFeedSelection;
     List<FeedNode> _feedRoots = [];
-    /// "all" | "articles" | "pictures" | "videos" | "finance" — filters the tree by top-level folder.
+    /// "all" | "articles" | "pictures" | "videos" | "finance" | "sns" — filters the tree by top-level folder.
     string _view = "all";
     /// Top folders with their own view; Articles' "전체" is everything else.
-    static readonly string[] MediaTops = [FeedNode.Pictures, FeedNode.Videos, FeedNode.Finance];
+    static readonly string[] MediaTops = [FeedNode.Pictures, FeedNode.Videos, FeedNode.Finance, FeedNode.Sns];
     Dictionary<long, string> _feedIcons = [];
     Settings _settings;
     bool _backgroundReady;
