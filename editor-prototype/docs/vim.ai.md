@@ -30,7 +30,7 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - `J`: removes `\n` + leading blanks of next line, inserts one space unless current line is empty/ends in blank or next line is empty.
 - Undo groups: every insert entry (`i a I A o O c C cc`) opens one group, closed by Esc; single edits are one undo step each.
 - Visual: `_anchor`; charwise selection `[min, max+1)`, linewise full lines incl. `\n`. `d x y c` → exit visual then `Operate` with an inclusive (or linewise) motion. `o` swaps ends.
-- Hop mirrors the user's hop.nvim config (`C:\Workspace\TIL\neovimConfig\lua\plugins\hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
+- Hop mirrors the user's hop.nvim config (`neovimConfig/lua/plugins/hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
   | keys | hop.nvim | targets |
   |---|---|---|
   | `<leader>W` | `hint_words` | word starts (class change, non-blank) in `Visible` |

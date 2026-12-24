@@ -76,7 +76,7 @@ editor/
   - Entry shortcuts:
     - `Space aa`: QuickChat in **Ask** mode.
     - `Space ae` or `Cmd+K` (`Ctrl+K` on Windows): QuickChat in **Edit** mode when selection exists (or Edit-insert at caret; `Tab` switches to Ask anytime).
-- **Snippets (repo `editor/snippets.md`, located via `[CallerFilePath]`; first run copies the old `ApplicationData/editor/snippets.md` or seeds defaults)**:
+- **Snippets (repo `Config/snippets.md`, located via `[CallerFilePath]`; first run copies the old `ApplicationData/editor/snippets.md` or seeds defaults)**:
   - Auto-created with default Korean presets (`설명`, `요약`, `다듬기`, `교정`, `번역`, `목록 정리`) if missing; editable in-app via palette command `"AI 스니펫 파일 열기"`.
   - Format: `## [ask|edit] 이름` (optional `[ask]` or `[edit]` tag sets recommended mode; `{selection}` / `{clipboard}` placeholders; clipboard empty → red toast and no run; otherwise selection rides as target text).
   - Typing in `QuickChatInput` filters snippets fuzzily via `Fuzzy.Filter`; row 0 when text is non-empty can either run a matched snippet or `"직접 지시: <typed>"` (pressing `Enter` runs the selected row; `Shift+Enter` or selecting `"직접 지시"` forces raw prompt).

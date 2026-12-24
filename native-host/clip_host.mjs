@@ -143,7 +143,7 @@ export function unwrapFence(reply, target = '') {
   return m && !target.trimStart().startsWith('```') ? m[1] : reply.trim();
 }
 
-// editor/snippets.md(editor QuickChat과 같은 파일): "## [ask|edit] 이름" 아래가 지시문
+// Config/snippets.md(editor·nvim QuickChat과 같은 파일): "## [ask|edit] 이름" 아래가 지시문
 export function parseSnippets(md) {
   const out = [];
   for (const part of md.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split(/^## /m).slice(1)) {
@@ -157,7 +157,7 @@ export function parseSnippets(md) {
 
 function handle(msg) {
   if (msg.action === 'snippets') {
-    const file = join(HERE, '..', 'editor', 'snippets.md');
+    const file = join(HERE, '..', 'Config', 'snippets.md');
     return { ok: true, snippets: existsSync(file) ? parseSnippets(readFileSync(file, 'utf8')) : [] };
   }
   const agent = msg.agent ?? 'claude'; // agent 없이 오는 예전 확장은 Claude

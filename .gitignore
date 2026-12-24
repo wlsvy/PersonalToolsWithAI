@@ -64,3 +64,6 @@ Library/
 
 ## 회사 TLS 검사용 루트 인증서 (RSSHub 컨테이너에 주입)
 rss/corp-ca.pem
+
+## nvim 자격 증명 (로컬 nvim 폴더를 neovimConfig로 복사할 때 딸려 오지 않게)
+neovimConfig/credential.vim

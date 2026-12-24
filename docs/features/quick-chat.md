@@ -13,7 +13,7 @@ editor의 QuickChat(`Ctrl+K`)을 웹 페이지에서 씁니다. 페이지 위쪽
 
 ## 스니펫
 
-- editor와 같은 파일 `editor/snippets.md`를 씁니다. `## [ask] 이름` / `## [edit] 이름` 아래에 지시문을 적으면 그 모드로 바뀌어 실행됩니다.
+- editor와 같은 파일 `Config/snippets.md`를 씁니다. `## [ask] 이름` / `## [edit] 이름` 아래에 지시문을 적으면 그 모드로 바뀌어 실행됩니다.
 - `{selection}`은 선택한 글로 바뀝니다. `{clipboard}`는 아직 채우지 않습니다.
 - 스니펫을 고친 뒤에는 페이지를 새로고침해야 반영됩니다.
 

@@ -582,7 +582,7 @@
                           Data="M12,17.27 L18.18,21 L16.54,13.97 L22,9.24 L14.81,8.63 L12,2 L9.19,8.63 L2,9.24 L7.46,13.97 L5.82,21 Z" />
                 <Image Width="14" Height="14" Margin="0,0,8,0" Source="{Binding Icon}" VerticalAlignment="Center"
                        IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <!-- Keyword group row under a feed (rss/keywords.md). -->
+                <!-- Keyword group row under a feed (Config/keywords.md). -->
                 <TextBlock Text="#" Width="14" Margin="0,0,8,0" Foreground="{DynamicResource Accent}" TextAlignment="Center"
                            VerticalAlignment="Center" IsVisible="{Binding IsKeyword}" />
                 <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"

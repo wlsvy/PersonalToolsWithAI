@@ -2,7 +2,7 @@
 
 요약: [sessions.md](sessions.md)
 
-Request E11 (2026-12-14). Status: implemented 2026-12-15 (`desktop/Sessions.cs`, `desktop/ProbeWindow.Sessions.cs`, `core/SessionName.cs` + `core.tests/SessionNameTests.cs`). `SessionName.IsValid` rejects Windows' invalid set `/ \ : * ? " < > |` on both OS. Shared unsaved-buffer save: `SaveAll(unsaved)` in `ProbeWindow.axaml.cs` (quit and load). `SetWorkingDirectory` also re-saves `last`. Model: resession.nvim as configured in `TIL/neovimConfig/lua/plugins/resession.lua` (`<leader>ss` save, `<leader>sd` delete, `<leader>sl` telescope list, auto-save `last` on `VimLeavePre`).
+Request E11 (2026-12-14). Status: implemented 2026-12-15 (`desktop/Sessions.cs`, `desktop/ProbeWindow.Sessions.cs`, `core/SessionName.cs` + `core.tests/SessionNameTests.cs`). `SessionName.IsValid` rejects Windows' invalid set `/ \ : * ? " < > |` on both OS. Shared unsaved-buffer save: `SaveAll(unsaved)` in `ProbeWindow.axaml.cs` (quit and load). `SetWorkingDirectory` also re-saves `last`. Model: resession.nvim as configured in `neovimConfig/lua/plugins/resession.lua` (`<leader>ss` save, `<leader>sd` delete, `<leader>sl` telescope list, auto-save `last` on `VimLeavePre`).
 
 ## Storage
 - Dir: `Path.Combine(Environment.GetFolderPath(ApplicationData), "editor", "sessions")`; file `<name>.json`.

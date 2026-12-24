@@ -31,7 +31,7 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - Undo groups: every insert entry (`i a I A o O c C cc`) opens one group, closed by Esc; single edits are one undo step each.
 - Visual: `_anchor`; charwise selection `[min, max+1)`, linewise full lines incl. `\n`. `d x y c` → exit visual then `Operate` with an inclusive (or linewise) motion. `o` swaps ends.
 - Search: `/text` `?text` (Prompt with PromptKind `/` `?`), Enter → `Apply(SearchMotion)` so operators work; `n`/`N`; `Esc` hides highlight (`SearchShown`). Smartcase, literal match, wraps. Desktop `SearchHighlight` draws matches. `?` no longer opens Help (F1 does).
-- Hop mirrors the user's hop.nvim config (`C:\Workspace\TIL\neovimConfig\lua\plugins\hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
+- Hop mirrors the user's hop.nvim config (`neovimConfig/lua/plugins/hop.lua`, leader = Space from `init.lua`). Mapped in normal, visual and operator-pending (`_leader` pending flag, `<Space>` token):
   | keys | hop.nvim | targets |
   |---|---|---|
   | `<leader>W` | `hint_words` | word starts (class change, non-blank) in `Visible` |
@@ -42,7 +42,7 @@ Implemented 2026-12-14. Default strategy `PhysicalImeReset` (user choice, before
 - Typed lowercase letters narrow; exact match → `Apply(new Motion(target))` (exclusive charwise); any other key cancels hop and pending operator. `multi_windows` n/a (no window management).
 - Pattern prompt is ASCII-only in practice: normal mode discards IME compositions, so Hangul can't be typed there.
 
-## Screen rows, half page, wrap (E27, 2026-12-15; mirrors TIL/neovimConfig/init.lua)
+## Screen rows, half page, wrap (E27, 2026-12-15; mirrors neovimConfig/init.lua)
 - `IVimBuffer` default members (tests need not implement): `int? ScreenRow(int offset, int dir)`, `int? HalfPage(int offset, int dir)`; null = unsupported → j/k fall back to `Vertical` (text lines), `<C-d>/<C-u>` do nothing.
 - Engine: `j`/`k` with no operator → `ScreenRow` (init.lua maps j/k to gj/gk when count == 0; this engine has no counts). With an operator → `Vertical` (linewise). `<C-d>`/`<C-u>` only without an operator; `d<C-d>` drops the operator. Screen moves reset `_want`.
 - Host (`AvaloniaEditBuffer`): ScreenRow = `TextView.GetVisualPosition(..., LineTop/LineBottom)` of the caret row, then `GetPosition(stickyX, bottom + 1 | top − 1)`; sticky x kept while the caret stays at the offset it last returned. HalfPage = caret target `GetPosition(x, y ± Bounds.Height/2)`; view `IScrollable.Offset` set by a Background-priority post so the caret's `BringCaretToView` cannot undo it.

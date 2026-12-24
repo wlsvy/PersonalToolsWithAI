@@ -8,7 +8,7 @@
 |---|---|
 | `mytools/features/quick-chat/quick-chat.js` | content script. capture keydown `Alt+1`(`e.code === 'Digit1'`) → `qcOpen()`. `qcTarget`(입력창 selectionStart/End · contenteditable Range · 일반 선택), `qcFuzzy`, `qcExpand`, `qcRows`, `qcRender`, `qcRun`, `qcApply`, `qcClose` |
 | `mytools/background.js` | `quick-chat` → `quickChat()`: 편집은 `{ action: 'edit', target, instruction }`, 질문은 기존 `{ action: 'chat', markdown, history, question }`(선택 없으면 `clipMarkdown` 본문). `quick-chat-snippets` → `{ action: 'snippets' }`. `copy-text` → `copyText` |
-| `native-host/clip_host.mjs` | `snippets`: `parseSnippets(editor/snippets.md)`(BOM·CRLF 처리). `edit`: `prompts/edit.md` + `editInput` → `unwrapFence` |
+| `native-host/clip_host.mjs` | `snippets`: `parseSnippets(Config/snippets.md)`(BOM·CRLF 처리). `edit`: `prompts/edit.md` + `editInput` → `unwrapFence` |
 | `native-host/prompts/edit.md` | 편집 시스템 프롬프트 (editor `ChatPrompt.EditSystemPrompt`와 같은 내용) |
 
 ## 결정

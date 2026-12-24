@@ -2,7 +2,7 @@
 
 상세: [sessions.ai.md](sessions.ai.md)
 
-2026-12-14 요청(E11)이에요. 2026-12-15에 구현했어요. nvim의 resession 설정(`TIL/neovimConfig/lua/plugins/resession.lua`)과 같은 최소 기능이에요.
+2026-12-14 요청(E11)이에요. 2026-12-15에 구현했어요. nvim의 resession 설정(`neovimConfig/lua/plugins/resession.lua`)과 같은 최소 기능이에요.
 
 ## 목적
 작업 묶음(열어 둔 파일들과 작업 디렉터리)에 이름을 붙여 저장해 두고, 나중에 골라서 다시 열어요.

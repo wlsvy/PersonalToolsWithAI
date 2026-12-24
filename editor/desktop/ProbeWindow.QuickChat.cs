@@ -11,12 +11,12 @@ using EditorCore;
 namespace EditorDesktop;
 
 /// QuickChat top-center overlay (E37, editor/docs/chat.md): unifies fast inline Q&A (Ask) and single-Undo text
-/// replacement/insertion (Edit), backed by user-editable presets in the repo's editor/snippets.md.
+/// replacement/insertion (Edit), backed by user-editable presets in the repo's Config/snippets.md.
 public partial class ProbeWindow
 {
-    // Lives in the repo (editor/snippets.md) so it syncs over git; found from this source file's path, baked in at build time.
+    // Lives in the repo (Config/snippets.md, shared with nvim and mytools) so it syncs over git; found from this source file's path, baked in at build time.
     // ponytail: a build moved to another folder keeps pointing at the old checkout; resolve at runtime if that ever matters.
-    static readonly string SnippetsFilePath = Path.GetFullPath(Path.Combine(SourceDir(), "..", "snippets.md"));
+    static readonly string SnippetsFilePath = Path.GetFullPath(Path.Combine(SourceDir(), "..", "..", "Config", "snippets.md"));
     static readonly string LegacySnippetsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "editor", "snippets.md");
     static string SourceDir([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 

@@ -2,7 +2,7 @@ using EditorCore;
 
 namespace EditorDesktop;
 
-/// resession-style sessions (TIL/neovimConfig/lua/plugins/resession.lua): Space ss save, Space sl load, Space sd delete.
+/// resession-style sessions (neovimConfig/lua/plugins/resession.lua): Space ss save, Space sl load, Space sd delete.
 /// "last" is rewritten on every buffer change and at exit, and opened on start (editor/docs/sessions.md).
 public partial class ProbeWindow
 {

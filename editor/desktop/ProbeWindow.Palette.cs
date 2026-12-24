@@ -80,7 +80,7 @@ public partial class ProbeWindow
             SettingsBox.IsVisible = false;
         };
         PaletteList.Tapped += (_, _) => RunSelected();
-        // telescope-style leader maps (TIL/neovimConfig/lua/plugins/telescope.lua) + AI chat/QuickChat leader maps.
+        // telescope-style leader maps (neovimConfig/lua/plugins/telescope.lua) + AI chat/QuickChat leader maps.
         _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae"]);
         _vim.LeaderCommand += seq =>
         {

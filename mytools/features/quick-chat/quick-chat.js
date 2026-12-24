@@ -1,7 +1,7 @@
 // content script. Alt+1(Mac은 Option+1): editor의 QuickChat을 페이지 위에 띄운다.
 //   질문: 선택한 글(없으면 페이지 본문)에 대해 묻고, 답 아래에서 이어서 묻는다.
 //   편집: 입력창·편집 영역에서 선택한 글을 AI 결과로 바꾼다(선택이 없으면 커서 위치에 넣는다). Ctrl+Z로 되돌린다.
-// 스니펫은 editor와 같은 editor/snippets.md를 native host가 읽어 준다. Tab 모드 전환, Enter 실행, Shift+Enter 직접 지시.
+// 스니펫은 editor·nvim과 같은 Config/snippets.md를 native host가 읽어 준다. Tab 모드 전환, Enter 실행, Shift+Enter 직접 지시.
 // 오버레이는 shadow DOM이 아닌 일반 DOM이다: 키 이벤트의 target이 진짜 <input>이어야 사이트 단축키가 끼어들지 않는다.
 // 같은 isolated world의 다른 content script와 이름이 겹치지 않게 전역은 qc로 시작한다.
 var qcBox = null;      // 열린 오버레이 상태

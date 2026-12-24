@@ -16,7 +16,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     /// <leader>l each line's first non-blank, <leader>P matches of a typed pattern.
     enum HopKind { Words, LineWords, Lines, Pattern }
 
-    // Same keys as the user's hop.nvim config (TIL/neovimConfig/lua/plugins/hop.lua).
+    // Same keys as the user's hop.nvim config (neovimConfig/lua/plugins/hop.lua).
     const string HopKeys = "etovxqpdygfblzhckisuran";
 
     string _t = ""; // buffer.Text, refreshed per key and after each edit

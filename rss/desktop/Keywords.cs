@@ -2,13 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace RssDesktop;
 
-/// Keyword groups from rss/keywords.md: "## group" headings, each followed by "- keyword" lines.
+/// Keyword groups from Config/keywords.md: "## group" headings, each followed by "- keyword" lines.
 /// An entry belongs to every group with a keyword in its title (case-insensitive substring).
 public static class Keywords
 {
     public sealed record Group(string Name, List<string> Words);
 
-    static readonly string FilePath = FindFile("keywords.md");
+    static readonly string FilePath = FindFile(Path.Combine("Config", "keywords.md"));
     static DateTime _stamp;
     static List<Group> _groups = [];
 
@@ -87,7 +87,7 @@ public static class Keywords
         return groups;
     }
 
-    /// The file in the nearest folder up from the app (rss/ when run from the repo's bin), else next to the settings file.
+    /// The file (relative path) under the nearest folder up from the app (the repo when run from its bin), else next to the settings file.
     public static string FindFile(string name)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
@@ -95,6 +95,6 @@ public static class Keywords
             var p = Path.Combine(d.FullName, name);
             if (File.Exists(p)) return p;
         }
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rss-desktop", name);
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rss-desktop", Path.GetFileName(name));
     }
 }

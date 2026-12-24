@@ -1,0 +1,6 @@
+-- 선택 영역을 파일 절대 경로와 함께 클립보드에 복사 (:'<,'>CopyWithPath)
+vim.api.nvim_create_user_command("CopyWithPath", function()
+  local lines = vim.fn.getregion(vim.fn.getpos("'<"), vim.fn.getpos("'>"), { type = vim.fn.visualmode() })
+  vim.fn.setreg("+", "//" .. vim.fn.expand("%:p") .. "\n" .. table.concat(lines, "\n"))
+  vim.notify("Copied with path")
+end, { range = true, desc = "Copy selection with file path" })

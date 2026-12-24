@@ -65,7 +65,7 @@ public partial class ProbeWindow
         if (line >= 1 && line <= document.LineCount) Editor.TextArea.TextView.Redraw(document.GetLineByNumber(line));
     }
 
-    /// Space vw, like the user's nvim ToggleTextWrap (TIL/neovimConfig/init.lua): off by default, wraps at word
+    /// Space vw, like the user's nvim ToggleTextWrap (neovimConfig/init.lua): off by default, wraps at word
     /// boundaries (linebreak) and keeps the indentation on wrapped rows (breakindent). j / k already move by screen rows.
     void ToggleWrap()
     {
