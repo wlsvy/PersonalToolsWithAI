@@ -3,6 +3,7 @@ import { clipMarkdown, appendMarkdown } from './features/clip-markdown/clip-mark
 import { openSummary, openSummaryPanel, fillSummary, stripLinkTitles, stripCitations } from './features/summarize/summarize.js';
 import { rememberClip } from './features/clip-history/clip-history.js';
 import { boldHighlights } from './features/highlight/bold.js';
+import { translate } from './features/lookup/translate.js';
 
 // 우클릭 메뉴 id → 제목, 실행 함수
 const MENUS = {
@@ -110,10 +111,15 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 // popup [사이드 패널 요약]은 패널을 열면 닫히므로 추출은 여기 맡긴다
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === 'summary-panel') fillSummary(msg.key, msg.tab);
   if (msg.type === 'clip-history') rememberClip(msg.text);
-  if (msg.type === 'hop-copy') copyText(msg.text).catch((e) => console.error('hop-copy', e));
+  if (msg.type === 'hop-copy' || msg.type === 'lookup-copy') copyText(msg.text).catch((e) => console.error(msg.type, e));
+  // 라벨 번역: content script는 페이지 CORS에 막혀 Google을 직접 못 부른다
+  if (msg.type === 'lookup') {
+    translate(msg.text).then((text) => sendResponse({ text }), (e) => sendResponse({ error: e.message }));
+    return true; // 비동기 응답
+  }
 });
 
 const HOST = 'com.personaltools.clip';
