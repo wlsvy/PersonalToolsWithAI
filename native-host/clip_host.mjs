@@ -134,11 +134,37 @@ ${question}
 </question>`;
 }
 
+// 인라인 편집(QuickChat 편집 모드). editor/core/ChatSupport.cs의 BuildEditInput을 줄인 것이다.
+export const editInput = ({ target = '', instruction }) => `<target>\n${target}\n</target>\n<instruction>\n${instruction}\n</instruction>`;
+
+// 원문에 없던 바깥 코드 펜스로 감싸 오면 벗긴다
+export function unwrapFence(reply, target = '') {
+  const m = reply.trim().match(/^```[^\n]*\n([\s\S]*?)\n```$/);
+  return m && !target.trimStart().startsWith('```') ? m[1] : reply.trim();
+}
+
+// editor/snippets.md(editor QuickChat과 같은 파일): "## [ask|edit] 이름" 아래가 지시문
+export function parseSnippets(md) {
+  const out = [];
+  for (const part of md.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split(/^## /m).slice(1)) {
+    const [header, ...body] = part.split('\n');
+    const prompt = body.join('\n').trim();
+    const [, tag, name] = header.trim().match(/^(?:\[(ask|edit)\]\s*)?(.*)$/i);
+    if (name && prompt) out.push({ name, prompt, mode: tag?.toLowerCase() ?? null });
+  }
+  return out;
+}
+
 function handle(msg) {
+  if (msg.action === 'snippets') {
+    const file = join(HERE, '..', 'editor', 'snippets.md');
+    return { ok: true, snippets: existsSync(file) ? parseSnippets(readFileSync(file, 'utf8')) : [] };
+  }
   const agent = msg.agent ?? 'claude'; // agent 없이 오는 예전 확장은 Claude
   if (msg.action === 'summary') return { ok: true, text: ask(agent, summaryPrompt(msg.url), msg.markdown) };
   if (msg.action === 'chat') return { ok: true, text: ask(agent, 'chat.md', chatInput(msg)) };
   if (msg.action === 'translate') return { ok: true, text: ask(agent, 'translate.md', msg.markdown) };
+  if (msg.action === 'edit') return { ok: true, text: unwrapFence(ask(agent, 'edit.md', editInput(msg)), msg.target) };
   if (msg.action === 'highlight') return { ok: true, text: ask(agent, 'highlight.md', msg.markdown) };
   return { ok: false, error: `unknown action: ${JSON.stringify(msg.action)}` };
 }

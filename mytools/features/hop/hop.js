@@ -1,5 +1,5 @@
-// 페이지에 주입된다(executeScript files). 화면에 보이는 본문 문장마다 라벨을 띄우고,
-// 라벨을 입력하면 그 문장을 선택 상태로 만든다 (nvim hop.nvim 방식).
+// 페이지에 주입된다(executeScript files). 화면에 보이는 본문 문단마다 라벨을 띄우고,
+// 라벨을 입력하면 그 문단 전체를 선택 상태로 만든다 (nvim hop.nvim 방식).
 // 같은 탭에 여러 번 주입되므로 최상위에 const/let을 쓰지 않는다 (재선언 오류).
 
 var HOP_KEYS = 'asdfghjklqweruiopzxcvnm';
@@ -18,15 +18,12 @@ function hopLabels(n) {
   return out;
 }
 
-// 문장의 [시작, 끝) 오프셋. 앞뒤 공백은 뺀다.
-function sentenceSpans(text) {
-  var spans = [];
-  for (var seg of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)) {
-    var lead = seg.segment.length - seg.segment.trimStart().length;
-    var body = seg.segment.trim();
-    if (body) spans.push([seg.index + lead, seg.index + lead + body.length]);
-  }
-  return spans;
+// 문단의 [시작, 끝) 오프셋. 앞뒤 공백은 뺀다. 빈 문단은 null.
+function paragraphSpan(text) {
+  var body = text.trim();
+  if (!body) return null;
+  var lead = text.length - text.trimStart().length;
+  return [lead, lead + body.length];
 }
 
 // 블록 안의 텍스트 노드들을 이어 붙인 문자열 기준 오프셋 → (노드, 노드 안 오프셋)
@@ -53,12 +50,12 @@ function hopTargets() {
     var walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     var nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
-    var text = nodes.map((n) => n.data).join('');
-    for (var [s, e] of sentenceSpans(text)) {
-      var range = hopRange(nodes, s, e);
-      var rect = range.getClientRects()[0];
-      if (rect && rect.top >= 0 && rect.top < vh && rect.left >= 0 && rect.left < vw) targets.push({ range, rect });
-    }
+    var span = paragraphSpan(nodes.map((n) => n.data).join(''));
+    if (!span) continue;
+    var range = hopRange(nodes, span[0], span[1]);
+    // 위가 화면 밖으로 나간 긴 문단은 보이는 첫 줄에 라벨을 단다
+    var rect = [...range.getClientRects()].find((q) => q.top >= 0 && q.top < vh && q.left >= 0 && q.left < vw);
+    if (rect) targets.push({ range, rect });
   }
   return targets;
 }

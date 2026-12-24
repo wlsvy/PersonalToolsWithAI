@@ -19,7 +19,7 @@ Status (2026-12-18): implemented with mitigations (user chose option 2 after the
 
 Prompts: `native-host/prompts/{summary,translate,chat}.md`, `sites/<host label>.md` override (`summaryPrompt` / `PromptFile`).
 
-mytools messages: `result/result.js` `ask(msg)` → `chrome.runtime.sendNativeMessage(HOST, msg)`; `msg.action` ∈ `summary|translate|chat`. Status text hardcodes "(sonnet)" (`result.js:85`). Manifest already has `storage`, `nativeMessaging`. No options page; popup = `popup/popup.html`.
+mytools messages: `result/result.js` `ask(msg)` → `chrome.runtime.sendNativeMessage(HOST, msg)`; `msg.action` ∈ `summary|translate|chat|highlight|edit|snippets`. Status text hardcodes "(sonnet)" (`result.js:85`). Manifest already has `storage`, `nativeMessaging`. No options page; popup = `popup/popup.html`.
 
 Desk settings: `rss/desktop/MainWindow.Settings.cs` record `_settings` (`with` updates, `SaveSettings()`); `Browser` ComboBox (`BrowserBox`) is the pattern to copy. `rss/desk` compiles `../desktop/*.cs`, so Summarizer is shared.
 

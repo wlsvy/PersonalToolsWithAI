@@ -38,7 +38,7 @@ const MENUS = {
     },
   },
   hop: {
-    title: '문장 골라 선택 (hop)',
+    title: '문단 골라 선택 (hop)',
     run: async (tab) => {
       tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['features/hop/hop.js'] });
@@ -66,6 +66,15 @@ const MENUS = {
     },
   },
   summary: { title: '요약·번역 (새 탭)', run: (tab) => openSummary(tab) },
+  shortcuts: {
+    title: '단축키 목록',
+    run: async (tab) => {
+      tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      const cmds = (await chrome.commands.getAll()).filter((c) => c.description);
+      const rows = [...cmds.map((c) => [c.shortcut || '(지정 안 됨)', c.description]), ...PAGE_KEYS];
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showShortcuts, args: [rows] });
+    },
+  },
   'summary-panel': {
     title: '요약·번역 (사이드 패널)',
     run: async (tab) => {
@@ -75,6 +84,43 @@ const MENUS = {
     },
   },
 };
+
+// content script가 페이지에서 직접 받는 키 (chrome.commands가 아니라 브라우저 설정에 안 보인다)
+const PAGE_KEYS = [
+  ['Alt+`', '라벨 번역 (선택한 글 · 포인터 밑 단어)'],
+  ['Ctrl+C', '라벨이 떠 있을 때 라벨 복사'],
+  ['Alt+1', 'QuickChat (질문 · 편집)'],
+];
+
+// 페이지에 주입된다: 단축키 표를 가운데에 띄우고, 아무 키나 클릭하면 닫는다
+function showShortcuts(rows) {
+  document.getElementById('mytools-shortcuts')?.remove();
+  const el = document.createElement('div');
+  el.id = 'mytools-shortcuts';
+  el.style.cssText = 'all:initial;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;'
+    + 'padding:14px 18px;border-radius:10px;background:#fff;color:#222;font:13px/1.8 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3)';
+  const mac = /Mac/.test(navigator.platform);
+  const key = (k) => (mac ? k.replace('Alt+', 'Option+').replace('Ctrl+C', 'Cmd+C') : k);
+  const table = document.createElement('table');
+  for (const [k, desc] of rows) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = key(k);
+    tr.insertCell().textContent = desc;
+    tr.cells[0].style.cssText = 'padding-right:16px;font-family:ui-monospace,monospace;white-space:nowrap';
+  }
+  const note = document.createElement('div');
+  note.textContent = '브라우저 단축키 바꾸기: edge://extensions/shortcuts (Chrome은 chrome://)';
+  note.style.cssText = 'margin-top:8px;color:#888;font-size:12px';
+  el.append(table, note);
+  document.documentElement.append(el);
+  const close = () => {
+    el.remove();
+    removeEventListener('keydown', close, true);
+    removeEventListener('mousedown', close, true);
+  };
+  addEventListener('keydown', close, true);
+  addEventListener('mousedown', close, true);
+}
 
 chrome.runtime.onInstalled.addListener(async () => {
   const keys = await shortcuts();
@@ -111,16 +157,32 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 // popup [사이드 패널 요약]은 패널을 열면 닫히므로 추출은 여기 맡긴다
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'summary-panel') fillSummary(msg.key, msg.tab);
   if (msg.type === 'clip-history') rememberClip(msg.text);
-  if (msg.type === 'hop-copy' || msg.type === 'lookup-copy') copyText(msg.text).catch((e) => console.error(msg.type, e));
+  if (msg.type === 'hop-copy' || msg.type === 'copy-text') copyText(msg.text).catch((e) => console.error(msg.type, e));
   // 라벨 번역: content script는 페이지 CORS에 막혀 Google을 직접 못 부른다
   if (msg.type === 'lookup') {
     translate(msg.text).then((text) => sendResponse({ text }), (e) => sendResponse({ error: e.message }));
     return true; // 비동기 응답
   }
+  if (msg.type === 'quick-chat' || msg.type === 'quick-chat-snippets') {
+    const run = msg.type === 'quick-chat' ? quickChat(msg, sender.tab) : chrome.runtime.sendNativeMessage(HOST, { action: 'snippets' });
+    run.then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
+    return true;
+  }
 });
+
+// QuickChat(features/quick-chat): 편집은 선택 글만, 질문은 선택 글이 없으면 페이지 본문을 맥락으로 보낸다
+async function quickChat({ mode, instruction, selection, history }, tab) {
+  const { agent = 'claude' } = await chrome.storage.local.get('agent');
+  if (mode === 'edit') return chrome.runtime.sendNativeMessage(HOST, { action: 'edit', target: selection, instruction, agent });
+  const markdown = selection || stripCitations(stripLinkTitles(await clipMarkdown(tab.id)));
+  if (!markdown) return { ok: false, error: '본문을 찾지 못했습니다. 글을 선택하고 다시 물어보세요.' };
+  return chrome.runtime.sendNativeMessage(HOST, {
+    action: 'chat', markdown: selection ? markdown : `# ${tab.title}\n\n${markdown}`, history, question: instruction, agent,
+  });
+}
 
 const HOST = 'com.personaltools.clip';
 

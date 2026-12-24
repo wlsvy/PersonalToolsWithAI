@@ -25,7 +25,7 @@
     },
     "hop": {
       "suggested_key": { "default": "Alt+Shift+H" },
-      "description": "문장 골라 선택 (hop)"
+      "description": "문단 골라 선택 (hop)"
     },
     "highlight": {
       "suggested_key": { "default": "Alt+Shift+K" },
@@ -52,7 +52,8 @@
         "features/text-expander/snippets.js",
         "features/text-expander/expander.js",
         "features/clip-history/capture.js",
-        "features/lookup/lookup.js"
+        "features/lookup/lookup.js",
+        "features/quick-chat/quick-chat.js"
       ]
     }
   ],

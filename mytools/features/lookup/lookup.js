@@ -104,7 +104,7 @@ addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyC' && lkTip.result) {
     e.preventDefault();
     e.stopPropagation();
-    chrome.runtime.sendMessage({ type: 'lookup-copy', text: lkTip.result }).catch(() => {});
+    chrome.runtime.sendMessage({ type: 'copy-text', text: lkTip.result }).catch(() => {});
     return;
   }
   lkClose();

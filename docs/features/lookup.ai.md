@@ -6,9 +6,9 @@
 
 | 파일 | 역할 |
 |---|---|
-| `mytools/features/lookup/lookup.js` | content script입니다. 포인터 위치를 따라가고, ``Alt+` ``(`e.code === 'Backquote'`)에서 선택 글 또는 포인터 밑 단어를 `{ type: 'lookup', text }`로 background에 보내 라벨을 그립니다. 라벨이 떠 있을 때 `Ctrl/Cmd+C`는 `{ type: 'lookup-copy', text }`를 보냅니다 |
+| `mytools/features/lookup/lookup.js` | content script입니다. 포인터 위치를 따라가고, ``Alt+` ``(`e.code === 'Backquote'`)에서 선택 글 또는 포인터 밑 단어를 `{ type: 'lookup', text }`로 background에 보내 라벨을 그립니다. 라벨이 떠 있을 때 `Ctrl/Cmd+C`는 `{ type: 'copy-text', text }`를 보냅니다 |
 | `mytools/features/lookup/translate.js` | `translate(text)`(fetch + 메모리 캐시), 순수 함수 `formatTranslation(json)`입니다 |
-| `mytools/background.js` | `lookup` 메시지에 `sendResponse({ text } | { error })`로 비동기 응답합니다. `lookup-copy`는 `copyText`로 복사합니다 |
+| `mytools/background.js` | `lookup` 메시지에 `sendResponse({ text } | { error })`로 비동기 응답합니다. `copy-text`는 `copyText`로 복사합니다 |
 
 ## 결정
 

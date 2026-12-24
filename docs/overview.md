@@ -35,9 +35,10 @@
 | 본문 Markdown 복사 | 페이지 본문만 Markdown으로 복사 | [clip-markdown.md](features/clip-markdown.md) | [clip-markdown.ai.md](features/clip-markdown.ai.md) |
 | 요약·번역 | 글 요약 → 원하면 전문 번역 | [summarize.md](features/summarize.md) | [summarize.ai.md](features/summarize.ai.md) |
 | 클립보드 기록 | 최근 복사한 텍스트 5개를 popup에서 다시 복사합니다 | [clip-history.md](features/clip-history.md) | [clip-history.ai.md](features/clip-history.ai.md) |
-| 문장 골라 선택 (hop) | `Alt+Shift+H` → 문장 라벨 입력 → 그 문장 선택 | [hop.md](features/hop.md) | [hop.ai.md](features/hop.ai.md) |
+| 문단 골라 선택 (hop) | `Alt+Shift+H` → 문단 라벨 입력 → 그 문단 전체 선택 | [hop.md](features/hop.md) | [hop.ai.md](features/hop.ai.md) |
 | 핵심 문장 형광펜 | `Alt+Shift+K` → AI가 고른 핵심 문장에 형광펜, 다시 누르면 지움. `Alt+Shift+Y` 본문 전문 복사(형광펜 부분 굵게) | [highlight.md](features/highlight.md) | [highlight.ai.md](features/highlight.ai.md) |
 | 라벨 번역 | ``Alt+` `` → 선택한 글 또는 포인터 밑 영어 단어의 번역을 포인터 옆 라벨로 | [lookup.md](features/lookup.md) | [lookup.ai.md](features/lookup.ai.md) |
+| QuickChat | `Alt+1` → 선택한 글·페이지에 질문, 입력창 글 AI 편집 (editor 스니펫 공유). 우클릭 "단축키 목록"으로 전체 단축키 확인 | [quick-chat.md](features/quick-chat.md) | [quick-chat.ai.md](features/quick-chat.ai.md) |
 
 ## 폴더 구조
 
@@ -58,6 +59,7 @@ mytools/                    # chrome://extensions 에서 이 폴더를 로드
     ├── hop/                # 주입 스크립트 (문장 라벨)
     ├── highlight/          # 주입 스크립트 (핵심 문장 형광펜)
     ├── lookup/             # content script (라벨 번역)
+    ├── quick-chat/         # content script (QuickChat)
     └── summarize/
 
 native-host/                # 확장 밖. Chrome이 실행하는 로컬 Node 스크립트
@@ -73,7 +75,7 @@ docs/
 | `activeTab`, `scripting` | 흑백, 본문 복사, hop, 형광펜 | 현재 탭에 스크립트 주입 |
 | `host_permissions: <all_urls>` | 요약 (popup 탭 목록), 라벨 번역 | 활성 탭이 아닌 탭에 주입, background에서 Google 번역 호출 |
 | `tabs` | 탭 목록, 요약 | 다른 탭의 제목·URL 읽기 |
-| `content_scripts: <all_urls>` | 텍스트 치환, 클립보드 기록, 라벨 번역 | 모든 페이지 입력·복사·단축키 감지 |
+| `content_scripts: <all_urls>` | 텍스트 치환, 클립보드 기록, 라벨 번역, QuickChat | 모든 페이지 입력·복사·단축키 감지 |
 | `clipboardRead`, `clipboardWrite`, `offscreen` | 텍스트 치환, 본문 복사, 클립보드 기록 | 클립보드 읽기·쓰기 |
 | `contextMenus` | 흑백, 본문 복사, 요약 | 우클릭 메뉴 |
 | `storage` | 요약, 클립보드 기록 | 결과 탭에 본문 넘기기, 복사 기록 보관 (`storage.session`, 메모리 전용) |
