@@ -8,6 +8,8 @@
 |---|---|
 | `mytools/features/clip-markdown/clip-markdown.js` | `export async function clipMarkdown(tabId)` → Markdown 문자열, 못 찾으면 `''`. `appendMarkdown(prev, md)` → 이어 붙이기 결과 문자열입니다 |
 | `mytools/features/clip-markdown/extract.js` | 페이지에 주입되는 `extractMarkdown()` |
+| `mytools/features/clip-markdown/pdf.js` | `pdfMarkdown(url, title)` (`globalThis.pdfMarkdown`으로도 노출), `pdfToMarkdown(data, title)`, 순수 함수 `pageText(items)` |
+| `mytools/features/clip-markdown/vendor/pdf.min.mjs`, `pdf.worker.min.mjs`, `cmaps/` | pdfjs-dist 6.5.438 (일반 빌드, Apache-2.0). cmaps는 한국어(`KSC*`, `UniKS-*`, `Adobe-Korea1-*`)만 |
 | `mytools/features/clip-markdown/vendor/Readability.js` | Mozilla Readability (본문 판별) |
 | `mytools/features/clip-markdown/vendor/turndown.js` | HTML → Markdown |
 | `mytools/popup/popup.js` | `#clip` / `#clip-append` 버튼 → `clip(append)` → `navigator.clipboard.readText/writeText` |
@@ -28,6 +30,14 @@
    - `TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })` → `# ${title}\n\n${markdown}`.
    - 재주입돼도 재선언 에러가 없도록 `extract.js` 최상위에는 function 선언만 둔다.
 
+## PDF
+
+1. PDF 탭에서도 주입은 되지만 문서가 `<embed>`뿐이라 결과가 `''`다. `clipMarkdown`은 빈 결과나 주입 실패면 탭 주소(`https?|file`)를 `pdfMarkdown`에 넘긴다.
+2. `pdfMarkdown`: `fetch(url, { credentials: 'include' })` → `content-type`에 `pdf`가 있거나 주소가 `.pdf`로 끝날 때만 읽고, 아니면 본문을 받지 않고 `''`.
+3. `getTextContent()` 조각을 `hasEOL`로 줄, 줄 간격(글자 높이의 1.6배 초과 또는 위로 되돌아감)으로 문단을 나눈다. 줄 끝에서 나뉜 영어 단어는 붙인다.
+- service worker: 동적 import와 Worker를 못 쓴다 → `background.js`가 `pdf.js`를 정적으로 부르고, `pdf.worker.min.mjs`를 import해 두면(`globalThis.pdfjsWorker`) 같은 스레드에서 돈다. popup은 필요할 때 `import('./pdf.js')`.
+- 형광펜은 PDF에 칠할 수 없어 `toggleHighlight`가 `document.contentType`을 보고 AI 호출 전에 그만둔다.
+
 ## 복사 경로
 
 - popup: popup이 포커스를 가진 문서라 `navigator.clipboard.writeText` 직접. 실패/빈 결과는 `#status`에 안내.
@@ -41,8 +51,7 @@
 
 - turndown은 링크 title을 `[text](url "title")`로 남긴다. 논문 참고문헌에서 크게 부푼다. 복사 기능은 그대로 두고, 요약 기능에서만 `stripLinkTitles()`로 지운다 ([summarize.ai.md](summarize.ai.md)).
 - vendor 파일은 수정하지 않는다. 버전을 올릴 땐 파일을 통째로 교체.
-- PDF 뷰어는 확장 페이지라 주입 불가.
 
 ## 테스트
 
-자동 테스트 없음 (페이지 DOM 필요). 확인: 일반 블로그, 네이버 블로그(iframe), 논문(Nature 등), 빈 페이지에서 popup 안내 문구.
+`node mytools/features/clip-markdown/pdf.test.mjs`(문단 나누기, 글꼴 없는 한글 PDF, 글자 없는 PDF). 페이지 추출은 DOM이 필요해 자동 테스트가 없다. 확인: PDF(주소에 `.pdf`가 없는 arXiv 포함), 일반 블로그, 네이버 블로그(iframe), 논문(Nature 등), 빈 페이지에서 popup 안내 문구.

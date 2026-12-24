@@ -1,5 +1,6 @@
 import { toggleGrayscale } from './features/grayscale/grayscale.js';
 import { clipMarkdown, appendMarkdown } from './features/clip-markdown/clip-markdown.js';
+import './features/clip-markdown/pdf.js'; // PDF 탭용: globalThis.pdfMarkdown
 import { openSummary, openSummaryPanel, fillSummary, stripLinkTitles, stripCitations } from './features/summarize/summarize.js';
 import { rememberClip } from './features/clip-history/clip-history.js';
 import { boldHighlights } from './features/highlight/bold.js';
@@ -192,6 +193,8 @@ async function toggleHighlight(tab) {
   const run = async (func, ...args) => (await chrome.scripting.executeScript({ target, func, args }))[0].result;
   await chrome.scripting.executeScript({ target, files: ['features/highlight/highlight.js'] });
   if (await run(() => hlClear())) return;
+  // PDF 뷰어 안의 글에는 칠할 수 없으니 AI를 부르기 전에 그만둔다
+  if (await run(() => document.contentType === 'application/pdf')) return run((t) => hlToast(t), 'PDF에는 형광펜을 칠할 수 없습니다.');
   const key = `hl:${tab.url}`;
   let { [key]: lines } = await chrome.storage.session.get(key);
   if (!lines) {

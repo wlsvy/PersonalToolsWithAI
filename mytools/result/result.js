@@ -72,7 +72,7 @@ async function loadDoc() {
     const { [key]: stored } = await chrome.storage.session.get(key);
     if (stored) return stored;
     setStatus('본문 추출 중…', true);
-    return await Promise.race([arrived, new Promise((r) => setTimeout(r, 15000))]);
+    return await Promise.race([arrived, new Promise((r) => setTimeout(r, 60000))]);
   } finally {
     chrome.storage.onChanged.removeListener(onChanged);
   }

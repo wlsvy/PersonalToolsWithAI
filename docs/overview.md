@@ -54,7 +54,7 @@ mytools/                    # chrome://extensions 에서 이 폴더를 로드
     ├── grayscale/
     ├── tab-list/
     ├── text-expander/      # content script
-    ├── clip-markdown/      # (+ vendor/: Readability, turndown)
+    ├── clip-markdown/      # (+ vendor/: Readability, turndown, pdf.js)
     ├── clip-history/       # content script (copy/cut 감지)
     ├── hop/                # 주입 스크립트 (문장 라벨)
     ├── highlight/          # 주입 스크립트 (핵심 문장 형광펜)
