@@ -58,17 +58,33 @@ public static class Keywords
     // ASCII letters/digits only: "AI반도체" still matches "AI".
     static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c);
 
+    /// "## @name" sections are variables, not groups: "{@name}" inside a regex keyword becomes (?:item|item|…).
+    /// Plain items are literal; "/pattern/" items go in as is. A keyword naming an unknown variable is skipped.
     public static List<Group> Parse(IEnumerable<string> lines)
     {
-        var groups = new List<Group>();
+        var sections = new List<Group>();
         foreach (var raw in lines)
         {
             var line = raw.Trim();
-            if (line.StartsWith("## ")) groups.Add(new(line[3..].Trim(), []));
-            else if (groups.Count > 0 && (line.StartsWith("- ") || line.StartsWith("* ")) && line[2..].Trim() is { Length: > 0 } w)
-                if (w.Trim('`') is var k && (!IsRegex(k) || ValidRegex(k))) groups[^1].Words.Add(k); // a broken regex is skipped
+            if (line.StartsWith("## ")) sections.Add(new(line[3..].Trim(), []));
+            else if (sections.Count > 0 && (line.StartsWith("- ") || line.StartsWith("* ")) && line[2..].Trim() is { Length: > 0 } w)
+                sections[^1].Words.Add(w.Trim('`'));
         }
-        return [.. groups.Where(g => g.Name != "" && g.Words.Count > 0)];
+        var vars = sections.Where(s => s.Name.StartsWith('@')).ToDictionary(s => s.Name, s =>
+            "(?:" + string.Join("|", s.Words.Select(w => IsRegex(w) ? w[1..^1] : Regex.Escape(w))) + ")");
+        var groups = new List<Group>();
+        foreach (var s in sections.Where(s => s.Name is { Length: > 0 } n && n[0] != '@'))
+        {
+            var words = new List<string>();
+            foreach (var w in s.Words)
+            {
+                var k = IsRegex(w) ? Regex.Replace(w, @"\{(@[^{}]+)\}", m => vars.GetValueOrDefault(m.Groups[1].Value, m.Value)) : w;
+                if (IsRegex(k) && (k.Contains("{@") || !ValidRegex(k))) continue; // unknown variable or broken regex
+                words.Add(k);
+            }
+            if (words.Count > 0) groups.Add(new(s.Name, words));
+        }
+        return groups;
     }
 
     /// The file in the nearest folder up from the app (rss/ when run from the repo's bin), else next to the settings file.
