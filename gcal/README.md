@@ -17,7 +17,7 @@ Google Calendar(이번 주 일정), Gmail(받은편지함 최근 100개, 읽은 
 dotnet run --project gcal/desktop
 ```
 
-처음 실행하면 브라우저가 열려 권한을 묻습니다. 허용하면 토큰이 `%LOCALAPPDATA%\gcal-desktop\token\`에 저장되어 다음부터는 바로 열립니다. 계정을 바꾸려면 이 폴더를 지웁니다.
+처음 실행하면 브라우저가 열려 권한을 묻습니다. 허용하면 토큰이 `%LOCALAPPDATA%\gcal-desktop\token\`(macOS는 `~/Library/Application Support/gcal-desktop/token/`)에 저장되어 다음부터는 바로 열립니다. 토큰이 만료되거나 철회되면 자동으로 기존 토큰을 비우고 브라우저 재로그인을 띄우며, 다른 계정으로 바꾸려면 이 폴더를 직접 지웁니다.
 
 권한 범위: 캘린더는 읽기 전용(`calendar.readonly`), 할 일은 읽기·쓰기(`tasks`), 메일은 읽음 표시·휴지통 이동(`gmail.modify`). 메일 삭제는 휴지통으로 옮기는 것이고 30일 뒤 Gmail이 비웁니다.
 

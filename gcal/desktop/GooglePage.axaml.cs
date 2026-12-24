@@ -173,7 +173,10 @@ public partial class GooglePage : UserControl
         {
             Notify("로그인 중… (처음이면 브라우저에서 허용해 주세요)", seconds: 180);
             using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            _api = await GoogleApi.SignIn(cts.Token);
+            var api = await GoogleApi.SignIn(cts.Token);
+            api.Reauthenticating = () => Dispatcher.UIThread.Post(
+                () => Notify("토큰이 만료되어 다시 로그인합니다… (브라우저에서 허용해 주세요)", seconds: 180));
+            _api = api;
         }
         var events = _api.Events(7, CancellationToken.None);
         var tasks = _api.Tasks(CancellationToken.None);

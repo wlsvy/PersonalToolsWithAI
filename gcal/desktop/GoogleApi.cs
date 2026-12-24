@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Calendar.v3;
 using Google.Apis.Gmail.v1;
 using Google.Apis.Gmail.v1.Data;
@@ -25,6 +26,8 @@ public sealed record MailRow(string Id, string ThreadId, string From, string Fro
 public sealed class GoogleApi
 {
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "gcal-desktop");
+    static readonly string TokenDir = Path.Combine(Dir, "token");
+    static readonly TimeSpan SignInTimeout = TimeSpan.FromMinutes(3);
     const string SecretFile = "client_secret.json";
     const string TaskList = "@default";
     // Token store key. ponytail: bump it whenever Scopes change so the next run asks for consent again
@@ -33,11 +36,18 @@ public sealed class GoogleApi
     static readonly string[] Scopes = [CalendarService.Scope.CalendarReadonly, TasksService.Scope.Tasks, GmailService.Scope.GmailModify];
     static readonly CultureInfo Ko = CultureInfo.GetCultureInfo("ko-KR");
 
-    readonly CalendarService _calendar;
-    readonly TasksService _tasks;
-    readonly GmailService _gmail;
+    readonly SemaphoreSlim _authLock = new(1, 1);
+    int _generation;
+    CalendarService _calendar = null!;
+    TasksService _tasks = null!;
+    GmailService _gmail = null!;
 
-    GoogleApi(UserCredential credential)
+    /// Fired right before opening the browser when an existing token expires or is revoked mid-session.
+    public Action? Reauthenticating { get; set; }
+
+    GoogleApi(UserCredential credential) => SetCredential(credential);
+
+    void SetCredential(UserCredential credential)
     {
         var init = new BaseClientService.Initializer { HttpClientInitializer = credential, ApplicationName = "gcal-desktop" };
         _calendar = new CalendarService(init);
@@ -45,14 +55,74 @@ public sealed class GoogleApi
         _gmail = new GmailService(init);
     }
 
-    /// First run opens the browser for consent; later runs reuse the stored refresh token.
-    public static async Task<GoogleApi> SignIn(CancellationToken ct)
+    /// First run opens the browser for consent; later runs reuse the stored refresh token, or clear it and re-prompt
+    /// automatically if the refresh token expired (e.g. 7-day Testing consent screen) or was revoked (`invalid_grant`).
+    public static async Task<GoogleApi> SignIn(CancellationToken ct) =>
+        new(await Authorize(ct, clearFirst: false));
+
+    static async Task<UserCredential> Authorize(CancellationToken ct, bool clearFirst)
     {
         var path = SecretPath() ?? throw new FileNotFoundException($"OAuth 클라이언트 파일 {SecretFile}을 프로젝트 폴더(.csproj 옆)에 두세요.");
         var secrets = (await GoogleClientSecrets.FromFileAsync(path, ct)).Secrets;
-        var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-            secrets, Scopes, TokenUser, ct, new FileDataStore(Path.Combine(Dir, "token"), true));
-        return new GoogleApi(credential);
+        var store = new FileDataStore(TokenDir, true);
+        if (clearFirst) await store.ClearAsync();
+        var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(secrets, Scopes, TokenUser, ct, store);
+        if (!clearFirst && credential.Token.IsStale)
+        {
+            try
+            {
+                if (!await credential.RefreshTokenAsync(ct))
+                    return await Authorize(ct, clearFirst: true);
+            }
+            catch (Exception ex) when (IsTokenExpired(ex))
+            {
+                return await Authorize(ct, clearFirst: true);
+            }
+        }
+        return credential;
+    }
+
+    internal static bool IsTokenExpired(Exception ex) => ex switch
+    {
+        TokenResponseException t => t.Error?.Error is "invalid_grant" or "unauthorized_client",
+        Google.GoogleApiException { HttpStatusCode: HttpStatusCode.Unauthorized } => true,
+        AggregateException a => a.InnerExceptions.Any(IsTokenExpired),
+        _ => ex.InnerException != null && IsTokenExpired(ex.InnerException),
+    };
+
+    async Task<T> Call<T>(Func<Task<T>> work, CancellationToken ct)
+    {
+        var gen = Volatile.Read(ref _generation);
+        try
+        {
+            return await work();
+        }
+        catch (Exception ex) when (IsTokenExpired(ex))
+        {
+            await Reauthorize(gen, ct);
+            return await work();
+        }
+    }
+
+    Task CallVoid(Func<Task> work, CancellationToken ct) =>
+        Call(async () => { await work(); return 0; }, ct);
+
+    async Task Reauthorize(int failedGen, CancellationToken ct)
+    {
+        await _authLock.WaitAsync(ct);
+        try
+        {
+            if (_generation != failedGen) return; // a concurrent call already signed in again
+            Reauthenticating?.Invoke();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(SignInTimeout);
+            SetCredential(await Authorize(cts.Token, clearFirst: true));
+            Interlocked.Increment(ref _generation);
+        }
+        finally
+        {
+            _authLock.Release();
+        }
     }
 
     static string? SecretPath()
@@ -64,7 +134,7 @@ public sealed class GoogleApi
     }
 
     /// Primary calendar, today 00:00 through the next `days` days, one flat list (selectable like tasks) labelled by local date.
-    public async Task<List<EventRow>> Events(int days, CancellationToken ct)
+    public Task<List<EventRow>> Events(int days, CancellationToken ct) => Call(async () =>
     {
         var from = DateTimeOffset.Now.Date;
         var req = _calendar.Events.List("primary");
@@ -85,7 +155,7 @@ public sealed class GoogleApi
             .GroupBy(x => x.Day)
             .SelectMany(g => g.Select((x, i) => new EventRow(i == 0 ? g.Key.ToString("M/d (ddd)", Ko) : null, x.Time, x.Title, x.Location)))
             .ToList();
-    }
+    }, ct);
 
     static readonly Regex MdLink = new(@"\[[^\]]*\]\((https?://[^\s)]+)\)");
     static readonly Regex BareUrl = new(@"https?://[!-~]+"); // printable ASCII: stops at spaces and Korean ("…/c에서")
@@ -105,7 +175,7 @@ public sealed class GoogleApi
     }
 
     /// Open tasks of the default list: overdue first (oldest due first), then the list's own order.
-    public async Task<List<TaskRow>> Tasks(CancellationToken ct)
+    public Task<List<TaskRow>> Tasks(CancellationToken ct) => Call(async () =>
     {
         var req = _tasks.Tasks.List(TaskList);
         req.ShowCompleted = false;
@@ -119,7 +189,7 @@ public sealed class GoogleApi
             .ThenBy(x => x.Task.Position, StringComparer.Ordinal)
             .Select(x => new TaskRow(x.Task.Id, x.Task.Title ?? "", x.Due?.ToString("M/d", Ko), x.Group == 0))
             .ToList();
-    }
+    }, ct);
 
     /// Sort group: 0 overdue, 1 due today or no due date, 2 due later (bottom).
     internal static int DueGroup(DateTime? due, DateTime today) => due < today ? 0 : due > today ? 2 : 1;
@@ -128,14 +198,17 @@ public sealed class GoogleApi
     internal static DateTime? DueDate(string? due) =>
         due == null ? null : DateTimeOffset.Parse(due, CultureInfo.InvariantCulture).UtcDateTime.Date;
 
-    public Task AddTask(string title, CancellationToken ct) => _tasks.Tasks.Insert(new GTask { Title = title }, TaskList).ExecuteAsync(ct);
+    public Task AddTask(string title, CancellationToken ct) =>
+        CallVoid(() => _tasks.Tasks.Insert(new GTask { Title = title }, TaskList).ExecuteAsync(ct), ct);
 
-    public Task Complete(string id, CancellationToken ct) => _tasks.Tasks.Patch(new GTask { Status = "completed" }, TaskList, id).ExecuteAsync(ct);
+    public Task Complete(string id, CancellationToken ct) =>
+        CallVoid(() => _tasks.Tasks.Patch(new GTask { Status = "completed" }, TaskList, id).ExecuteAsync(ct), ct);
 
     /// Latest inbox messages, read and unread, newest first.
-    public async Task<List<MailRow>> Mails(int count, CancellationToken ct)
+    public Task<List<MailRow>> Mails(int count, CancellationToken ct) => Call(async () =>
     {
-        var req = _gmail.Users.Messages.List("me");
+        var gmail = _gmail;
+        var req = gmail.Users.Messages.List("me");
         req.LabelIds = "INBOX";
         req.MaxResults = count;
         var ids = (await req.ExecuteAsync(ct)).Messages ?? [];
@@ -143,13 +216,13 @@ public sealed class GoogleApi
         var messages = new Message[ids.Count];
         await Parallel.ForEachAsync(Enumerable.Range(0, ids.Count), new ParallelOptions { MaxDegreeOfParallelism = 10, CancellationToken = ct }, async (i, token) =>
         {
-            var get = _gmail.Users.Messages.Get("me", ids[i].Id);
+            var get = gmail.Users.Messages.Get("me", ids[i].Id);
             get.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Metadata;
             get.MetadataHeaders = new[] { "From", "Subject" };
             messages[i] = await get.ExecuteAsync(token);
         });
         return messages.Select(ToRow).ToList();
-    }
+    }, ct);
 
     static MailRow ToRow(Message m)
     {
@@ -176,6 +249,9 @@ public sealed class GoogleApi
         System.Diagnostics.Debug.Assert(LinkIn("(https://en.wikipedia.org/wiki/A_(b))") == "https://en.wikipedia.org/wiki/A_(b)");
         System.Diagnostics.Debug.Assert(LinkIn("https://a.b/c에서 보기") == "https://a.b/c");
         System.Diagnostics.Debug.Assert(LinkIn("링크 없음 [글](없음)") == null);
+        System.Diagnostics.Debug.Assert(IsTokenExpired(new TokenResponseException(new TokenErrorResponse { Error = "invalid_grant" })));
+        System.Diagnostics.Debug.Assert(IsTokenExpired(new AggregateException(new TokenResponseException(new TokenErrorResponse { Error = "unauthorized_client" }))));
+        System.Diagnostics.Debug.Assert(!IsTokenExpired(new TokenResponseException(new TokenErrorResponse { Error = "invalid_client" })));
     }
 
     /// "Name <a@b.c>" → Name; a bare address stays as is.
@@ -187,14 +263,14 @@ public sealed class GoogleApi
     }
 
     /// Plain-text body: the text/plain part if any, else the text/html part with tags stripped.
-    public async Task<string> Body(string id, CancellationToken ct)
+    public Task<string> Body(string id, CancellationToken ct) => Call(async () =>
     {
         var get = _gmail.Users.Messages.Get("me", id);
         get.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
         var parts = Flatten((await get.ExecuteAsync(ct)).Payload).Where(p => p.Body?.Data != null).ToList();
         if (parts.FirstOrDefault(p => p.MimeType == "text/plain") is { } plain) return Decode(plain).Trim();
         return parts.FirstOrDefault(p => p.MimeType == "text/html") is { } html ? HtmlToText(Decode(html)) : "(본문 없음)";
-    }
+    }, ct);
 
     static IEnumerable<MessagePart> Flatten(MessagePart p) => [p, .. (p.Parts ?? []).SelectMany(Flatten)];
 
@@ -225,12 +301,19 @@ public sealed class GoogleApi
         var body = new BatchModifyMessagesRequest { Ids = ids.ToList() };
         if (read) body.RemoveLabelIds = ["UNREAD"];
         else body.AddLabelIds = ["UNREAD"];
-        return _gmail.Users.Messages.BatchModify(body, "me").ExecuteAsync(ct);
+        return CallVoid(() => _gmail.Users.Messages.BatchModify(body, "me").ExecuteAsync(ct), ct);
     }
 
     /// Moves to Trash (Gmail empties it after 30 days), 10 at a time. batchDelete would skip the Trash and
     /// needs the full mail.google.com scope.
-    public Task Trash(IEnumerable<string> ids, CancellationToken ct) =>
-        Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 10, CancellationToken = ct },
-            async (id, token) => await _gmail.Users.Messages.Trash("me", id).ExecuteAsync(token));
+    public Task Trash(IEnumerable<string> ids, CancellationToken ct)
+    {
+        var list = ids.ToList();
+        return CallVoid(() =>
+        {
+            var gmail = _gmail;
+            return Parallel.ForEachAsync(list, new ParallelOptions { MaxDegreeOfParallelism = 10, CancellationToken = ct },
+                async (id, token) => await gmail.Users.Messages.Trash("me", id).ExecuteAsync(token));
+        }, ct);
+    }
 }
