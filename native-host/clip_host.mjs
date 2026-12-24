@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -87,7 +87,10 @@ function ask(agentName, prompt, text) {
   if (!agent) throw new Error(`unknown agent: ${JSON.stringify(agentName)}`);
   const bin = findBin(agent.bin);
   if (!bin) throw new Error(`${agent.bin} CLI를 찾지 못했습니다.`);
-  const promptText = readFileSync(join(HERE, 'prompts', prompt), 'utf8');
+  // prompts/examples/<같은 이름>이 있으면 뒤에 붙인다 (사용자가 고친 예시)
+  const examples = join(HERE, 'prompts', 'examples', basename(prompt));
+  const promptText = readFileSync(join(HERE, 'prompts', prompt), 'utf8')
+    + (existsSync(examples) ? `\n\n${readFileSync(examples, 'utf8')}` : '');
   // cwd를 임시 폴더로: 이 저장소의 CLAUDE.md/.claude가 읽히지 않게
   const r = spawnSync(bin, agent.args(promptText),
     { input: agent.input(promptText, text), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, cwd: tmpdir() });
@@ -136,6 +139,7 @@ function handle(msg) {
   if (msg.action === 'summary') return { ok: true, text: ask(agent, summaryPrompt(msg.url), msg.markdown) };
   if (msg.action === 'chat') return { ok: true, text: ask(agent, 'chat.md', chatInput(msg)) };
   if (msg.action === 'translate') return { ok: true, text: ask(agent, 'translate.md', msg.markdown) };
+  if (msg.action === 'highlight') return { ok: true, text: ask(agent, 'highlight.md', msg.markdown) };
   return { ok: false, error: `unknown action: ${JSON.stringify(msg.action)}` };
 }
 

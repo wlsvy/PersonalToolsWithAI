@@ -32,7 +32,7 @@ partial class MainWindow
             EntryMeta.Text = string.Join(" · ", new[] { full.Author, item.Meta.Split(" · ")[^1] }.Where(s => s != ""));
             var site = Sites.For(full);
             var body = site?.IgnoreFeedBody == true ? "" : Html.ToText(full.Content ?? "");
-            EntryBody.Text = _readerText = body;
+            SetBody(_readerText = body);
             ShowComments(site?.Comments != null);
             // Representative image above the text, decoded larger than the list thumbnail.
             EntryImage.Source = null;
@@ -64,17 +64,74 @@ partial class MainWindow
     {
         if (body.Length >= ThinChars || full.Url == "" || site?.NoArticle?.Invoke(full) == true)
         {
-            if (body == "" && item.Dto.Image == "" && site?.Comments == null) EntryBody.Text = "(본문 없음 — 링크 열기로 확인하세요)";
+            if (body == "" && item.Dto.Image == "" && site?.Comments == null) SetBody("(본문 없음 — 링크 열기로 확인하세요)");
             return;
         }
-        EntryBody.Text = Join(body, "원문을 불러오는 중…");
+        SetBody(Join(body, "원문을 불러오는 중…"));
         string article;
         try { article = Html.ToText(await _api!.Article(item.Dto.Id)); }
         catch (Exception e) { article = "(원문을 가져오지 못했습니다: " + e.Message + ")"; }
         if (_current != item) return;
         _readerText = Join(body, article == "" ? "(원문에서 본문을 찾지 못했습니다)" : article);
-        EntryBody.Text = _readerText;
+        SetBody(_readerText);
     }
+
+    /// Entries whose highlight was turned off with H this session; saved highlights show by default.
+    readonly HashSet<long> _highlightOff = [];
+    readonly HashSet<long> _highlighting = [];
+    bool _highlighted;
+
+    /// Reader text, painted with the current entry's saved highlight. Text is set first so EntryBody.Text
+    /// (hop, selection) keeps the same string the runs spell out.
+    void SetBody(string text)
+    {
+        EntryBody.Text = text;
+        _highlighted = false;
+        if (_current is not { } item || _highlightOff.Contains(item.Dto.Id)
+            || Summarizer.Cached(item.Dto.Id, Summarizer.Highlight) is not { } lines) return;
+        var ranges = Highlight.Ranges(text, lines);
+        if (ranges.Count == 0) return;
+        EntryBody.Inlines = Highlight.Runs(text, ranges);
+        _highlighted = true;
+    }
+
+    /// H: paint the key sentences (claude picks them once, then they're cached), or take the paint off.
+    async Task ToggleHighlight()
+    {
+        if (_current is not { } item || !Reader.IsVisible) return;
+        var id = item.Dto.Id;
+        if (_highlighted)
+        {
+            _highlightOff.Add(id);
+            SetBody(EntryBody.Text ?? "");
+            return;
+        }
+        _highlightOff.Remove(id);
+        if (Summarizer.Cached(id, Summarizer.Highlight) == null)
+        {
+            if (!_highlighting.Add(id)) return;
+            Status.Text = $"{Summarizer.Label(Summarizer.Agent)}가 형광펜 칠할 문장을 고르는 중…";
+            try
+            {
+                // ponytail: picks from what's loaded now; pressed before the article arrives, it sees the feed body only.
+                await Summarizer.Run(Summarizer.Highlight, id, item.Dto.Url, $"# {item.Title}\n\n{_readerText}");
+            }
+            catch (Exception ex)
+            {
+                if (_current == item) Status.Text = "형광펜을 칠하지 못했습니다: " + ex.Message;
+                return;
+            }
+            finally { _highlighting.Remove(id); }
+        }
+        if (_current != item) return;
+        SetBody(EntryBody.Text ?? "");
+        Status.Text = _highlighted ? "" : "고른 문장을 본문에서 찾지 못했습니다.";
+    }
+
+    /// yh: the whole body, highlights in **bold**; null when nothing is painted.
+    string? HighlightedMarkdown() =>
+        _highlighted && _current is { } item && Summarizer.Cached(item.Dto.Id, Summarizer.Highlight) is { } lines
+            && EntryBody.Text is { } text ? Highlight.Markdown(text, Highlight.Ranges(text, lines)) : null;
 
     static string Join(string a, string b) => a == "" ? b : a + "\n\n" + b;
 

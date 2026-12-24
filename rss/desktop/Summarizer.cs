@@ -12,7 +12,8 @@ public static class Summarizer
     static readonly string CacheDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "rss-desktop", "summaries");
 
-    public const string Summary = "summary", Translation = "translation";
+    public const string Summary = "summary", Translation = "translation", Highlight = "highlight";
+    /// Kinds shown in the panel; Highlight paints the reader body instead.
     public static readonly string[] Kinds = [Summary, Translation];
 
     /// Active profile ("" = default). Entry ids restart per server DB, so each profile keeps its own cache folder.
@@ -22,7 +23,7 @@ public static class Summarizer
     {
         var dir = Profile == "" ? CacheDir
             : Path.Combine(CacheDir, string.Concat(Profile.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)));
-        return Path.Combine(dir, kind == Summary ? $"{id}.md" : $"{id}.ko.md");
+        return Path.Combine(dir, kind switch { Summary => $"{id}.md", Translation => $"{id}.ko.md", _ => $"{id}.{kind}.md" });
     }
 
     /// Deletes saved summaries/translations older than maxAge (by when they were made), across all profiles.
@@ -68,7 +69,11 @@ public static class Summarizer
     {
         var dir = PromptDir() ?? throw new InvalidOperationException("native-host/prompts/summary.md를 찾지 못했습니다.");
         var cachePath = CachePath(id, kind); // fixed now, so switching profiles mid-run can't misfile the result
-        var summary = await Call(await File.ReadAllTextAsync(kind == Summary ? PromptFile(dir, url) : Path.Combine(dir, "translate.md")), text);
+        var prompt = kind switch { Summary => PromptFile(dir, url), Translation => Path.Combine(dir, "translate.md"), _ => Path.Combine(dir, kind + ".md") };
+        // prompts/examples/<same name> (the user's corrected picks) goes after the prompt when present.
+        var examples = Path.Combine(dir, "examples", Path.GetFileName(prompt));
+        var system = await File.ReadAllTextAsync(prompt) + (File.Exists(examples) ? "\n\n" + await File.ReadAllTextAsync(examples) : "");
+        var summary = await Call(system, text);
         Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
         await File.WriteAllTextAsync(cachePath, summary);
         return summary;

@@ -1,7 +1,8 @@
 import { toggleGrayscale } from './features/grayscale/grayscale.js';
 import { clipMarkdown, appendMarkdown } from './features/clip-markdown/clip-markdown.js';
-import { openSummary, openSummaryPanel, fillSummary } from './features/summarize/summarize.js';
+import { openSummary, openSummaryPanel, fillSummary, stripLinkTitles, stripCitations } from './features/summarize/summarize.js';
 import { rememberClip } from './features/clip-history/clip-history.js';
+import { boldHighlights } from './features/highlight/bold.js';
 
 // 우클릭 메뉴 id → 제목, 실행 함수
 const MENUS = {
@@ -40,6 +41,27 @@ const MENUS = {
     run: async (tab) => {
       tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['features/hop/hop.js'] });
+    },
+  },
+  highlight: {
+    title: '핵심 문장 형광펜 켜기·끄기',
+    run: async (tab) => {
+      tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      await toggleHighlight(tab);
+    },
+  },
+  'highlight-copy': {
+    title: '본문 복사 (형광펜 부분 굵게)',
+    run: async (tab) => {
+      tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      const target = { tabId: tab.id };
+      await chrome.scripting.executeScript({ target, files: ['features/highlight/highlight.js'] });
+      const [{ result: painted }] = await chrome.scripting.executeScript({ target, func: () => CSS.highlights.has(HL_NAME) });
+      const key = `hl:${tab.url}`;
+      const { [key]: lines } = await chrome.storage.session.get(key);
+      const md = painted && lines ? await clipMarkdown(tab.id) : '';
+      if (md) await copyText(boldHighlights(md, lines));
+      await chrome.scripting.executeScript({ target, func: (t) => hlToast(t), args: [md ? '본문을 복사했습니다 (형광펜 부분 굵게).' : '칠해진 형광펜이 없습니다.'] });
     },
   },
   summary: { title: '요약·번역 (새 탭)', run: (tab) => openSummary(tab) },
@@ -93,6 +115,36 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'clip-history') rememberClip(msg.text);
   if (msg.type === 'hop-copy') copyText(msg.text).catch((e) => console.error('hop-copy', e));
 });
+
+const HOST = 'com.personaltools.clip';
+
+// 칠해져 있으면 지우고, 아니면 AI가 고른 문장을 칠한다. 고른 문장은 URL별로 storage.session에 둔다(브라우저 닫으면 사라짐).
+async function toggleHighlight(tab) {
+  const target = { tabId: tab.id };
+  const run = async (func, ...args) => (await chrome.scripting.executeScript({ target, func, args }))[0].result;
+  await chrome.scripting.executeScript({ target, files: ['features/highlight/highlight.js'] });
+  if (await run(() => hlClear())) return;
+  const key = `hl:${tab.url}`;
+  let { [key]: lines } = await chrome.storage.session.get(key);
+  if (!lines) {
+    const { agent = 'claude' } = await chrome.storage.local.get('agent');
+    const label = { claude: 'Claude', antigravity: 'Antigravity' }[agent] ?? agent;
+    await run((t) => hlToast(t, 0), `${label}가 형광펜 칠할 문장을 고르는 중… (보통 10~30초)`);
+    const markdown = stripCitations(stripLinkTitles(await clipMarkdown(tab.id)));
+    if (!markdown) return run((t) => hlToast(t), '본문을 찾지 못했습니다.');
+    let res;
+    try {
+      res = await chrome.runtime.sendNativeMessage(HOST, { action: 'highlight', markdown: `# ${tab.title}\n\n${markdown}`, agent });
+    } catch (e) {
+      res = { ok: false, error: e.message };
+    }
+    if (!res?.ok) return run((t) => hlToast(t, 6000), `형광펜을 칠하지 못했습니다: ${res?.error ?? '응답 없음'}`);
+    lines = res.text;
+    await chrome.storage.session.set({ [key]: lines });
+  }
+  const n = await run((l) => hlPaint(l), lines);
+  await run((t) => hlToast(t), n ? `형광펜 ${n}곳` : '고른 문장을 페이지에서 찾지 못했습니다.');
+}
 
 // service worker에는 navigator.clipboard가 없어 offscreen 문서에서 쓴다
 async function copyText(text, { append = false } = {}) {

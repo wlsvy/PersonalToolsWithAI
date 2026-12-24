@@ -27,6 +27,14 @@
       "suggested_key": { "default": "Alt+Shift+H" },
       "description": "문장 골라 선택 (hop)"
     },
+    "highlight": {
+      "suggested_key": { "default": "Alt+Shift+K" },
+      "description": "핵심 문장 형광펜 켜기·끄기"
+    },
+    "highlight-copy": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "본문 복사 (형광펜 부분 굵게)"
+    },
     "copy-tab-urls": {
       "description": "선택한 탭 URL 복사"
     }

@@ -34,6 +34,7 @@ partial class MainWindow
         new("r", "새로고침", () => OnRefresh(null, new RoutedEventArgs())),
         new("S", "요약", async () => await RunAi(Summarizer.Summary)),
         new("T", "본문 번역", async () => await RunAi(Summarizer.Translation)),
+        new("H", "핵심 문장 형광펜 켜기·끄기", async () => await ToggleHighlight()),
         // Needs the pointer over the text or a selection, both gone once the palette has focus.
         new("t", "선택 범위·커서 밑 단어 번역", TranslateHere, InPalette: false),
         // Need the selection too; the palette (`A`'s list) is opened by A itself.
@@ -44,6 +45,7 @@ partial class MainWindow
         new("ym", "마크다운 링크 복사", () => OnCopyMarkdownLink(null, new RoutedEventArgs())),
         new("yb", "본문 복사", async () => await CopyText(_current == null ? null : _readerText, "본문")),
         new("ys", "요약문 복사", async () => await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Summary), "요약문")),
+        new("yh", "본문 복사 (형광펜 부분 굵게)", async () => await CopyText(HighlightedMarkdown(), "형광펜 본문")),
         new("yt", "번역문 복사", async () => await CopyText(_current == null ? null : Summarizer.Cached(_current.Dto.Id, Summarizer.Translation), "번역문")),
         // The label closes when the palette opens, so keyboard only.
         new("yl", "번역 라벨 복사", async () => await CopyText(_tipResult, "번역 라벨"), InPalette: false),
