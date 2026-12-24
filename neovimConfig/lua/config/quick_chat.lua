@@ -25,23 +25,24 @@ function M.parse_snippets(md)
     return vim.tbl_filter(function(s) return s.prompt ~= "" end, out)
 end
 
--- {selection}·{clipboard}를 한 번에 바꾼다(넣은 글 안의 토큰은 다시 바꾸지 않는다). 비어 있으면 토큰을 그대로 둔다.
-function M.expand(template, selection, clipboard)
-    local values = { selection = selection, clipboard = clipboard }
+-- {selection}·{clipboard}·{buffer}를 한 번에 바꾼다(넣은 글 안의 토큰은 다시 바꾸지 않는다). 비어 있으면 토큰을 그대로 둔다.
+function M.expand(template, values)
     return (template:gsub("{(%l+)}", function(k)
         local v = values[k]
         return v and v ~= "" and v or nil
     end))
 end
 
--- 시스템 클립보드까지 읽어 토큰을 바꾼다. {clipboard}가 필요한데 비어 있으면 알리고 nil
-local function fill(template, selection)
+-- 시스템 클립보드와 buf 전체를 읽어 토큰을 바꾼다. {clipboard}가 필요한데 비어 있으면 알리고 nil
+local function fill(template, selection, buf)
     local clip = vim.fn.getreg("+")
     if template:find("{clipboard}", 1, true) and clip == "" then
         vim.notify("클립보드가 비어 있습니다.", vim.log.levels.WARN)
         return nil
     end
-    return M.expand(template, selection, clip)
+    -- 이어서 질문하는 사이 원래 버퍼가 닫혔으면 {buffer}는 그대로 남는다
+    local text = vim.api.nvim_buf_is_valid(buf) and table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n") or nil
+    return M.expand(template, { selection = selection, clipboard = clip, buffer = text })
 end
 
 -- 원문에 없던 바깥 코드 펜스로 감싸 오면 벗긴다
@@ -198,7 +199,7 @@ local function open_panel()
         local wo = { winhighlight = "NormalFloat:SnacksInputNormal,FloatBorder:PopupClaude" }
         Snacks.input({ prompt = "이어서 질문", win = { wo = wo } }, function(q)
             if not q or vim.trim(q) == "" or not vim.api.nvim_buf_is_valid(c.buf) then return end
-            local question = fill(q, c.selection)
+            local question = fill(q, c.selection, c.source)
             if question then send(q, question) end
         end)
     end, "이어서 질문")
@@ -234,7 +235,7 @@ function M.ask(t, label, instruction)
         open_panel()
     end
     chat.context = "<context>\n" .. parts .. "\n</context>"
-    chat.selection = t.text -- 이어서 질문할 때 {selection}에 넣는다
+    chat.selection, chat.source = t.text, t.buf -- 이어서 질문할 때 {selection}·{buffer}에 넣는다
     send(label, instruction)
 end
 
@@ -281,7 +282,7 @@ function M.open(mode)
     local all = read_sections("snippets.md")
 
     local function run(s)
-        local instruction = fill(s.prompt, t.text)
+        local instruction = fill(s.prompt, t.text, t.buf)
         if not instruction then return end
         if (s.mode or mode) == "edit" then M.edit(t, instruction) else M.ask(t, s.name, instruction) end
     end
