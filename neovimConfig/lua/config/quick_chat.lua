@@ -34,6 +34,16 @@ function M.expand(template, selection, clipboard)
     end))
 end
 
+-- 시스템 클립보드까지 읽어 토큰을 바꾼다. {clipboard}가 필요한데 비어 있으면 알리고 nil
+local function fill(template, selection)
+    local clip = vim.fn.getreg("+")
+    if template:find("{clipboard}", 1, true) and clip == "" then
+        vim.notify("클립보드가 비어 있습니다.", vim.log.levels.WARN)
+        return nil
+    end
+    return M.expand(template, selection, clip)
+end
+
 -- 원문에 없던 바깥 코드 펜스로 감싸 오면 벗긴다
 function M.unwrap(reply, target)
     if vim.startswith(vim.trim(target), "```") then return reply end
@@ -187,7 +197,9 @@ local function open_panel()
         -- snacks가 입력할 때마다 창 옵션을 다시 넣으므로 색은 설정으로 넘긴다
         local wo = { winhighlight = "NormalFloat:SnacksInputNormal,FloatBorder:PopupClaude" }
         Snacks.input({ prompt = "이어서 질문", win = { wo = wo } }, function(q)
-            if q and vim.trim(q) ~= "" and vim.api.nvim_buf_is_valid(c.buf) then send(q, q) end
+            if not q or vim.trim(q) == "" or not vim.api.nvim_buf_is_valid(c.buf) then return end
+            local question = fill(q, c.selection)
+            if question then send(q, question) end
         end)
     end, "이어서 질문")
     -- 닫으면 답하던 claude도 끝낸다
@@ -222,6 +234,7 @@ function M.ask(t, label, instruction)
         open_panel()
     end
     chat.context = "<context>\n" .. parts .. "\n</context>"
+    chat.selection = t.text -- 이어서 질문할 때 {selection}에 넣는다
     send(label, instruction)
 end
 
@@ -268,11 +281,8 @@ function M.open(mode)
     local all = read_sections("snippets.md")
 
     local function run(s)
-        local clip = vim.fn.getreg("+")
-        if s.prompt:find("{clipboard}", 1, true) and clip == "" then
-            return vim.notify("클립보드가 비어 있습니다.", vim.log.levels.WARN)
-        end
-        local instruction = M.expand(s.prompt, t.text, clip)
+        local instruction = fill(s.prompt, t.text)
+        if not instruction then return end
         if (s.mode or mode) == "edit" then M.edit(t, instruction) else M.ask(t, s.name, instruction) end
     end
     local function direct(picker)
