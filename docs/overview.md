@@ -36,7 +36,7 @@
 | 요약·번역 | 글 요약 → 원하면 전문 번역 | [summarize.md](features/summarize.md) | [summarize.ai.md](features/summarize.ai.md) |
 | 클립보드 기록 | 최근 복사한 텍스트 5개를 popup에서 다시 복사합니다 | [clip-history.md](features/clip-history.md) | [clip-history.ai.md](features/clip-history.ai.md) |
 | 문장 골라 선택 (hop) | `Alt+Shift+H` → 문장 라벨 입력 → 그 문장 선택 | [hop.md](features/hop.md) | [hop.ai.md](features/hop.ai.md) |
-| 핵심 문장 형광펜 | `Alt+Shift+K` → AI가 고른 핵심 문장에 형광펜, 다시 누르면 지움. `Alt+Shift+L` 본문 전문 복사(형광펜 부분 굵게) | [highlight.md](features/highlight.md) | [highlight.ai.md](features/highlight.ai.md) |
+| 핵심 문장 형광펜 | `Alt+Shift+K` → AI가 고른 핵심 문장에 형광펜, 다시 누르면 지움. `Alt+Shift+Y` 본문 전문 복사(형광펜 부분 굵게) | [highlight.md](features/highlight.md) | [highlight.ai.md](features/highlight.ai.md) |
 
 ## 폴더 구조
 

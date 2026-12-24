@@ -10,7 +10,7 @@
 | `mytools/features/highlight/highlight.test.mjs` | `vm`으로 읽어 `hlKey`·`hlFind` 검사, `bold.js`의 `boldHighlights` 검사 |
 | `mytools/features/highlight/bold.js` | 모듈. `boldHighlights(md, lines)`: 본문 Markdown 전문에 형광펜 부분 `**` |
 | `mytools/background.js` | `MENUS.highlight` → `toggleHighlight(tab)`; `MENUS['highlight-copy']` → `boldHighlights(clipMarkdown)` → `copyText` |
-| `mytools/manifest.json` | `commands.highlight` 기본 `Alt+Shift+K`, `commands.highlight-copy` 기본 `Alt+Shift+L` |
+| `mytools/manifest.json` | `commands.highlight` 기본 `Alt+Shift+K`, `commands.highlight-copy` 기본 `Alt+Shift+Y` |
 | `native-host/clip_host.mjs` | `action: 'highlight'` → `ask(agent, 'highlight.md', markdown)` |
 | `native-host/prompts/highlight.md` | 원문 그대로 한 줄에 한 문장, 3~5개. RSS 데스크톱(`rss/desktop/Highlight.cs`)과 같은 프롬프트 |
 
