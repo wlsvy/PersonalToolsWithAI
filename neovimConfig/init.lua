@@ -111,6 +111,7 @@ require("lazy").setup({
 
 require("git_local_changes")
 require("config.highlights")
+require("config.tabline")
 require("config.translate")
 require("config.quick_chat")
 

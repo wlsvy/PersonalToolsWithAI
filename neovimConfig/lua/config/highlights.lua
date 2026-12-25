@@ -12,9 +12,67 @@ local function apply()
     local function hl(name, opts) vim.api.nvim_set_hl(0, name, opts) end
     for name, color in pairs(POPUP) do hl(name, { fg = color, bold = true }) end
 
-    hl("QuickChatBar", { fg = "#FFFFFF", bg = POPUP.PopupClaude, bold = true })
-    hl("QuickChatQuestionTag", { fg = "#FFFFFF", bg = "#1E66F5", bold = true })
-    hl("QuickChatQuestion", { bg = light and "#DCE7FD" or "#26324D" })
+    -- Pill 뱃지(…) 팔레트: 채도 낮은 연한 파스텔 바탕 + 원래 테두리/포인트 색 글자
+    local claude     = light and POPUP.PopupClaude or "#F29B76"
+    local claude_bg  = light and "#FCE8E1" or "#3E2A27"
+    local ask        = light and "#1E66F5" or "#89B4FA"
+    local ask_bg     = light and "#D8E6FF" or "#263452"
+    local edit       = light and "#8839EF" or "#CBA6F7"
+    local edit_bg    = light and "#EFE3FD" or "#352A4D"
+    local direct     = light and "#179299" or "#94E2D5"
+    local direct_bg  = light and "#D7F2F2" or "#223B3D"
+    local err        = light and "#D20F39" or "#F38BA8"
+    local err_bg     = light and "#FCE0E6" or "#422632"
+    local chip_bg    = light and "#E6E9EF" or "#313244"
+    local chip_fg    = light and "#4C4F69" or "#CDD6F4"
+    local q_bg       = light and "#F0F2F6" or "#252736"
+    local bar_bg     = light and "#EAECEF" or "#181825"
+    local tab_bg     = light and "#E4E7EE" or "#181825"
+    local tab_sel_bg = light and "#1E66F5" or "#89B4FA"
+    local tab_sel_fg = light and "#FFFFFF" or "#181825"
+
+    local function pill(name, bg, fg, outer_bg, no_bold)
+        hl(name, { fg = fg, bg = bg, bold = not no_bold })
+        hl(name .. "Cap", { fg = bg, bg = outer_bg })
+    end
+
+    pill("QuickChatClaude", claude_bg, claude)
+    pill("QuickChatAsk", ask_bg, ask)
+    pill("QuickChatEdit", edit_bg, edit)
+    pill("QuickChatDirect", direct_bg, direct)
+    pill("QuickChatErr", err_bg, err)
+    pill("QuickChatChip", chip_bg, chip_fg, nil, true)
+
+    -- 질문 줄은 은은한 중성 톤 띠(q_bg)로 깔아 연한 파랑 '질문' 알약이 묻히지 않고 또렷이 보이게 한다
+    hl("QuickChatQuestion", { fg = light and "#1E293B" or "#E2E8F0", bg = q_bg, bold = true })
+    hl("QuickChatAskQCap", { fg = ask_bg, bg = q_bg })
+    pill("QuickChatCtx", light and "#E1E5EE" or "#34374C", chip_fg, q_bg, true)
+    hl("QuickChatQMeta", { fg = light and "#64748B" or "#94A3B8", bg = q_bg })
+
+    -- 좌측 대화 그래프(statuscolumn) 및 부가 정보
+    hl("QuickChatGraphSpine", { fg = ask, bold = true })
+    hl("QuickChatGraphClaude", { fg = claude, bold = true })
+    hl("QuickChatGraphErr", { fg = err, bold = true })
+    hl("QuickChatGraphIdle", { fg = light and "#9CA0B0" or "#6C7086" })
+    hl("QuickChatMeta", { fg = light and "#7C7F93" or "#7F849C" })
+    hl("QuickChatEditTarget", { bg = light and "#EFE4FD" or "#33264A" })
+
+    -- 패널 상단 Winbar: 사선 브랜드 탭() + 상태 알약 + 단축키 강조
+    hl("QuickChatBar", { fg = light and "#FFFFFF" or "#181825", bg = claude, bold = true })
+    hl("QuickChatWinSlope", { fg = claude, bg = bar_bg })
+    hl("QuickChatWinBar", { fg = light and "#5C5F77" or "#9399B2", bg = bar_bg })
+    hl("QuickChatWinKey", { fg = claude, bg = bar_bg, bold = true })
+    pill("QuickChatWinChip", light and "#DCE0E8" or "#313244", chip_fg, bar_bg)
+    pill("QuickChatWinRun", ask_bg, ask, bar_bg)
+
+    -- 상단 Neovim 탭바: 파랑 활성 알약 탭 + 주황 수정 점(●) + 은은한 비활성 탭 트랙
+    hl("TabLineFill", { fg = light and "#7C7F93" or "#6C7086", bg = tab_bg })
+    hl("TabLine", { fg = light and "#5C5F77" or "#9399B2", bg = tab_bg })
+    hl("TabLineSep", { fg = light and "#C8CDD8" or "#313244", bg = tab_bg })
+    hl("TabLineMod", { fg = claude, bg = tab_bg, bold = true })
+    pill("TabLineSel", tab_sel_bg, tab_sel_fg, tab_bg)
+    hl("TabLineSelMod", { fg = light and "#FFE082" or "#D9532F", bg = tab_sel_bg, bold = true })
+    pill("TabLineMore", light and "#D5DAE4" or "#313244", light and "#4C4F69" or "#CDD6F4", tab_bg)
 
     -- 형광펜: 원래 굵은 글씨 색에 배경만 더한다. 끄면 테마 기본값으로 돌아간다
     local bg = M.marker and (light and "#FFF176" or "#665C00") or nil

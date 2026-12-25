@@ -1,11 +1,49 @@
 -- QuickChat: claude CLI에 묻거나(<leader>Aq) 글을 고친다(<leader>Ae). PersonalToolsWithAI editor의 QuickChat과 같은 기능.
---   질문: 선택 범위(없으면 현재 버퍼)를 맥락으로 묻고 답을 우측 패널에 띄운다. 패널이 열려 있으면 그 아래에 이어진다. 패널에서 i 이어서 질문, y 답 복사, q 닫기(대화도 비운다).
+--   질문: 선택 범위(없으면 현재 버퍼)를 맥락으로 묻고 답을 우측 패널에 띄운다. 패널이 열려 있으면 그 아래에 그래프 줄기로 이어진다.
+--         패널에서 i 이어서 질문, y 답 복사(커서 턴), Y 전체 대화 복사, [[/]] 턴 이동, <C-c> 응답 취소, q 닫기(대화도 비운다).
 --   편집: 선택 범위를 결과로 바꾼다. 선택이 없으면 커서 뒤에 넣는다. u 한 번으로 되돌린다.
 -- 시스템 프롬프트는 nvim 설정 폴더의 quick_chat_prompts.md, 스니펫은 snippets.md(저장소의 Config/snippets.md. editor·웹 확장도 같은 파일을 쓴다). 목록에 없는 지시는 그대로 입력해 맨 아래 "직접 지시"로 실행한다(<C-g>는 바로 직접 지시).
 local M = {}
 
 local popup = require("config.highlights")
 local ns = vim.api.nvim_create_namespace("quick_chat")
+
+-- Nerd Font Powerline Extra(반원·사선) 및 아이콘 글리프
+local L_CAP, R_CAP, SLOPE = "\u{e0b6}", "\u{e0b4}", "\u{e0b8}" --   
+local ICON = {
+    ask = "\u{f0625}",       -- 󰘥
+    edit = "\u{f03eb}",      -- 󰏫
+    direct = "\u{f0311}",    -- 󰌑
+    claude = "\u{2726}",     -- ✦
+    err = "\u{f0159}",       -- 󰅙
+    cancel = "\u{f073a}",    -- 󰜺
+    selection = "\u{f0485}", -- 󰒅
+    clipboard = "\u{f014c}", -- 󰅌
+    buffer = "\u{f0214}",    -- 󰈔
+}
+local TOKENS = {
+    { key = "selection", icon = ICON.selection },
+    { key = "clipboard", icon = ICON.clipboard },
+    { key = "buffer",    icon = ICON.buffer },
+}
+
+-- extmark·Snacks.picker 공용 알약 뱃지( + 본문 + ) 조각 생성
+local function pill(text, body_hl, cap_hl)
+    cap_hl = cap_hl or (body_hl .. "Cap")
+    return { { L_CAP, cap_hl }, { text, body_hl }, { R_CAP, cap_hl } }
+end
+
+local function shorten(s, max_chars)
+    if vim.fn.strchars(s) <= max_chars then return s end
+    return vim.fn.strcharpart(s, 0, max_chars - 1) .. "…"
+end
+
+local function stop_timer(timer)
+    if timer and not timer:is_closing() then
+        timer:stop()
+        timer:close()
+    end
+end
 
 -- "## [ask|edit] 이름" 아래가 지시문
 function M.parse_snippets(md)
@@ -99,6 +137,17 @@ local function capture()
     return t
 end
 
+-- 캡처한 대상의 요약 꼬리표(파일명:줄범위 또는 버퍼명)
+local function target_summary(t, for_edit)
+    local fname = t.name ~= "" and shorten(t.name, 22) or nil
+    if t.text ~= "" then
+        local range = t.srow == t.erow and tostring(t.srow + 1) or ("%d-%d"):format(t.srow + 1, t.erow + 1)
+        return fname and (fname .. ":" .. range) or ("선택 %d줄"):format(t.erow - t.srow + 1), true
+    end
+    if for_edit then return (fname and (fname .. " · ") or "") .. "커서 삽입", false end
+    return fname or "현재 버퍼", false
+end
+
 local function run_claude(mode, input, cb)
     local prompt
     for _, p in ipairs(read_sections("quick_chat_prompts.md")) do
@@ -118,9 +167,70 @@ local function run_claude(mode, input, cb)
     cb(nil, "claude CLI를 실행하지 못했습니다: " .. proc)
 end
 
--- ---- 답 패널 ----
+-- ---- 답 패널 (2레인 대화 그래프 + Pill 뱃지) ----
 
 local chat -- 열려 있는 패널. 하나만 두고 새 질문은 아래에 이어 붙인다
+
+-- 좌측 statuscolumn에 2레인(파란 세션 줄기 + 주황 답변 가지) 커밋 그래프 스타일 타임라인을 그린다.
+-- 버퍼 본문과 분리되어 있어 줄바꿈(wrap)된 문단에서도 선이 끊기지 않고, 복사할 때 기호가 섞이지 않는다.
+function M._statuscol()
+    local c = chat
+    if not (c and #c.turns > 0) then return "     " end
+    local row, vnum = vim.v.lnum - 1, vim.v.virtnum
+    if row == c.prompt_row then
+        return vnum == 0 and "%#QuickChatGraphIdle# ○   %*" or "     "
+    end
+    for _, t in ipairs(c.turns) do
+        if row >= t.q_row and row <= t.merge_row then
+            local br = (t.state == "error" or t.state == "cancelled") and "QuickChatGraphErr" or "QuickChatGraphClaude"
+            if row == t.q_row then
+                local dot = vnum == 0 and (t.idx == #c.turns and "◉" or "●") or "│"
+                return "%#QuickChatGraphSpine# " .. dot .. "   %*"
+            elseif row == t.branch_row then
+                return vnum == 0 and ("%#QuickChatGraphSpine# ├%#" .. br .. "#─╮ %*") or ("%#QuickChatGraphSpine# │ %#" .. br .. "#│ %*")
+            elseif row == t.claude_row then
+                local dot = vnum == 0 and (t.state == "pending" and "○" or "●") or "│"
+                return "%#QuickChatGraphSpine# │ %#" .. br .. "#" .. dot .. " %*"
+            elseif row <= t.ans_end then
+                return "%#QuickChatGraphSpine# │ %#" .. br .. "#│ %*"
+            else -- t.merge_row
+                if t.state == "pending" then
+                    return vnum == 0 and ("%#QuickChatGraphIdle# ○ %#" .. br .. "#╰─%*") or "     "
+                end
+                return vnum == 0 and ("%#QuickChatGraphSpine# ├%#" .. br .. "#─╯ %*") or ("%#QuickChatGraphSpine# │   %*")
+            end
+        end
+    end
+    return "%#QuickChatGraphSpine# │   %*"
+end
+
+local function update_winbar(c)
+    if not (c and vim.api.nvim_win_is_valid(c.win)) then return end
+    local w = vim.api.nvim_win_get_width(c.win)
+    local brand = ("%%#QuickChatBar# %s QuickChat %%#QuickChatWinSlope#%s%%#QuickChatWinBar# "):format(ICON.claude, SLOPE)
+    local status = ""
+    local keys
+    if c.proc and #c.turns > 0 then
+        local sec = (vim.uv.hrtime() - c.turns[#c.turns].started) / 1e9
+        status = ("%%#QuickChatWinRunCap#%s%%#QuickChatWinRun# %s %.1fs %%#QuickChatWinRunCap#%s"):format(
+            L_CAP, Snacks.util.spinner(), sec, R_CAP
+        )
+        keys = "%#QuickChatWinKey#<C-c>%#QuickChatWinBar# 취소  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
+    else
+        if #c.turns > 0 then
+            status = ("%%#QuickChatWinChipCap#%s%%#QuickChatWinChip# ● %d턴 %%#QuickChatWinChipCap#%s"):format(L_CAP, #c.turns, R_CAP)
+        end
+        if w >= 64 then
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#y/Y%#QuickChatWinBar# 복사  "
+                .. "%#QuickChatWinKey#[[ ]]%#QuickChatWinBar# 이동  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
+        elseif w >= 46 then
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#y%#QuickChatWinBar# 복사  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
+        else
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar#·%#QuickChatWinKey#y%#QuickChatWinBar#·%#QuickChatWinKey#q%#QuickChatWinBar# "
+        end
+    end
+    vim.wo[c.win][0].winbar = brand .. status .. "%#QuickChatWinBar#%<%=" .. keys
+end
 
 local function set_lines(first, last, lines)
     vim.bo[chat.buf].modifiable = true
@@ -135,51 +245,191 @@ local function scroll_to(row)
     vim.api.nvim_win_call(chat.win, function() vim.cmd("normal! zt") end)
 end
 
--- label은 패널에 보일 짧은 질문, question은 실제로 보내는 글
-local function send(label, question)
-    local c = chat
-    local turns = vim.tbl_map(function(t) return ("<q>%s</q>\n<a>%s</a>"):format(t.q, t.a) end, c.history)
-    local input = ("%s\n<history>\n%s\n</history>\n<question>\n%s\n</question>"):format(c.context, table.concat(turns, "\n"), question)
-
-    -- 질문 줄은 파란 띠, 답은 주황 "Claude" 표시 아래에 둔다. 표시는 가상 텍스트라 복사에 섞이지 않는다
-    local first = not c.asked
-    c.asked = true
-    local row = first and 0 or vim.api.nvim_buf_line_count(c.buf) + 1
-    local lines = { (label:gsub("\n.*", " …")), "", "", "답하는 중…" }
-    if not first then table.insert(lines, 1, "") end
-    set_lines(first and 0 or -1, -1, lines)
-    vim.api.nvim_buf_set_extmark(c.buf, ns, row, 0, {
-        line_hl_group = "QuickChatQuestion", virt_text = { { " 질문 ", "QuickChatQuestionTag" }, { " " } }, virt_text_pos = "inline",
+-- Claude 상태 알약 뱃지를 현재 상태(대기·완료·취소·오류)에 맞춰 갱신한다
+local function draw_claude_badge(c, turn)
+    if not vim.api.nvim_buf_is_valid(c.buf) then return end
+    local sec = turn.elapsed or ((vim.uv.hrtime() - turn.started) / 1e9)
+    local chunks, meta
+    if turn.state == "pending" then
+        chunks = pill((" %s Claude "):format(Snacks.util.spinner()), "QuickChatClaude")
+        meta = ("  생각 중… %.1fs"):format(sec)
+    elseif turn.state == "done" then
+        chunks = pill((" %s Claude "):format(ICON.claude), "QuickChatClaude")
+        meta = ("  %.1fs"):format(sec)
+    elseif turn.state == "cancelled" then
+        chunks = pill((" %s 취소됨 "):format(ICON.cancel), "QuickChatErr")
+        meta = ("  %.1fs"):format(sec)
+    else
+        chunks = pill((" %s 오류 "):format(ICON.err), "QuickChatErr")
+        meta = ("  %.1fs"):format(sec)
+    end
+    chunks[#chunks + 1] = { meta, "QuickChatMeta" }
+    turn.claude_mark = vim.api.nvim_buf_set_extmark(c.buf, ns, turn.claude_row, 0, {
+        id = turn.claude_mark, virt_text = chunks, virt_text_pos = "overlay",
     })
-    vim.api.nvim_buf_set_extmark(c.buf, ns, row + 2, 0, { virt_text = { { " Claude ", "QuickChatBar" } }, virt_text_pos = "overlay" })
-    scroll_to(row)
+end
 
-    c.proc = run_claude("ask", input, function(text, err)
-        c.proc = nil
-        if not vim.api.nvim_buf_is_valid(c.buf) then return end
-        set_lines(row + 3, -1, vim.split(text or ("실패: " .. err), "\n"))
+-- label은 패널에 보일 짧은 질문, question은 실제로 보내는 글, ctx_badge는 새 맥락이 잡혔을 때 우측에 띄울 파일·범위 알약
+local function send(label, question, ctx_badge)
+    local c = chat
+    local history_xml = vim.tbl_map(function(t) return ("<q>%s</q>\n<a>%s</a>"):format(t.q, t.a) end, c.history)
+    local input = ("%s\n<history>\n%s\n</history>\n<question>\n%s\n</question>"):format(c.context, table.concat(history_xml, "\n"), question)
+
+    local first = #c.turns == 0
+    if c.prompt_mark then
+        pcall(vim.api.nvim_buf_del_extmark, c.buf, ns, c.prompt_mark)
+        c.prompt_mark = nil
+    end
+    c.prompt_row = nil
+
+    -- 이전 턴의 마지막 빈 줄(prompt_row였던 줄)이 자연스럽게 턴 사이 연결 줄기(│)가 되고 그 아래에 새 턴을 붙인다
+    local q_row = first and 0 or vim.api.nvim_buf_line_count(c.buf)
+    local clean_label = (label:gsub("\n.*", " …"))
+    set_lines(first and 0 or -1, -1, { clean_label, "", "", "", "" })
+
+    local turn = {
+        idx = #c.turns + 1,
+        question = question,
+        label = clean_label,
+        ctx_badge = ctx_badge,
+        time = os.date("%H:%M"),
+        started = vim.uv.hrtime(),
+        state = "pending",
+        q_row = q_row,
+        branch_row = q_row + 1,
+        claude_row = q_row + 2,
+        ans_start = q_row + 3,
+        ans_end = q_row + 3,
+        merge_row = q_row + 4,
+    }
+    c.turns[#c.turns + 1] = turn
+
+    -- 질문 줄: 좌측 알약(󰘥 질문) + 우측 맥락 파일 알약·시각. 가상 텍스트라 복사에 섞이지 않는다
+    local q_tag = turn.idx > 1 and (" %s 질문 #%d "):format(ICON.ask, turn.idx) or (" %s 질문 "):format(ICON.ask)
+    local left_vt = pill(q_tag, "QuickChatAsk", "QuickChatAskQCap")
+    left_vt[#left_vt + 1] = { "  ", "QuickChatQuestion" }
+    vim.api.nvim_buf_set_extmark(c.buf, ns, q_row, 0, {
+        line_hl_group = "QuickChatQuestion", virt_text = left_vt, virt_text_pos = "inline",
+    })
+
+    local right_vt = {}
+    if ctx_badge then
+        vim.list_extend(right_vt, pill(" " .. ctx_badge .. " ", "QuickChatCtx", "QuickChatCtxCap"))
+        right_vt[#right_vt + 1] = { "  " .. turn.time .. " ", "QuickChatQMeta" }
+    else
+        right_vt[#right_vt + 1] = { " " .. turn.time .. " ", "QuickChatQMeta" }
+    end
+    vim.api.nvim_buf_set_extmark(c.buf, ns, q_row, 0, {
+        virt_text = right_vt, virt_text_pos = "right_align",
+    })
+
+    draw_claude_badge(c, turn)
+    turn.wait_mark = vim.api.nvim_buf_set_extmark(c.buf, ns, turn.ans_start, 0, {
+        virt_text = { { "응답을 기다리고 있습니다… (<C-c> 취소)", "Comment" } }, virt_text_pos = "overlay",
+    })
+    update_winbar(c)
+    scroll_to(q_row)
+
+    local done = false
+    local function finish(state, body)
+        if done then return end
+        done = true
+        stop_timer(c.timer)
+        c.timer, c.proc, c.cancel = nil, nil, nil
+        if c ~= chat or not vim.api.nvim_buf_is_valid(c.buf) then return end
+
+        if turn.wait_mark then
+            pcall(vim.api.nvim_buf_del_extmark, c.buf, ns, turn.wait_mark)
+            turn.wait_mark = nil
+        end
+
+        turn.state = state
+        turn.elapsed = (vim.uv.hrtime() - turn.started) / 1e9
+        local ans_lines = vim.split(body, "\n")
+        turn.ans_end = turn.ans_start + #ans_lines - 1
+        turn.merge_row = turn.ans_end + 1
+        c.prompt_row = turn.merge_row + 1
+        vim.list_extend(ans_lines, { "", "" }) -- merge_row(├─╯) + prompt_row(○)
+        set_lines(turn.ans_start, -1, ans_lines)
+
+        draw_claude_badge(c, turn)
+        c.prompt_mark = vim.api.nvim_buf_set_extmark(c.buf, ns, c.prompt_row, 0, {
+            virt_text = { { "i 질문 · y/Y 복사 · [[ ]] 이동 · q 닫기", "QuickChatMeta" } },
+            virt_text_pos = "overlay",
+        })
+        update_winbar(c)
+        scroll_to(q_row)
+    end
+
+    c.timer = vim.uv.new_timer()
+    c.timer:start(80, 80, vim.schedule_wrap(function()
+        if done or c ~= chat or not vim.api.nvim_buf_is_valid(c.buf) then return stop_timer(c.timer) end
+        draw_claude_badge(c, turn)
+        update_winbar(c)
+    end))
+
+    local proc
+    c.cancel = function()
+        if proc then pcall(function() proc:kill("sigterm") end) end
+        finish("cancelled", "_(요청을 취소했습니다)_")
+    end
+    proc = run_claude("ask", input, function(text, err)
+        if done then return end
         if text then
+            turn.answer = text
             c.answer = text
             table.insert(c.history, { q = question, a = text })
+            finish("done", text)
+        else
+            finish("error", "실패: " .. err)
         end
-        scroll_to(row)
     end)
+    if not done then c.proc = proc end
+end
+
+-- 커서가 놓인 위치에 해당하는 턴을 찾는다
+local function turn_at_cursor(c)
+    if not vim.api.nvim_win_is_valid(c.win) then return c.turns[#c.turns] end
+    local crow = vim.api.nvim_win_get_cursor(c.win)[1] - 1
+    local hit
+    for _, t in ipairs(c.turns) do
+        if crow >= t.q_row then hit = t end
+    end
+    return hit or c.turns[#c.turns]
+end
+
+local function jump_turn(c, delta)
+    if #c.turns == 0 or not vim.api.nvim_win_is_valid(c.win) then return end
+    local crow = vim.api.nvim_win_get_cursor(c.win)[1] - 1
+    local target
+    if delta < 0 then
+        for i = #c.turns, 1, -1 do
+            if c.turns[i].q_row < crow then target = c.turns[i]; break end
+        end
+    else
+        for i = 1, #c.turns do
+            if c.turns[i].q_row > crow then target = c.turns[i]; break end
+        end
+    end
+    if target then scroll_to(target.q_row) end
 end
 
 local function open_panel()
-    local c = { history = {}, buf = vim.api.nvim_create_buf(false, true) }
+    local c = { history = {}, turns = {}, buf = vim.api.nvim_create_buf(false, true) }
     chat = c
     vim.bo[c.buf].bufhidden = "wipe"
-    c.win = vim.api.nvim_open_win(c.buf, true, { split = "right", win = -1, width = math.floor(vim.o.columns * 0.4) })
+    c.win = vim.api.nvim_open_win(c.buf, true, { split = "right", win = -1, width = math.floor(vim.o.columns * 0.42) })
     vim.bo[c.buf].filetype = "markdown"
     vim.bo[c.buf].modifiable = false
     local wo = vim.wo[c.win][0] -- [0]: 이 버퍼에만. 창에 다른 버퍼가 오면 원래 설정으로 돌아간다
     wo.wrap, wo.linebreak = true, true
     wo.number, wo.relativenumber = false, false
     wo.signcolumn, wo.foldcolumn = "no", "0"
+    wo.fillchars = "eob: "
+    wo.statuscolumn = "%!v:lua.require('config.quick_chat')._statuscol()"
     wo.winfixwidth, wo.winfixbuf = true, true
-    wo.winbar = " QuickChat%=i 이어서 질문 · y 답 복사 · q 닫기 "
-    wo.winhighlight = "WinBar:QuickChatBar,WinBarNC:QuickChatBar"
+    wo.winhighlight = "WinBar:QuickChatWinBar,WinBarNC:QuickChatWinBar"
+    update_winbar(c)
 
     local function map(key, fn, desc) vim.keymap.set("n", key, fn, { buffer = c.buf, nowait = true, desc = desc }) end
     map("q", function()
@@ -188,24 +438,45 @@ local function open_panel()
         vim.wo[c.win].winfixbuf, vim.wo[c.win].winfixwidth = false, false
         vim.cmd.enew()
     end, "닫기")
+    map("<C-c>", function()
+        if c.cancel then c.cancel() end
+    end, "응답 취소")
     map("y", function()
-        if not c.answer then return end
-        vim.fn.setreg("+", c.answer)
-        vim.notify("답을 복사했습니다.")
+        local t = turn_at_cursor(c)
+        local ans = (t and t.answer) or c.answer
+        if not ans then return end
+        vim.fn.setreg("+", ans)
+        vim.notify(#c.turns > 1 and t and t.answer and ("#%d번 답을 복사했습니다."):format(t.idx) or "답을 복사했습니다.")
     end, "답 복사")
+    map("Y", function()
+        local blocks = {}
+        for _, t in ipairs(c.turns) do
+            if t.answer then blocks[#blocks + 1] = ("## Q. %s\n\n%s"):format(t.question, t.answer) end
+        end
+        if #blocks == 0 then return end
+        vim.fn.setreg("+", table.concat(blocks, "\n\n---\n\n"))
+        vim.notify(("대화 %d턴을 모두 복사했습니다."):format(#blocks))
+    end, "전체 대화 복사")
+    map("[[", function() jump_turn(c, -1) end, "이전 질문으로 이동")
+    map("]]", function() jump_turn(c, 1) end, "다음 질문으로 이동")
     map("i", function()
         if c.proc then return vim.notify("아직 답하는 중입니다.") end
         -- snacks가 입력할 때마다 창 옵션을 다시 넣으므로 색은 설정으로 넘긴다
-        local wo = { winhighlight = "NormalFloat:SnacksInputNormal,FloatBorder:PopupClaude" }
-        Snacks.input({ prompt = "이어서 질문", win = { wo = wo } }, function(q)
+        local wo = { winhighlight = "NormalFloat:SnacksInputNormal,FloatBorder:PopupClaude,FloatTitle:PopupClaude" }
+        Snacks.input({ prompt = ICON.claude .. " 이어서 질문 ", win = { wo = wo } }, function(q)
             if not q or vim.trim(q) == "" or not vim.api.nvim_buf_is_valid(c.buf) then return end
             local question = fill(q, c.selection, c.source)
             if question then send(q, question) end
         end)
     end, "이어서 질문")
-    -- 닫으면 답하던 claude도 끝낸다
+    -- 창 크기가 바뀌면 상단 바 단축키 요약을 폭에 맞춰 다시 그린다
+    local resize_au = vim.api.nvim_create_autocmd("WinResized", { callback = function() update_winbar(c) end })
+    -- 닫으면 타이머와 답하던 claude도 함께 정리한다
     vim.api.nvim_create_autocmd("BufWipeout", { buffer = c.buf, once = true, callback = function()
+        pcall(vim.api.nvim_del_autocmd, resize_au)
+        stop_timer(c.timer)
         if c.proc then c.proc:kill("sigterm") end
+        if chat == c then chat = nil end
     end })
 end
 
@@ -229,37 +500,49 @@ function M.ask(t, label, instruction)
         -- ponytail: 큰 파일은 커서 앞뒤 1000줄만 보낸다
         parts = item(t.name ~= "" and t.name or "이름 없는 버퍼", buf_text(t.buf, t.srow - 1000, t.srow + 1001))
     end
+    local summary, is_sel = target_summary(t, false)
+    local badge = (is_sel and ICON.selection or ICON.buffer) .. " " .. summary
     if chat and vim.api.nvim_buf_is_valid(chat.buf) then
-        vim.api.nvim_set_current_win(chat.win)
+        if vim.api.nvim_win_is_valid(chat.win) then
+            vim.api.nvim_set_current_win(chat.win)
+        else
+            open_panel()
+        end
     else
         open_panel()
     end
     chat.context = "<context>\n" .. parts .. "\n</context>"
     chat.selection, chat.source = t.text, t.buf -- 이어서 질문할 때 {selection}·{buffer}에 넣는다
-    send(label, instruction)
+    send(label, instruction, badge)
 end
 
-function M.edit(t, instruction)
+function M.edit(t, instruction, label)
     if not vim.bo[t.buf].modifiable then return vim.notify("고칠 수 없는 버퍼입니다.", vim.log.levels.WARN) end
     -- 기다리는 동안 다른 곳을 고쳐도 자리를 놓치지 않게 extmark로 잡아 둔다
     local mark
+    local started = vim.uv.hrtime()
+    local short_label = label and shorten((label:gsub("%s+", " ")), 18) or nil
     local function draw(row, col, end_row, end_col)
+        local vt = { { " " } }
+        vim.list_extend(vt, pill((" %s AI 편집 "):format(Snacks.util.spinner()), "QuickChatEdit"))
+        local tail = ("  %s%.1fs "):format(short_label and (short_label .. " · ") or "", (vim.uv.hrtime() - started) / 1e9)
+        vt[#vt + 1] = { tail, "QuickChatMeta" }
         mark = vim.api.nvim_buf_set_extmark(t.buf, ns, row, col, {
-            id = mark, end_row = end_row, end_col = end_col, hl_group = "Visual",
-            virt_text = { { " " .. Snacks.util.spinner() .. " ", "PopupClaude" }, { "AI 편집 중… ", "Comment" } }, virt_text_pos = "eol",
+            id = mark, end_row = end_row, end_col = end_col, hl_group = "QuickChatEditTarget",
+            virt_text = vt, virt_text_pos = "eol",
         })
     end
     draw(t.srow, t.scol, t.erow, t.ecol)
     local timer = vim.uv.new_timer()
     timer:start(80, 80, vim.schedule_wrap(function()
-        if timer:is_closing() or not vim.api.nvim_buf_is_valid(t.buf) then return end
+        if timer:is_closing() or not vim.api.nvim_buf_is_valid(t.buf) then return stop_timer(timer) end
         local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, mark, { details = true }))
         if row then draw(row, col, d.end_row, d.end_col) end
     end))
     local input = ("<file>%s</file>\n<surrounding_context>\n%s\n</surrounding_context>\n<target>\n%s\n</target>\n<instruction>\n%s\n</instruction>")
         :format(t.name, buf_text(t.buf, t.srow - 15, t.erow + 16), t.text, instruction)
     run_claude("edit", input, function(text, err)
-        timer:close()
+        stop_timer(timer)
         if not vim.api.nvim_buf_is_valid(t.buf) then return end
         local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, mark, { details = true }))
         vim.api.nvim_buf_del_extmark(t.buf, ns, mark)
@@ -280,11 +563,12 @@ function M.open(mode)
     local t = capture()
     if not t then return end
     local all = read_sections("snippets.md")
+    local summary = target_summary(t, mode == "edit")
 
     local function run(s)
         local instruction = fill(s.prompt, t.text, t.buf)
         if not instruction then return end
-        if (s.mode or mode) == "edit" then M.edit(t, instruction) else M.ask(t, s.name, instruction) end
+        if (s.mode or mode) == "edit" then M.edit(t, instruction, s.name) else M.ask(t, s.name, instruction) end
     end
     local function direct(picker)
         local q = vim.trim(picker.input:get())
@@ -293,19 +577,37 @@ function M.open(mode)
     end
 
     Snacks.picker({
-        title = mode == "edit" and "QuickChat 편집" or "QuickChat 질문",
+        title = (" %s QuickChat %s · %s "):format(ICON.claude, mode == "edit" and "편집" or "질문", summary),
         layout = { preset = "select" },
         live = true, -- 입력할 때마다 finder를 다시 불러 맨 아래에 "직접 지시" 줄을 붙인다
         finder = function(_, ctx)
             local q = vim.trim(ctx.filter.search)
             local hits = q == "" and all or vim.fn.matchfuzzy(all, q, { key = "name" })
             local items = vim.tbl_map(function(s)
-                return { text = (s.mode == "edit" and "[편집] " or s.mode == "ask" and "[질문] " or "") .. s.name, snippet = s }
+                return { text = s.name, snippet = s }
             end, hits)
-            if q ~= "" then items[#items + 1] = { text = "직접 지시: " .. q, snippet = { name = q, prompt = q } } end
+            if q ~= "" then items[#items + 1] = { text = q, direct = true, snippet = { name = q, prompt = q } } end
             return items
         end,
-        format = "text",
+        format = function(it)
+            local s = it.snippet
+            local m = it.direct and "direct" or (s.mode or mode)
+            local out = m == "direct" and pill((" %s 직접 "):format(ICON.direct), "QuickChatDirect")
+                or m == "edit" and pill((" %s 편집 "):format(ICON.edit), "QuickChatEdit")
+                or pill((" %s 질문 "):format(ICON.ask), "QuickChatAsk")
+            out[#out + 1] = { "  " .. s.name, "SnacksPickerLabel" }
+            for _, tk in ipairs(TOKENS) do
+                if s.prompt:find("{" .. tk.key .. "}", 1, true) then
+                    out[#out + 1] = { "  " }
+                    vim.list_extend(out, pill((" %s %s "):format(tk.icon, tk.key), "QuickChatChip"))
+                end
+            end
+            if not it.direct then
+                local preview = shorten(vim.trim((s.prompt:gsub("%s+", " "))), 36)
+                out[#out + 1] = { "  " .. preview, "Comment" }
+            end
+            return out
+        end,
         on_show = function(picker)
             for _, w in pairs(picker.layout.box_wins) do popup.paint(w.win, "PopupClaude") end
             popup.paint(picker.input.win.win, "PopupClaude")
