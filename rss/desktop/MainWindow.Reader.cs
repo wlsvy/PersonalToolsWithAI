@@ -182,7 +182,7 @@ partial class MainWindow
     {
         var (block, section, spinner) = kind == Summarizer.Summary
             ? (SummaryText, SummarySection, SummarySpinner) : (TranslationText, TranslationSection, TranslationSpinner);
-        block.Text = text;
+        block.Inlines = Highlight.Bold(text);
         section.IsVisible = text != "";
         spinner.IsVisible = text == Working(kind);
     }
@@ -209,7 +209,7 @@ partial class MainWindow
         SetAiText(kind, Working(kind));
         try
         {
-            // ponytail: markdown shown as plain text; render it if headings/bold get noisy.
+            // ponytail: only **bold** is rendered (SetAiText); headings and bullets stay as plain text.
             var text = await Summarizer.Run(kind, item.Dto.Id, item.Dto.Url, $"# {item.Title}\n\n{item.Dto.Url}\n\n{_readerText}");
             if (_current == item) SetAiText(kind, text);
         }

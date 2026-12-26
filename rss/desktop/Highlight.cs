@@ -1,5 +1,6 @@
 // Highlighter pen over the reader body: the model returns sentences copied from the text (prompts/highlight.md),
 // and the reader paints where they occur.
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia.Controls.Documents;
@@ -9,6 +10,15 @@ namespace RssDesktop;
 
 public static class Highlight
 {
+    static Highlight()
+    {
+        // ponytail: self-check instead of a desktop test project; runs in Debug on first use.
+        Debug.Assert(BoldParts("a **b c** d") is [("a ", false), ("b c", true), (" d", false)]);
+        Debug.Assert(BoldParts("**x**\n**y") is [("x", true), ("\n**y", false)]); // unclosed ** stays literal
+        Debug.Assert(BoldParts("** x **") is [("** x **", false)]); // spaces inside the markers: not bold
+        Debug.Assert(BoldParts("**a\nb**") is [("**a\nb**", false)]); // bold never spans lines
+    }
+
     /// Translucent amber: readable under dark text on light and light text on dark.
     static readonly IBrush Mark = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xC8, 0x2E));
 
@@ -72,6 +82,30 @@ public static class Highlight
             pos = e;
         }
         if (pos < text.Length) runs.Add(new Run(text[pos..]));
+        return runs;
+    }
+
+    /// Markdown text split at **bold** spans (markers dropped). Other Markdown stays as plain text.
+    public static List<(string Text, bool Bold)> BoldParts(string md)
+    {
+        var parts = new List<(string, bool)>();
+        var pos = 0;
+        foreach (Match m in Regex.Matches(md, @"\*\*(?=\S)([^\n]+?)(?<=\S)\*\*"))
+        {
+            if (m.Index > pos) parts.Add((md[pos..m.Index], false));
+            parts.Add((m.Groups[1].Value, true));
+            pos = m.Index + m.Length;
+        }
+        if (pos < md.Length) parts.Add((md[pos..], false));
+        return parts;
+    }
+
+    /// The AI panel's Markdown with **bold** rendered; copy commands still read the cached Markdown.
+    public static InlineCollection Bold(string md)
+    {
+        var runs = new InlineCollection();
+        foreach (var (text, bold) in BoldParts(md))
+            runs.Add(new Run(text) { FontWeight = bold ? FontWeight.Bold : FontWeight.Normal });
         return runs;
     }
 }
