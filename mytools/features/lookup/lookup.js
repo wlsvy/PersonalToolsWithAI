@@ -94,6 +94,8 @@ addEventListener('mousemove', (e) => {
 
 // capture 단계에서 먼저 받아 사이트 단축키보다 앞선다. e.code라 한/영 상태나 Mac의 억양 부호 입력과 상관없다.
 addEventListener('keydown', (e) => {
+  // 페이지(광고 iframe 포함)가 dispatchEvent로 꾸민 키로 번역·클립보드 복사를 시키지 못하게 한다
+  if (!e.isTrusted) return;
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Backquote') {
     e.preventDefault();
     e.stopPropagation();
