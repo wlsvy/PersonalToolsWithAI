@@ -151,9 +151,16 @@ public static class Thumbs
     // ponytail: unbounded in-memory cache for the session; add an LRU if memory grows with long scrolling.
     static readonly Dictionary<string, Task<Bitmap?>> Cache = [];
 
-    static Thumbs() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("rss-desktop/1.0");
+    static Thumbs()
+    {
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("rss-desktop/1.0");
+        // ponytail: self-check instead of a desktop test project; runs in Debug on first use.
+        System.Diagnostics.Debug.Assert(Soften([7, 7, 7, 7, 7, 7], 3, 2).All(v => v == 7)); // flat stays flat
+        var dot = Soften([0, 0, 0, 0, 255, 0, 0, 0, 0], 3, 3);
+        System.Diagnostics.Debug.Assert(dot[4] is > 0 and < 255 && dot[0] > 0 && dot[0] < dot[1]); // a dot spreads, fading out
+    }
 
-    /// gray: black-and-white copy (YouTube thumbnails in the list and grid).
+    /// gray: black-and-white, slightly blurred copy (YouTube thumbnails in the list and grid).
     public static Task<Bitmap?> Get(string url, int width = 480, bool gray = false)
     {
         var key = width + (gray ? " g " : " ") + url;
@@ -179,21 +186,57 @@ public static class Thumbs
         finally { Gate.Release(); }
     }
 
-    /// In place, Rec. 601 luma. Only 32-bit BGRA/RGBA (what decoding gives); other formats stay in color.
+    /// In place, Rec. 601 luma, then Soften. Only 32-bit BGRA/RGBA (what decoding gives); other formats stay in color.
     static void Grayscale(WriteableBitmap wb)
     {
         using var fb = wb.Lock();
         var bgra = fb.Format == Avalonia.Platform.PixelFormat.Bgra8888;
         if (!bgra && fb.Format != Avalonia.Platform.PixelFormat.Rgba8888) return;
-        var buf = new byte[fb.RowBytes * fb.Size.Height];
+        int w = fb.Size.Width, h = fb.Size.Height;
+        var buf = new byte[fb.RowBytes * h];
         System.Runtime.InteropServices.Marshal.Copy(fb.Address, buf, 0, buf.Length);
-        for (var y = 0; y < fb.Size.Height; y++)
-            for (int i = y * fb.RowBytes, end = i + fb.Size.Width * 4; i < end; i += 4)
+        var luma = new byte[w * h];
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
             {
+                var i = y * fb.RowBytes + x * 4;
                 int r = buf[bgra ? i + 2 : i], g = buf[i + 1], b = buf[bgra ? i : i + 2];
-                buf[i] = buf[i + 1] = buf[i + 2] = (byte)((r * 299 + g * 587 + b * 114) / 1000);
+                luma[y * w + x] = (byte)((r * 299 + g * 587 + b * 114) / 1000);
+            }
+        luma = Soften(luma, w, h);
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var i = y * fb.RowBytes + x * 4;
+                buf[i] = buf[i + 1] = buf[i + 2] = luma[y * w + x];
             }
         System.Runtime.InteropServices.Marshal.Copy(buf, 0, fb.Address, buf.Length);
+    }
+
+    // Binomial blur, sigma ≈ 1.2 px of the 480 px decode: hazy, yet text in the thumbnail stays readable.
+    static readonly int[] Kernel = [1, 6, 15, 20, 15, 6, 1];
+
+    /// Separable blur of a w×h single-channel image; edges repeat the border pixel.
+    static byte[] Soften(byte[] px, int w, int h)
+    {
+        int r = Kernel.Length / 2, norm = Kernel.Sum() * Kernel.Sum();
+        var rows = new int[px.Length];
+        var res = new byte[px.Length];
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var s = 0;
+                for (var k = 0; k < Kernel.Length; k++) s += Kernel[k] * px[y * w + Math.Clamp(x + k - r, 0, w - 1)];
+                rows[y * w + x] = s;
+            }
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var s = 0;
+                for (var k = 0; k < Kernel.Length; k++) s += Kernel[k] * rows[Math.Clamp(y + k - r, 0, h - 1) * w + x];
+                res[y * w + x] = (byte)((s + norm / 2) / norm);
+            }
+        return res;
     }
 }
 
