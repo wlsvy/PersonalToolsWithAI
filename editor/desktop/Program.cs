@@ -27,5 +27,13 @@ static class Program
 {
     [STAThread]
     public static void Main(string[] args) =>
-        AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args);
+        AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            // Work around Avalonia 12 macOS Metal resize bug (vertically squashed frame / gray bottom dead zone on rapid/half-screen resize).
+            .With(new AvaloniaNativePlatformOptions
+            {
+                RenderingMode = [AvaloniaNativeRenderingMode.OpenGl, AvaloniaNativeRenderingMode.Software],
+            })
+            .LogToTrace()
+            .StartWithClassicDesktopLifetime(args);
 }

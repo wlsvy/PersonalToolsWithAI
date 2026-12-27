@@ -6,7 +6,7 @@
         xmlns:local="using:EditorDesktop"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="EditorDesktop.ProbeWindow"
-        Title="editor" Icon="/Assets/icon.png" Width="1400" Height="800" MinWidth="720" MinHeight="400"
+        Title="editor" Icon="/Assets/icon.png" Width="1400" Height="800" MinWidth="720" MinHeight="240"
         FontFamily="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Segoe UI" FontWeight="Medium"
         ExtendClientAreaToDecorationsHint="{OnPlatform False, Windows=True, macOS=True}"
         ExtendClientAreaTitleBarHeightHint="{OnPlatform 28, Windows=36}"
