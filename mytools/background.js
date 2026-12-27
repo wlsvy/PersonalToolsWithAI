@@ -38,6 +38,15 @@ const MENUS = {
       await copyText(tabs.map((t) => t.url).join('\n'));
     },
   },
+  'copy-md-link': {
+    title: '페이지 Markdown 링크 복사',
+    contexts: ['all', 'tab'],
+    run: async (tab) => {
+      tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      // 단축키 기본값은 manifest 한도(플랫폼당 4개)가 차서 없다. Mac에서 Option+Shift+L을 직접 지정한다.
+      await copyText(`[${tab.title.replace(/[[\]]/g, '\\$&')}](${tab.url})`);
+    },
+  },
   hop: {
     title: '문단 골라 선택 (hop)',
     run: async (tab) => {

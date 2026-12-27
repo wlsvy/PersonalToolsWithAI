@@ -37,6 +37,9 @@
     },
     "copy-tab-urls": {
       "description": "선택한 탭 URL 복사"
+    },
+    "copy-md-link": {
+      "description": "페이지 Markdown 링크 복사"
     }
   },
   "action": {
