@@ -77,13 +77,61 @@ sealed class AvaloniaEditBuffer(TextArea area) : IVimBuffer
         var half = view.Bounds.Height / 2;
         var at = view.GetVisualPosition(new TextViewPosition(area.Document.GetLocation(offset)), AvaloniaEdit.Rendering.VisualYPosition.LineMiddle);
         var y = Math.Clamp(at.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - 1));
-        var scroll = Math.Clamp(view.ScrollOffset.Y + dir * half, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
+        var maxScroll = Math.Max(view.ScrollOffset.Y, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
+        var scroll = Math.Clamp(view.ScrollOffset.Y + dir * half, 0, maxScroll);
         var target = view.GetPosition(new Avalonia.Point(at.X, y)) is { } p ? area.Document.GetOffset(p.Location) : offset;
         // After the caret is set (its BringCaretToView may nudge the view), put the view where vim would.
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Avalonia.Vector(view.ScrollOffset.X, scroll),
-            Avalonia.Threading.DispatcherPriority.Background);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var scrollable = (Avalonia.Controls.Primitives.ILogicalScrollable)view;
+            scrollable.Offset = new Avalonia.Vector(view.ScrollOffset.X, scroll);
+            scrollable.RaiseScrollInvalidated(EventArgs.Empty);
+        }, Avalonia.Threading.DispatcherPriority.Background);
         _stickyAt = -1;
         return target;
+    }
+
+    public void ScrollLine(VimScroll place) => ScrollCaret(area, place);
+
+    /// Scrolls the viewport so the caret's visual row sits at Top / Center / Bottom, allowing empty space below EOF
+    /// (AvaloniaEdit's AllowScrollBelowDocument) and syncing ILogicalScrollable so the ScrollViewer thumb & wheel stay aligned.
+    public static void ScrollCaret(TextArea area, VimScroll place)
+    {
+        var view = area.TextView;
+        if (area.Document == null || view.Bounds.Height <= 0) return;
+        view.Options.AllowScrollBelowDocument = true;
+        double TargetY()
+        {
+            view.EnsureVisualLines();
+            var top = view.GetVisualPosition(area.Caret.Position, AvaloniaEdit.Rendering.VisualYPosition.LineTop).Y;
+            var bottom = view.GetVisualPosition(area.Caret.Position, AvaloniaEdit.Rendering.VisualYPosition.LineBottom).Y;
+            var raw = place switch
+            {
+                VimScroll.Top => top,
+                VimScroll.Bottom => bottom - view.Bounds.Height,
+                _ => (top + bottom - view.Bounds.Height) / 2,
+            };
+            var extra = Math.Max(0, Math.Min(view.Bounds.Height, view.DocumentHeight) - view.DefaultLineHeight);
+            var max = Math.Max(0, view.DocumentHeight + extra - view.Bounds.Height);
+            return Math.Clamp(raw, 0, max);
+        }
+        var scrollable = (Avalonia.Controls.Primitives.ILogicalScrollable)view;
+        var y = TargetY();
+        scrollable.Offset = new Avalonia.Vector(view.ScrollOffset.X, y);
+        if (y <= Math.Max(0, scrollable.Extent.Height - scrollable.Viewport.Height))
+            scrollable.RaiseScrollInvalidated(EventArgs.Empty);
+        // Off-screen lines use estimated heights until measured; settle once layout runs unless something else scrolled meanwhile.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (area.Document == null || view.Bounds.Height <= 0) return;
+            if (Math.Abs(view.ScrollOffset.Y - y) < 1)
+            {
+                var settled = TargetY();
+                if (Math.Abs(settled - view.ScrollOffset.Y) >= 0.5)
+                    scrollable.Offset = new Avalonia.Vector(view.ScrollOffset.X, settled);
+            }
+            scrollable.RaiseScrollInvalidated(EventArgs.Empty);
+        }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     /// Lines fully inside the viewport.

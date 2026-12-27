@@ -1,5 +1,8 @@
 namespace EditorCore;
 
+/// Vertical viewport placement for vim's z scroll commands (zt / zz / zb).
+public enum VimScroll { Top, Center, Bottom }
+
 /// The text the vim engine edits. Offsets are into Text; lines end with '\n'.
 public interface IVimBuffer
 {
@@ -21,4 +24,6 @@ public interface IVimBuffer
     int? ScreenRow(int offset, int dir) => null;
     /// Ctrl+D / Ctrl+U: scrolls half a screen down (1) or up (-1) and returns where the caret goes; null = not supported.
     int? HalfPage(int offset, int dir) => null;
+    /// zz / zt / zb: scrolls the viewport so the caret row sits at the center, top, or bottom (even near EOF).
+    void ScrollLine(VimScroll place) { }
 }

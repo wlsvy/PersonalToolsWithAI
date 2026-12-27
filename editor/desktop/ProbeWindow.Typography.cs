@@ -30,7 +30,7 @@ public partial class ProbeWindow
         ApplyTypography();
         SettingsBox.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Key.Escape)
+            if (KeyNormalizer.ResolveKey(e) == Key.Escape)
             {
                 CloseSettings();
                 e.Handled = true;

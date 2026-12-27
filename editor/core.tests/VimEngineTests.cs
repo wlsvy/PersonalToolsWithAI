@@ -231,6 +231,44 @@ public class VimEngineTests
     }
 
     [Fact]
+    public void ZzZtZbAlignViewportWithoutMovingCaretColumn()
+    {
+        var (buffer, engine) = Create("  abc|d\nx\nabcd");
+        Feed(buffer, engine, "z");
+        Assert.Equal("z", engine.Pending);
+        Feed(buffer, engine, "z");
+        Assert.Equal("", engine.Pending);
+        Assert.Equal([VimScroll.Center], buffer.Scrolls);
+        Assert.Equal("  abc|d\nx\nabcd", Show(buffer));
+
+        // Sticky column survives zz across a shorter line.
+        Feed(buffer, engine, "jzzj");
+        Assert.Equal("  abcd\nx\nabc|d", Show(buffer));
+        Assert.Equal([VimScroll.Center, VimScroll.Center], buffer.Scrolls);
+
+        // zt / zb in visual mode keep the selection; zx / z<Esc> / dz do not scroll.
+        buffer.Scrolls.Clear();
+        Feed(buffer, engine, "vhztzb");
+        Assert.Equal(VimMode.Visual, engine.Mode);
+        Assert.Equal([VimScroll.Top, VimScroll.Bottom], buffer.Scrolls);
+        Feed(buffer, engine, "<Esc>zxz<Esc>dzx");
+        Assert.Equal([VimScroll.Top, VimScroll.Bottom], buffer.Scrolls);
+        Assert.Equal("  abcd\nx\nab|d", Show(buffer)); // dz cancelled d, then x deleted 'c'
+    }
+
+    [Theory]
+    [InlineData("  ab|c", "z.", "  |abc", VimScroll.Center)]
+    [InlineData("  ab|c", "z<CR>", "  |abc", VimScroll.Top)]
+    [InlineData("  ab|c", "z-", "  |abc", VimScroll.Bottom)]
+    public void ZScrollFirstNonBlankVariants(string before, string keys, string after, VimScroll expected)
+    {
+        var (buffer, engine) = Create(before);
+        Feed(buffer, engine, keys);
+        Assert.Equal(after, Show(buffer));
+        Assert.Equal([expected], buffer.Scrolls);
+    }
+
+    [Fact]
     public void HopSkipsHiddenOffsets()
     {
         var (buffer, engine) = Create("|aa bb cc");
@@ -342,8 +380,10 @@ sealed class StringVimBuffer(string text, int caret) : IVimBuffer
     public (int Start, int End) Visible => (0, Text.Length);
     /// Stand-ins for the host's screen geometry; null = not supported (the interface default).
     public Func<int, int, int?>? Rows, HalfPages;
+    public List<VimScroll> Scrolls { get; } = [];
     public int? ScreenRow(int offset, int dir) => Rows?.Invoke(offset, dir);
     public int? HalfPage(int offset, int dir) => HalfPages?.Invoke(offset, dir);
+    public void ScrollLine(VimScroll place) => Scrolls.Add(place);
 
     public void Replace(int offset, int length, string text)
     {

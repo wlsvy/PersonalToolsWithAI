@@ -22,6 +22,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     string _t = ""; // buffer.Text, refreshed per key and after each edit
     char? _op;      // pending operator d / c / y
     bool _g;        // pending g prefix
+    bool _z;        // pending z prefix (zz / zt / zb / z. / z<CR> / z-)
     char? _find;    // pending f F t T: the next key is the char to find on the line
     (char Kind, char Ch)? _lastFind; // for ; and ,
     bool _quote;    // pending " (register prefix; only "+ is known)
@@ -98,7 +99,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         return new Motion(FindMatch(_t, SearchLast!, buffer.Caret, _searchForward == sameDirection));
     }
     /// Pending keys for the status line, e.g. "d", "g", "d<leader>".
-    public string Pending => $"{_op}{(_g ? "g" : "")}{(_replace ? "r" : "")}{_find}{(_quote ? "\"" : "")}{(_clip && _op == null ? "\"+" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
+    public string Pending => $"{_op}{(_g ? "g" : "")}{(_z ? "z" : "")}{(_replace ? "r" : "")}{_find}{(_quote ? "\"" : "")}{(_clip && _op == null ? "\"+" : "")}{(_leader is { } l ? "<leader>" + l : "")}";
 
     /// Raised after every handled key (mode, selection, hop or pending keys may have changed).
     public event Action? Changed;
@@ -174,6 +175,30 @@ public sealed class VimEngine(IVimBuffer buffer)
             _g = false;
             if (key == "g") Apply(new Motion(FirstNonBlank(0), Linewise: true));
             else _op = null;
+            return true;
+        }
+        if (_z)
+        {
+            _z = false;
+            var (place, firstNonBlank) = key switch
+            {
+                "z" => ((VimScroll?)VimScroll.Center, false),
+                "t" => (VimScroll.Top, false),
+                "b" => (VimScroll.Bottom, false),
+                "." => (VimScroll.Center, true),
+                VimKey.Enter => (VimScroll.Top, true),
+                "-" => (VimScroll.Bottom, true),
+                _ => (null, false),
+            };
+            if (place is { } p)
+            {
+                if (firstNonBlank)
+                {
+                    MoveTo(FirstNonBlank(buffer.Caret));
+                    if (Mode != VimMode.Normal) ShowSelection();
+                }
+                buffer.ScrollLine(p);
+            }
             return true;
         }
         if (_obj is { } kind)
@@ -295,6 +320,7 @@ public sealed class VimEngine(IVimBuffer buffer)
         switch (key)
         {
             case "g": _g = true; return true;
+            case "z" when _op == null: _z = true; return true;
             case VimKey.Space: _leader = ""; return true;
         }
         if (_op is { } op)
@@ -939,6 +965,7 @@ public sealed class VimEngine(IVimBuffer buffer)
     {
         _op = null;
         _g = false;
+        _z = false;
         _replace = false;
         _quote = false;
         _clip = false;

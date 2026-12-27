@@ -80,22 +80,53 @@ sealed class PreeditInputMethodClient : TextInputMethodClient
         }
     }
 
-    /// When set (normal mode, Strategy.PhysicalImeReset), any composition the IME starts is reset at once and never drawn,
-    /// so the IME stays Korean but normal-mode keys leave no jamo behind. Whether the OS cancels or commits on reset
-    /// varies; a commit arrives as TextInput, which normal mode blocks.
-    public bool DiscardComposition { get; set; }
+    bool _discardComposition;
+
+    /// When set (outside insert mode, or while swallowing the key that entered insert mode), any existing or newly
+    /// started composition is discarded and reset at once so normal mode never accumulates composing jamo.
+    public bool DiscardComposition
+    {
+        get => _discardComposition;
+        set
+        {
+            _discardComposition = value;
+            if (value) Discard();
+        }
+    }
 
     /// Raised when a composition was reset because DiscardComposition is set.
     public event Action<string>? CompositionDiscarded;
 
-    /// Esc in insert mode: writes the jamo being composed into the document and ends the composition, so it is kept
-    /// like a committed syllable instead of vanishing with the IME's cancelled composition.
-    public void CommitPreedit()
+    /// Unconditionally drops any composing jamo without writing to the document and resets the OS IME buffer.
+    public void Discard()
     {
         if (_generator.Text is not { } text) return;
-        SetPreeditText(null);
+        ClearPreedit();
+        CompositionDiscarded?.Invoke(text);
+        RequestReset();
+    }
+
+    /// Esc in insert mode: writes the syllable being composed into the document and resets the OS IME buffer
+    /// so zero composing jamo carries over into normal mode.
+    public void CommitPreedit()
+    {
+        if (_generator.Text is not { } text)
+        {
+            if (OperatingSystem.IsMacOS()) RequestReset();
+            return;
+        }
+        ClearPreedit();
         RequestReset(); // a commit the OS may send on reset arrives as TextInput, which normal mode blocks
         _area.Document.Insert(_area.Caret.Offset, text);
+    }
+
+    void ClearPreedit()
+    {
+        if (_generator.Text == null) return;
+        _generator.Text = null;
+        _area.TextView.Redraw();
+        ShiftCaret();
+        PreeditChanged?.Invoke(null);
     }
 
     public override void SetPreeditText(string? preeditText)

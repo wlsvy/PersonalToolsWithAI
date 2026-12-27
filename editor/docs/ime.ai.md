@@ -23,7 +23,7 @@ Cycle with `F2` (F-keys are free on both OS; read via `e.Key == Key.F2`, mark ha
 | `Symbol` | `e.KeySymbol` (rss baseline) | untouched |
 | `Physical` | `e.PhysicalKey` | untouched |
 | `PhysicalImeOff` | `e.PhysicalKey` | `InputMethod.SetIsInputMethodEnabled(editor.TextArea, false)` on enter NORMAL, `true` on enter INSERT |
-| `PhysicalImeReset` | `e.PhysicalKey` | left on; in NORMAL `PreeditInputMethodClient.DiscardComposition = true` → `SetPreeditText(non-empty)` calls `RequestReset()` (protected, raises `ResetRequested` to the platform IME), draws nothing, logs `Preedit "<x>" reset (normal mode)`. User-chosen default candidate (2026-12-14). |
+| `PhysicalImeReset` | `e.PhysicalKey` | Default. Outside INSERT mode, all composing jamo is unconditionally discarded (`PreeditInputMethodClient.Discard()` clears preedit and calls `RequestReset()` on mode exit, focus return, and every non-insert key). On macOS, `InputMethod.SetIsInputMethodEnabled(TextArea, insert)` also detaches the IME client outside INSERT so `AvnView` never sends normal-mode keys to `NSTextInputContext` (Gureum/Apple Korean IME stays in `한` without starting any composition). On Windows, `IsInputMethodEnabled` stays `true` (Avalonia Win32 `DisableImm`/`EnableImm` calls `ImmCreateContext()`, resetting `한` → `A`) and `DiscardComposition` resets `Imm32` immediately. |
 
 Why `Physical` alone is not enough: the OS feeds keys to the IME before the app (Windows: IME sees the key in the message loop and the app gets `Key.ImeProcessed`/VK_PROCESSKEY; macOS: Avalonia routes the NSEvent through `NSTextInputContext` which calls `setMarkedText`). `e.Handled = true` in KeyDown cannot undo a composition the IME already started. Latin layouts have no composition, so the key arrives as a plain KeyDown + TextInput the app can block.
 Reset semantics per OS (cancel vs commit) unverified; a commit arrives as `TextInput`, blocked in NORMAL. `RequestReset()` may re-enter `SetPreeditText(null)` synchronously — harmless (no-op).
@@ -31,6 +31,7 @@ Reset semantics per OS (cancel vs commit) unverified; a commit arrives as `TextI
 Physical → token:
 - `PhysicalKey.A..Z` → `'a'+n`, uppercase when `KeyModifiers.Shift`.
 - `Escape` → `<Esc>`; `Control` + `BracketLeft` → `<Esc>`; `Control` + letter → `<C-x>`.
+- `KeyNormalizer.ResolveKey(KeyEventArgs)` is the single place that resolves `Key.ImeProcessed` back to its logical `Key` via `PhysicalKey` (used by `ToVim`, global shortcuts, and non-composing overlay keys). Normal/visual mode never translates keys to Hangul jamo; all jamo composition lives strictly in INSERT mode and real `TextBox` inputs.
 - Anything with `Meta` → not a vim key (return null, don't handle) so Cmd shortcuts survive on mac.
 - If `PhysicalKey == None` (platform didn't report) fall back to `e.Key` A–Z (same as `HopKey`). Log `phys-fallback`.
 - shortcut: QWERTY positions assumed; upgrade to `KeySymbol` when it is ASCII if a non-QWERTY user appears.

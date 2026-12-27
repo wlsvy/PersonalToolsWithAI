@@ -44,6 +44,7 @@ public partial class ProbeWindow
             new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
             new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1), "Previous buffer"),
             new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
+            new(() => "현재 줄 화면 중앙으로 (zz)", CenterCaret, "Center cursor line scroll zz recenter"),
             new(() => "특수문자 삽입 (Space su)", ShowSymbols, "Unicode special character symbol insert picker u2026 ellipsis"),
             new(() => _sticky ? "스티키 스크롤 끄기" : "스티키 스크롤 켜기", ToggleSticky, "Toggle sticky scroll pinned headings header"),
             new(() => "글꼴 · 간격 설정", OpenSettings, "Settings font typography letter spacing line height size preferences"),
@@ -76,6 +77,7 @@ public partial class ProbeWindow
         // Clicking back into the editor dismisses overlays (list items may take focus, so not on LostFocus).
         Editor.TextArea.GotFocus += (_, _) =>
         {
+            if (_vim.Mode != VimMode.Insert) _ime.Discard();
             ClosePalette(focusEditor: false);
             CloseQuickChat(focusEditor: false);
             SearchBar.IsVisible = false;
@@ -116,46 +118,45 @@ public partial class ProbeWindow
     {
         var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
         var m = e.KeyModifiers;
-        bool Is(Key key, PhysicalKey physical) => e.Key == key || e.PhysicalKey == physical;
+        var key = KeyNormalizer.ResolveKey(e);
         // Focus is outside the text (not in a text box either): Space e jumps back to the editor. Inside the editor
         // Space e stays the sidebar fold, so this only reads keys the vim engine never sees.
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         if (m == KeyModifiers.None && focused is not (AvaloniaEdit.Editing.TextArea or TextBox))
         {
             var armed = _focusLeader;
-            _focusLeader = !armed && e.Key == Key.Space;
+            _focusLeader = !armed && key == Key.Space;
             if (_focusLeader) { e.Handled = true; return; }
-            if (armed && e.Key == Key.E) { Editor.TextArea.Focus(); e.Handled = true; return; }
+            if (armed && key == Key.E) { Editor.TextArea.Focus(); e.Handled = true; return; }
         }
         else _focusLeader = false;
-        if (m == (command | KeyModifiers.Shift) && Is(Key.P, PhysicalKey.P))
+        if (m == (command | KeyModifiers.Shift) && key == Key.P)
         {
             if (Palette.IsVisible) ClosePalette();
             else ShowList(null, _commands);
         }
-        else if (m == (command | KeyModifiers.Shift) && Is(Key.U, PhysicalKey.U))
+        else if (m == (command | KeyModifiers.Shift) && key == Key.U)
         {
             if (Palette.IsVisible && _dynamicItems != null) ClosePalette();
             else ShowSymbols();
         }
-        else if (m == command && Is(Key.K, PhysicalKey.K))
+        else if (m == command && key == Key.K)
         {
             if (QuickChatBox.IsVisible) CloseQuickChat();
             else OpenQuickChatSmart();
         }
-        else if ((m == (command | KeyModifiers.Shift) && Is(Key.I, PhysicalKey.I))
-                 || (m == command && Is(Key.D2, PhysicalKey.Digit2)))
+        else if ((m == (command | KeyModifiers.Shift) && key == Key.I) || (m == command && key == Key.D2))
         {
             if (ChatInput.IsFocused) ToggleChatPanel();
             else FocusOrOpenChat();
         }
-        else if (m == KeyModifiers.None && e.Key == Key.F1) ToggleHelp();
-        else if (m == command && Is(Key.S, PhysicalKey.S)) SaveCurrent();
+        else if (m == KeyModifiers.None && key == Key.F1) ToggleHelp();
+        else if (m == command && key == Key.S) SaveCurrent();
         // Back to the text from the sidebar / palette / chat / help, wherever the focus is (Editor.GotFocus closes the overlays).
-        else if (m == command && Is(Key.D1, PhysicalKey.Digit1)) Editor.TextArea.Focus(); // the TextArea itself, or the caret stays hidden
+        else if (m == command && key == Key.D1) Editor.TextArea.Focus(); // the TextArea itself, or the caret stays hidden
         // rss/desk: Ctrl+Tab moves between tabs on both OS; here the tabs are buffers.
-        else if (e.Key == Key.Tab && m == KeyModifiers.Control) CycleBuffer(1);
-        else if (e.Key == Key.Tab && m == (KeyModifiers.Control | KeyModifiers.Shift)) CycleBuffer(-1);
+        else if (key == Key.Tab && m == KeyModifiers.Control) CycleBuffer(1);
+        else if (key == Key.Tab && m == (KeyModifiers.Control | KeyModifiers.Shift)) CycleBuffer(-1);
         else return;
         e.Handled = true;
     }
@@ -291,16 +292,14 @@ public partial class ProbeWindow
     void OnPaletteKey(object? sender, KeyEventArgs e)
     {
         var ctrl = e.KeyModifiers == KeyModifiers.Control;
-        switch (e.Key)
-        {
-            case Key.Escape: ClosePalette(); break;
-            case Key.Enter: RunSelected(); break;
-            case Key.Down when _shown.Count > 0: Move(1); break;
-            case Key.Up when _shown.Count > 0: Move(-1); break;
-            case Key.N when ctrl && _shown.Count > 0: Move(1); break;
-            case Key.P when ctrl && _shown.Count > 0: Move(-1); break;
-            default: return;
-        }
+        var key = KeyNormalizer.ResolveKey(e);
+        if (key == Key.Escape) ClosePalette();
+        else if (e.Key is Key.Enter or Key.Return) RunSelected();
+        else if (e.Key == Key.Down && _shown.Count > 0) Move(1);
+        else if (e.Key == Key.Up && _shown.Count > 0) Move(-1);
+        else if (ctrl && key == Key.N && _shown.Count > 0) Move(1);
+        else if (ctrl && key == Key.P && _shown.Count > 0) Move(-1);
+        else return;
         e.Handled = true;
     }
 

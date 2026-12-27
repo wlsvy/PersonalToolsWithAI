@@ -19,6 +19,7 @@ public partial class ProbeWindow
         ("이동", [
             ("h j k l", "왼쪽 · 아래 · 위 · 오른쪽 (j k는 화면 줄 단위, 줄바꿈된 긴 줄도 한 줄씩)"),
             ("Ctrl+d · Ctrl+u", "반 화면 아래 · 위로 (화면과 커서가 같이 움직여요)"),
+            ("zz · zt · zb", "현재 줄을 화면 중앙 · 맨 위 · 맨 아래로 (문서 끝에서도 화면 하단을 비우고 올려요)"),
             ("Space vw", "줄바꿈 켜기 · 끄기 (기본은 꺼짐)"),
             ("w W b B e E", "다음 단어 · 이전 단어 · 단어 끝 (대문자는 공백 기준)"),
             ("0 ^ $", "줄 처음 · 첫 글자 · 줄 끝"),
@@ -94,7 +95,8 @@ public partial class ProbeWindow
         }
         Help.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key is Key.Escape or Key.Q || e.KeySymbol == "?" || e.Key == Key.F1)
+            var key = KeyNormalizer.ResolveKey(e);
+            if (key is Key.Escape or Key.Q or Key.F1 || e.KeySymbol == "?" || (key == Key.OemQuestion && e.KeyModifiers == KeyModifiers.Shift))
             {
                 CloseHelp();
                 e.Handled = true;

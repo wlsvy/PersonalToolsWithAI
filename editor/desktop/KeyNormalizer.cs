@@ -18,21 +18,42 @@ enum Strategy
 
 static class KeyNormalizer
 {
+    /// Resolves the logical Key when an active IME replaces e.Key with Key.ImeProcessed.
+    public static Key ResolveKey(KeyEventArgs e) => e.Key != Key.ImeProcessed ? e.Key : e.PhysicalKey switch
+    {
+        >= PhysicalKey.A and <= PhysicalKey.Z => Key.A + (e.PhysicalKey - PhysicalKey.A),
+        >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9 => Key.D0 + (e.PhysicalKey - PhysicalKey.Digit0),
+        >= PhysicalKey.F1 and <= PhysicalKey.F12 => Key.F1 + (e.PhysicalKey - PhysicalKey.F1),
+        PhysicalKey.Escape => Key.Escape,
+        PhysicalKey.Enter or PhysicalKey.NumPadEnter => Key.Enter,
+        PhysicalKey.Backspace => Key.Back,
+        PhysicalKey.Tab => Key.Tab,
+        PhysicalKey.Space => Key.Space,
+        PhysicalKey.CapsLock => Key.CapsLock,
+        PhysicalKey.Slash => Key.OemQuestion,
+        PhysicalKey.ArrowLeft => Key.Left,
+        PhysicalKey.ArrowRight => Key.Right,
+        PhysicalKey.ArrowUp => Key.Up,
+        PhysicalKey.ArrowDown => Key.Down,
+        PhysicalKey.Home => Key.Home,
+        PhysicalKey.End => Key.End,
+        PhysicalKey.PageUp => Key.PageUp,
+        PhysicalKey.PageDown => Key.PageDown,
+        _ => e.Key,
+    };
+
     /// Vim token for the key event, or null when it is not a vim key (the host lets it through).
     public static string? ToVim(KeyEventArgs e, Strategy strategy)
     {
         var m = e.KeyModifiers;
         bool shift = m.HasFlag(KeyModifiers.Shift), ctrl = m.HasFlag(KeyModifiers.Control), meta = m.HasFlag(KeyModifiers.Meta);
-        if (e.Key == Key.Escape || e.PhysicalKey == PhysicalKey.Escape) return meta ? null : VimKey.Esc;
-        if (!ctrl && !meta && e.Key == Key.Enter) return VimKey.Enter;
-        if (!ctrl && !meta && e.Key == Key.Back) return VimKey.Backspace;
+        var key = ResolveKey(e);
+        if (key == Key.Escape) return meta ? null : VimKey.Esc;
+        if (!ctrl && !meta && key is Key.Enter or Key.Return) return VimKey.Enter;
+        if (!ctrl && !meta && key == Key.Back) return VimKey.Backspace;
         var c = strategy == Strategy.Symbol ? Symbol(e) : Physical(e);
         return c is { } ch ? VimKey.FromChord(ch, shift, ctrl, meta) : null;
     }
-
-    /// 2-set Korean layout: the jamo a QWERTY letter token ("g", "R") types, or null. Used by r in Korean input mode.
-    public static string? Jamo(string key) =>
-        key is [var c] && "qwertyuiopasdfghjklzxcvbnmQWERTOP".IndexOf(c) is var i and >= 0 ? "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡㅃㅉㄸㄲㅆㅒㅖ"[i].ToString() : null;
 
     static char? Symbol(KeyEventArgs e) => e.KeySymbol is [var c] && !char.IsControl(c) ? c : null;
 
@@ -46,8 +67,10 @@ static class KeyNormalizer
         PhysicalKey.BracketLeft => '[', PhysicalKey.BracketRight => ']', PhysicalKey.Backslash => '\\',
         PhysicalKey.Semicolon => ';', PhysicalKey.Quote => '\'',
         PhysicalKey.Comma => ',', PhysicalKey.Period => '.', PhysicalKey.Slash => '/', PhysicalKey.Space => ' ',
-        // Platform didn't report a physical key: Key A–Z is layout-independent too (same as rss/desk HopKey).
+        // Platform didn't report a physical key: Key A–Z / D0–D9 / Space are layout-independent too (same as rss/desk HopKey).
         PhysicalKey.None when e.Key is >= Key.A and <= Key.Z => (char)('a' + (e.Key - Key.A)),
+        PhysicalKey.None when e.Key is >= Key.D0 and <= Key.D9 => (char)('0' + (e.Key - Key.D0)),
+        PhysicalKey.None when e.Key == Key.Space => ' ',
         _ => null,
     };
 }

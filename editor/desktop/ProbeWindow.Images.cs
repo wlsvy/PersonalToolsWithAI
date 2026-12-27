@@ -132,22 +132,9 @@ public partial class ProbeWindow
         Editor.CaretOffset = document.GetLineByNumber(Math.Clamp(line, 1, document.LineCount)).Offset;
         Editor.TextArea.Caret.BringCaretToView();
         CenterCaret();
-        // Line heights below the viewport are estimates until measured; re-center once they settle.
-        Dispatcher.UIThread.Post(CenterCaret, DispatcherPriority.Background);
         Editor.TextArea.Focus();
     }
 
-    /// Scrolls so the caret line sits mid-viewport (near the file's start/end the scroll clamps, so it can't be centered there).
-    void CenterCaret()
-    {
-        var view = Editor.TextArea.TextView;
-        var line = Editor.TextArea.Caret.Line;
-        if (line < 1 || line > Editor.Document.LineCount) return;
-        view.EnsureVisualLines();
-        var top = view.GetVisualTopByDocumentLine(line);
-        var height = view.GetVisualLine(line)?.Height ?? view.DefaultLineHeight;
-        var y = Math.Clamp(top - (view.Bounds.Height - height) / 2, 0, Math.Max(0, view.DocumentHeight - view.Bounds.Height));
-        // Same route as HalfPage in AvaloniaEditBuffer: set the view's own offset, not the template ScrollViewer's.
-        ((Avalonia.Controls.Primitives.IScrollable)view).Offset = new Vector(view.ScrollOffset.X, y);
-    }
+    /// Scrolls so the caret row sits mid-viewport (including near EOF, leaving empty space below).
+    void CenterCaret() => AvaloniaEditBuffer.ScrollCaret(Editor.TextArea, VimScroll.Center);
 }

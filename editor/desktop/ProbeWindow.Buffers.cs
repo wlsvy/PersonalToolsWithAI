@@ -85,7 +85,7 @@ public partial class ProbeWindow
     {
         if (_current != null)
         {
-            _vim.Handle(VimKey.Esc);
+            LeaveInsert(commitPreedit: true);
             _current.Caret = Editor.CaretOffset;
         }
         _current = buffer;
@@ -243,6 +243,7 @@ public partial class ProbeWindow
 
     void SaveCurrent(Action? then = null)
     {
+        if (_vim.Mode == VimMode.Insert) _ime.CommitPreedit();
         var buffer = _current;
         if (buffer.IsScratch)
         {
@@ -332,7 +333,7 @@ public partial class ProbeWindow
             return;
         }
         _current = null!; // the closed buffer's caret / undo group need not be kept
-        _vim.Handle(VimKey.Esc);
+        LeaveInsert(commitPreedit: false);
         ShowBuffer(_buffers.Count > 0 ? _buffers[Math.Min(i, _buffers.Count - 1)] : NewBuffer(EditorBuffer.Empty));
     }
 

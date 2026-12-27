@@ -91,7 +91,7 @@ public partial class ProbeWindow
         CancelQuickRun();
 
         _quickTarget = CaptureEditorTarget();
-        if (_vim.Mode != VimMode.Normal) _vim.Handle(VimKey.Esc);
+        LeaveInsert(commitPreedit: true);
 
         _quickMode = mode;
         _quickLastQuestion = _quickLastAnswer = _quickLastAgent = _quickLastModelBadge = null;
@@ -239,20 +239,21 @@ public partial class ProbeWindow
     void OnQuickChatKey(object? sender, KeyEventArgs e)
     {
         var ctrl = e.KeyModifiers == KeyModifiers.Control;
-        if (e.Key == Key.Escape)
+        var key = KeyNormalizer.ResolveKey(e);
+        if (key == Key.Escape)
         {
             e.Handled = true;
             if (_quickCts != null) CancelQuickRun();
             else CloseQuickChat();
             return;
         }
-        if (e.Key == Key.Tab)
+        if (key == Key.Tab)
         {
             e.Handled = true;
             ToggleQuickMode();
             return;
         }
-        if (e.Key == Key.Enter)
+        if (e.Key is Key.Enter or Key.Return)
         {
             e.Handled = true;
             if (_quickCts != null) return;
@@ -271,8 +272,8 @@ public partial class ProbeWindow
         }
         if (QuickSnippetList.IsVisible && _quickChoices.Count > 0)
         {
-            if (e.Key == Key.Down || (ctrl && e.Key == Key.N)) { MoveQuickSelection(1); e.Handled = true; }
-            else if (e.Key == Key.Up || (ctrl && e.Key == Key.P)) { MoveQuickSelection(-1); e.Handled = true; }
+            if (e.Key == Key.Down || (ctrl && key == Key.N)) { MoveQuickSelection(1); e.Handled = true; }
+            else if (e.Key == Key.Up || (ctrl && key == Key.P)) { MoveQuickSelection(-1); e.Handled = true; }
         }
     }
 

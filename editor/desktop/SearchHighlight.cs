@@ -13,7 +13,7 @@ sealed class SearchHighlight(VimEngine vim, Func<IBrush> brush) : IBackgroundRen
 
     public void Draw(TextView textView, DrawingContext context)
     {
-        if (vim.Highlight is not { Length: > 0 } pattern || textView.Document is not { } doc || !textView.VisualLinesValid) return;
+        if (vim.Highlight is not { Length: > 0 } pattern || textView.Document is not { } doc || !textView.VisualLinesValid || textView.VisualLines.Count == 0) return;
         var (start, end) = (textView.VisualLines[0].FirstDocumentLine.Offset, textView.VisualLines[^1].LastDocumentLine.EndOffset);
         var text = doc.GetText(start, end - start);
         var fill = brush();

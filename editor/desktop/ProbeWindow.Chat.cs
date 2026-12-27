@@ -213,27 +213,28 @@ public partial class ProbeWindow
     void OnChatInputKey(object? sender, KeyEventArgs e)
     {
         var cmd = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        if (e.Key == Key.Escape)
+        var key = KeyNormalizer.ResolveKey(e);
+        if (key == Key.Escape)
         {
             e.Handled = true;
             Editor.TextArea.Focus();
         }
-        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+        else if (e.Key is Key.Enter or Key.Return && e.KeyModifiers == KeyModifiers.None)
         {
             e.Handled = true;
             SendChatMessage();
         }
-        else if (e.Key == Key.B && e.KeyModifiers == cmd)
+        else if (key == Key.B && e.KeyModifiers == cmd)
         {
             e.Handled = true;
             AttachCurrentBufferToChat();
         }
-        else if (e.Key == Key.O && e.KeyModifiers == cmd)
+        else if (key == Key.O && e.KeyModifiers == cmd)
         {
             e.Handled = true;
             PickContextFileForChat();
         }
-        else if (e.Key == Key.M && e.KeyModifiers == cmd)
+        else if (key == Key.M && e.KeyModifiers == cmd)
         {
             e.Handled = true;
             PickAgentModel();
