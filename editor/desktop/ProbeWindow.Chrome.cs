@@ -23,6 +23,7 @@ public partial class ProbeWindow
                 MenuItem("파일 찾기 (Space ff)", FindFiles),
                 MenuItem("버퍼 찾기 (Space fb)", FindBuffers),
                 MenuItem("작업 디렉터리 설정 (Space cd)", SetWorkingDirectory),
+                MenuItem("특수문자 삽입 (Space su)", ShowSymbols),
                 MenuItem("버퍼 목록 접기/펴기 (Space e)", ToggleSidebar),
                 new MenuItem
                 {

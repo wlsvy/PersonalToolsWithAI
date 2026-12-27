@@ -14,13 +14,14 @@ namespace EditorDesktop;
 public partial class ProbeWindow
 {
     /// Title is a function so a toggle can say what it will do now. Hint (English name, buffer number) is searched too.
-    sealed record PaletteCommand(Func<string> Title, Action Run, string Hint = "");
+    sealed record PaletteCommand(Func<string> Title, Action Run, string Hint = "", Func<Control>? View = null);
 
     const int MaxShown = 200;
     List<PaletteCommand> _commands = [];
     List<PaletteCommand> _items = [];
     List<PaletteCommand> _shown = [];
     Action<string>? _submit; // set while the palette is a text prompt
+    Func<string, List<PaletteCommand>>? _dynamicItems; // set for custom dynamic pickers (e.g. Unicode symbols)
 
     void InitPalette()
     {
@@ -43,6 +44,7 @@ public partial class ProbeWindow
             new(() => "다음 버퍼 (Ctrl+Tab)", () => CycleBuffer(1), "Next buffer"),
             new(() => "이전 버퍼 (Ctrl+Shift+Tab)", () => CycleBuffer(-1), "Previous buffer"),
             new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
+            new(() => "특수문자 삽입 (Space su)", ShowSymbols, "Unicode special character symbol insert picker u2026 ellipsis"),
             new(() => _sticky ? "스티키 스크롤 끄기" : "스티키 스크롤 켜기", ToggleSticky, "Toggle sticky scroll pinned headings header"),
             new(() => "글꼴 · 간격 설정", OpenSettings, "Settings font typography letter spacing line height size preferences"),
             new(() => TypingGlowConfig.Enabled ? "타이핑 효과 끄기" : "타이핑 효과 켜기", ToggleTypingGlow, "Typing glow ambient edge effect toggle"),
@@ -83,7 +85,7 @@ public partial class ProbeWindow
         };
         PaletteList.Tapped += (_, _) => RunSelected();
         // telescope-style leader maps (neovimConfig/lua/plugins/telescope.lua) + AI chat/QuickChat leader maps.
-        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae", "am"]);
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae", "am", "su"]);
         _vim.LeaderCommand += seq =>
         {
             Action? run = seq switch
@@ -101,6 +103,7 @@ public partial class ProbeWindow
                 "aa" => () => OpenQuickChat(QuickChatMode.Ask),
                 "ae" => () => OpenQuickChat(QuickChatMode.Edit),
                 "am" => PickAgentModel,
+                "su" => ShowSymbols,
                 _ => null,
             };
             run?.Invoke();
@@ -130,6 +133,11 @@ public partial class ProbeWindow
             if (Palette.IsVisible) ClosePalette();
             else ShowList(null, _commands);
         }
+        else if (m == (command | KeyModifiers.Shift) && Is(Key.U, PhysicalKey.U))
+        {
+            if (Palette.IsVisible && _dynamicItems != null) ClosePalette();
+            else ShowSymbols();
+        }
         else if (m == command && Is(Key.K, PhysicalKey.K))
         {
             if (QuickChatBox.IsVisible) CloseQuickChat();
@@ -155,6 +163,7 @@ public partial class ProbeWindow
     void ShowList(string? title, List<PaletteCommand> items, string placeholder = "검색 (퍼지, 한글·영문)")
     {
         _submit = null;
+        _dynamicItems = null;
         _items = items;
         OpenPalette(title, placeholder, "");
         PaletteList.IsVisible = true;
@@ -166,6 +175,7 @@ public partial class ProbeWindow
 
     void ShowInput(string title, string initial, Action<string> submit)
     {
+        _dynamicItems = null;
         _items = [];
         OpenPalette(title, "Enter로 확인, Esc로 취소", initial);
         _submit = submit;
@@ -193,6 +203,7 @@ public partial class ProbeWindow
         if (!Palette.IsVisible) return;
         Palette.IsVisible = false;
         _submit = null;
+        _dynamicItems = null;
         _items = _shown = [];
         PaletteList.ItemsSource = null;
         if (focusEditor) Editor.TextArea.Focus();
@@ -217,6 +228,15 @@ public partial class ProbeWindow
             {
                 _filterAgain = false;
                 var query = PaletteInput.Text?.Trim() ?? "";
+                if (_dynamicItems is { } dynamic)
+                {
+                    var itemsDynamic = await Task.Run(() => dynamic(query));
+                    if (!Palette.IsVisible || _submit != null || !ReferenceEquals(dynamic, _dynamicItems)) continue;
+                    _shown = itemsDynamic;
+                    PaletteList.ItemsSource = itemsDynamic.Select(c => c.View?.Invoke() ?? Render(c, [])).ToList();
+                    PaletteList.SelectedIndex = _shown.Count > 0 ? 0 : -1;
+                    continue;
+                }
                 var items = _items;
                 // Titles are read here: some touch UI properties, which a worker thread may not.
                 var searchable = items.Select(c => (Command: c, Text: SearchText(c))).ToList();
@@ -362,4 +382,79 @@ public partial class ProbeWindow
     /// telescope buffers: open buffers, fuzzy by relative path; the buffer number is searchable too.
     void FindBuffers() => ShowList("버퍼 찾기", _buffers.Select(b => new PaletteCommand(
         () => b.Path is { } p ? Relative(p) : b.Name, () => SwitchTo(b), $"#{b.Id}{(b.IsModified ? " ●" : "")}")).ToList());
+
+    /// E39 special-character / Unicode picker: searches Korean name, English name, code point (`u2026`, `U+2026`, `2026`), or character.
+    void ShowSymbols()
+    {
+        _submit = null;
+        _items = [];
+        _dynamicItems = query => UnicodeCatalog.Search(query, MaxShown)
+            .Select(entry => new PaletteCommand(
+                () => $"{entry.DisplayChar} {entry.KoreanName}",
+                () => InsertUnicode(entry),
+                $"{entry.EnglishName} {entry.Code}",
+                () => RenderSymbolRow(entry)))
+            .ToList();
+        OpenPalette("특수문자 · 유니코드 삽입", "영문명 · 한글명 · u2026 · U+2026 · 문자 검색", "");
+        PaletteList.IsVisible = true;
+        FilterPalette();
+    }
+
+    Control RenderSymbolRow(UnicodeEntry entry)
+    {
+        var accent = this.TryFindResource("Heading", ActualThemeVariant, out var h) && h is IBrush hb ? hb : Brushes.DodgerBlue;
+        var muted = this.TryFindResource("Muted", ActualThemeVariant, out var mu) && mu is IBrush mb ? mb : Brushes.Gray;
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("48,*,Auto"),
+            Margin = new Avalonia.Thickness(0, 1),
+        };
+        var glyph = new TextBlock
+        {
+            Text = entry.DisplayChar,
+            FontSize = entry.DisplayChar.Length > 1 ? 12 : 18,
+            FontWeight = FontWeight.SemiBold,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        var names = new StackPanel
+        {
+            Spacing = 1,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = entry.KoreanName, FontWeight = FontWeight.SemiBold, FontSize = 13 },
+                new TextBlock { Text = entry.EnglishName, Foreground = muted, FontSize = 11.5 },
+            },
+        };
+        var code = new TextBlock
+        {
+            Text = entry.Code,
+            FontFamily = new FontFamily("Menlo, Consolas, monospace"),
+            FontSize = 12,
+            Foreground = accent,
+            Margin = new Avalonia.Thickness(12, 0, 2, 0),
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        Grid.SetColumn(glyph, 0);
+        Grid.SetColumn(names, 1);
+        Grid.SetColumn(code, 2);
+        grid.Children.Add(glyph);
+        grid.Children.Add(names);
+        grid.Children.Add(code);
+        return grid;
+    }
+
+    void InsertUnicode(UnicodeEntry entry)
+    {
+        var area = Editor.TextArea;
+        if (area.Document is not { } doc) return;
+        var at = area.Selection.IsEmpty ? area.Caret.Offset : area.Selection.SurroundingSegment.Offset;
+        var length = area.Selection.IsEmpty ? 0 : area.Selection.Length;
+        doc.Replace(at, length, entry.Char);
+        area.ClearSelection();
+        area.Caret.Offset = at + entry.Char.Length;
+        area.Caret.BringCaretToView();
+        Toast($"{entry.DisplayChar} ({entry.Code}) 삽입했어요");
+    }
 }

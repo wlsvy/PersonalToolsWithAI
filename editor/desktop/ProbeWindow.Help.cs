@@ -32,6 +32,7 @@ public partial class ProbeWindow
             ("J", "아래 줄 합치기"),
             ("i · a + 대상", "텍스트 오브젝트 (diw, cab, yi\", vip …)  —  w W 단어, b ( ) 소괄호, B { } 중괄호, [ ] , < > , \" ' ` 따옴표, p 문단, s 문장, t 태그"),
             ("u · Ctrl+r", "실행 취소 · 다시 실행"),
+            ($"Space su · {(OperatingSystem.IsMacOS() ? "Cmd+Shift+U" : "Ctrl+Shift+U")}", "특수문자 · 유니코드 검색 삽입 (예: u2026, 말줄임표, ellipsis)"),
         ]),
         ("hop (leader = Space)", [
             ("Space W", "화면의 단어로"),
