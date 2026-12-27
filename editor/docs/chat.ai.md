@@ -10,7 +10,8 @@ Requests E35 (search central overlay), E36 (Agent Chat separate right pane), E37
 editor/
   core/
     ChatSupport.cs              UI-free pure types & helpers:
-                                - ChatRole, ChatContextKind, ChatContextItem, ChatTurn, ChatThread
+                                - ChatRole, ChatContextKind, ChatContextItem, ChatTurn (incl. Agent & ModelBadge), ChatThread
+                                - ChatModelSpec & ChatAgentCatalog (per-agent model/effort matrix, ClampEffort, ResolveInvocation, icons ✻/✦)
                                 - ChatSnippet + ParseSnippets(text) + ExpandSnippet(template, selection)
                                 - ChatPrompt.BuildAskInput(...) / BuildEditInput(...)
                                 - ChatMarkdown.SplitBlocks(text) -> text & fenced-code segments
@@ -26,7 +27,7 @@ editor/
     ProbeWindow.Chat.cs         Separate right pane (Grid.Column 6), thread list/new/clear, context chips (+현재 파일, +선택 영역, +파일 고르기), message cards & code-block copy/insert/replace
     ProbeWindow.QuickChat.cs    Top-center overlay (QuickChatBox): Ask & Edit modes (Tab toggles), snippets.md auto-seed + fuzzy picker, single-Undo inline buffer edit, "Chat에서 이어가기"
     Sessions.cs                 Extend Session record with optional List<ChatThread>? Chats = null, string? CurrentChatId = null
-    EditorBuffer.cs             Extend Settings with ChatVisible, ChatWidth, Agent
+    EditorBuffer.cs             Extend Settings with ChatVisible, ChatWidth, Agent, ClaudeModel/ClaudeEffort, AgyModel/AgyEffort
     ProbeWindow.Layout.cs       7-column layout: 0 Sidebar | 1 Splitter | 2 Editor | 3 RightSplitter | 4 RightPanel (Images/TOC/Log) | 5 ChatSplitter | 6 ChatPanel
     ProbeWindow.axaml(.cs)      SearchBar moved to top-center overlay (PlaceSearchBar removed); ChatPanel & QuickChatBox XAML
     ProbeWindow.Palette.cs      Leader maps (ac, as, aa, ae), global shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+Shift+I), palette commands
@@ -40,10 +41,11 @@ editor/
   - Splits `PATH` by `Path.PathSeparator` plus standard user locations:
     - Windows (`OperatingSystem.IsWindows()`): `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `%APPDATA%\npm`, `~/.local/bin`; probes `<name>.exe`, `<name>.cmd`, `<name>`. When resolved path ends with `.cmd` or `.bat`, launches via `cmd.exe` with `/d /s /c` using `ArgumentList` / safe quoting, `CreateNoWindow = true`.
     - macOS (`OperatingSystem.IsMacOS()`): `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`; probes `<name>`.
-- **Conversation-first isolation**:
+- **Conversation-first isolation & Model/Effort resolution (`ChatAgentCatalog.ResolveInvocation`)**:
   - `WorkingDirectory = Path.GetTempPath()` so repo-level `CLAUDE.md`/hooks do not hijack writing prompts.
-  - `claude`: `-p --model sonnet --system-prompt <systemPrompt> --tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch" --no-session-persistence --setting-sources "" --strict-mcp-config`, UTF-8 stdin without BOM.
-  - `antigravity`: `--input-format stream-json --output-format stream-json --model gemini-4-neon-medium --sandbox --disable-slash-commands -p=`, stdin = single NDJSON line `{"event":"user","message":{"content":"<systemPrompt>\n\n<input>"}}`, extracts `result.response` from the final `{"event":"result",...}` line.
+  - `claude` (`✻` `U+273B`): models `sonnet` (default), `opus` (`low..max`), `haiku` (`low..xhigh`). Passes `-p --model <cliModel> [--effort <cliEffort>] --system-prompt <systemPrompt> --tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch" --no-session-persistence --setting-sources "" --strict-mcp-config`, UTF-8 stdin without BOM. Inline Edit (`forEdit: true`) forces fast `sonnet` with `--tools ""` and omits `--effort`.
+  - `antigravity` (`✦` `U+2726`): models `gemini-4-neon` (`low..xhigh`, default `gemini-4-neon-medium`), `gemini-4-carbon` (`low..high`), `gemini-helium` (`low..xhigh`), `gemini-4-hydrogen` (`low..xhigh`), `orchestrator-neon` (no effort), `claude-sonnet-5-5` / `claude-opus-5-5` (`low/medium/high/max`). Resolves `--model <base>-<effort>` (or default CLI model when effort is `null`) with `--input-format stream-json --output-format stream-json --sandbox --disable-slash-commands -p=`. Inline Edit forces `gemini-4-neon-medium`.
+  - Unsupported effort values are clamped down via `ChatAgentCatalog.ClampEffort` (`low < medium < high < xhigh < max`), and `"default"` (`null`) omits `--effort`.
 - **Cancellation**: `CancellationToken` registers `process.Kill(entireProcessTree: true)` so clicking `중단` or pressing `Esc` in QuickChat terminates the child CLI immediately.
 
 ## 3. Separate Agent Chat Panel (`desktop/ProbeWindow.Chat.cs`, E36)
@@ -60,8 +62,8 @@ editor/
   - Backward-compatible with existing session JSONs (`Chats` null → creates one default `ChatThread`).
   - Saved automatically into `sessions/last.json` on turn completion / thread change / exit, and included in named sessions (`Space ss` / `Space sl`).
 - **Response rendering, speech bubbles & actions**:
-  - `ChatTurn.Agent` persists the normalized agent ID (`"claude"` / `"antigravity"`) per turn (nullable for backward compatibility with older session JSONs, falling back to `_settings.Agent`).
-  - User questions render as right-aligned speech bubbles (`BuildSpeechBubble`, top-right vector tail, neutral `ChatUserBubbleBg`/`ChatUserBubbleBorder`) and assistant replies render as left-aligned speech bubbles (top-left vector tail) tinted per model in both Light and Dark `ThemeDictionaries`: `ChatAgyBubble*` (blue) for Antigravity, `ChatClaudeBubble*` (orange) for Claude, and `ChatErrorBubble*` on failure. `ChatAgentButton` mirrors the active agent's accent dot and border.
+  - `ChatTurn.Agent` and `ChatTurn.ModelBadge` persist the normalized agent ID (`"claude"` / `"antigravity"`) and resolved model·effort badge per turn (nullable for backward compatibility with older session JSONs).
+  - User questions render as right-aligned speech bubbles (`BuildSpeechBubble`, top-right vector tail, neutral `ChatUserBubbleBg`/`ChatUserBubbleBorder`) and assistant replies render as left-aligned speech bubbles (top-left vector tail) tinted per model in both Light and Dark `ThemeDictionaries`: `ChatAgyBubble*` (`✦` blue) for Antigravity, `ChatClaudeBubble*` (`✻` orange) for Claude, and `ChatErrorBubble*` on failure. `ChatAgentButton` toggles agents while `ChatModelButton` (`Space am` / `Cmd+M` in `ChatInput`) opens the fuzzy model·effort picker (`PickAgentModel`).
   - Assistant reply parsed via `ChatMarkdown.SplitBlocks(answer)` into prose blocks and fenced code blocks (`Border` with monospace `SelectableTextBlock` + header action bar: `복사`, `커서에 삽입`, `선택 교체`).
   - Each prose block renders inside a single `SelectableTextBlock` via `ChatMarkdown.ToInlineRuns(text)` (`PopulateMarkdownInlines`, reusing `MarkdownSyntax.Parse` for headings, bold, italic, inline code, links, list bullets, horizontal rules, and quotes) so multi-paragraph drag-selection never breaks; a per-turn `원문 보기`/`서식 보기` toggle switches the bubble to raw monospace text. QuickChat's `QuickAnswerText` uses the same `PopulateMarkdownInlines` and passes its executing agent ID into `ContinueQuickChatInPanel`.
   - Bubble footer (`WrapPanel`) has whole-reply `복사`, `커서에 삽입`, `선택 교체` (always using raw `turn.Answer`).

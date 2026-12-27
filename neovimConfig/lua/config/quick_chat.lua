@@ -1,7 +1,7 @@
 -- QuickChat: claude CLI에 묻거나(<leader>Aq) 글을 고친다(<leader>Ae). PersonalToolsWithAI editor의 QuickChat과 같은 기능.
 --   질문: 선택 범위(없으면 현재 버퍼)를 맥락으로 묻고 답을 우측 패널에 띄운다. 패널이 열려 있으면 그 아래에 그래프 줄기로 이어진다.
---         패널에서 i 이어서 질문, y 답 복사(커서 턴), Y 전체 대화 복사, [[/]] 턴 이동, <C-c> 응답 취소, q 닫기(대화도 비운다).
---   편집: 선택 범위를 결과로 바꾼다. 선택이 없으면 커서 뒤에 넣는다. u 한 번으로 되돌린다.
+--         패널에서 i 이어서 질문, m 모델·Effort 설정, gy 답 복사(커서 턴), gY 전체 대화 복사, [[/]] 턴 이동, <C-c> 응답 취소, q 닫기(대화도 비운다).
+--   편집: 선택 범위(블록 선택 포함)를 결과로 바꾼다(빠른 응답을 위해 기본 sonnet 사용). 선택이 없으면 커서 뒤에 넣는다. u 한 번으로 되돌린다.
 -- 시스템 프롬프트는 nvim 설정 폴더의 quick_chat_prompts.md, 스니펫은 snippets.md(저장소의 Config/snippets.md. editor·웹 확장도 같은 파일을 쓴다). 목록에 없는 지시는 그대로 입력해 맨 아래 "직접 지시"로 실행한다(<C-g>는 바로 직접 지시).
 local M = {}
 
@@ -14,7 +14,7 @@ local ICON = {
     ask = "\u{f0625}",       -- 󰘥
     edit = "\u{f03eb}",      -- 󰏫
     direct = "\u{f0311}",    -- 󰌑
-    claude = "\u{2726}",     -- ✦
+    claude = "\u{273b}",     -- ✻ (Claude CLI 공식 심볼)
     err = "\u{f0159}",       -- 󰅙
     cancel = "\u{f073a}",    -- 󰜺
     selection = "\u{f0485}", -- 󰒅
@@ -26,6 +26,85 @@ local TOKENS = {
     { key = "clipboard", icon = ICON.clipboard },
     { key = "buffer",    icon = ICON.buffer },
 }
+
+-- 모델별 허용 Effort 범위(미지정 nil은 CLI 기본값 사용 → 플래그 충돌 방지). 편집(edit)은 지연을 막기 위해 항상 기본 sonnet을 쓴다.
+local MODELS = {
+    { id = "sonnet", label = "Sonnet", desc = "균형 잡힌 기본 모델",       efforts = { "low", "medium", "high", "xhigh", "max" } },
+    { id = "opus",   label = "Opus",   desc = "깊은 추론 · 복잡한 분석",   efforts = { "low", "medium", "high", "xhigh", "max" } },
+    { id = "haiku",  label = "Haiku",  desc = "빠르고 가벼운 응답",         efforts = { "low", "medium", "high", "xhigh" } },
+}
+local EFFORT_RANK = { low = 1, medium = 2, high = 3, xhigh = 4, max = 5 }
+local EFFORT_DESC = {
+    default = "모델 기본 추론 강도",
+    low     = "빠른 응답 · 최소 추론",
+    medium  = "보통 추론 강도",
+    high    = "심층 추론",
+    xhigh   = "고강도 확장 추론 (ultrathink)",
+    max     = "최대 추론 예산 (시간 오래 걸림)",
+}
+
+local function find_model(id)
+    for _, m in ipairs(MODELS) do
+        if m.id == id then return m end
+    end
+    return MODELS[1]
+end
+
+local function clamp_effort(model_id, effort)
+    if not effort or effort == "" or effort == "default" then return nil end
+    local m = find_model(model_id)
+    if vim.tbl_contains(m.efforts, effort) then return effort end
+    local want = EFFORT_RANK[effort] or 3
+    local best, best_rank
+    for _, e in ipairs(m.efforts) do
+        local r = EFFORT_RANK[e] or 0
+        if r <= want and (not best_rank or r > best_rank) then best, best_rank = e, r end
+    end
+    return best or m.efforts[1]
+end
+
+local prefs = { model = "sonnet", effort = nil }
+
+local function prefs_path()
+    local ok, dir = pcall(vim.fn.stdpath, "state")
+    return ok and dir and (dir .. "/quick_chat_prefs.json") or nil
+end
+
+local function load_prefs()
+    local p = prefs_path()
+    local f = p and io.open(p, "rb") or nil
+    if not f then return end
+    local raw = f:read("*a")
+    f:close()
+    local ok, data = pcall(vim.json.decode, raw)
+    if ok and type(data) == "table" then
+        prefs.model = find_model(data.model).id
+        prefs.effort = clamp_effort(prefs.model, data.effort)
+    end
+end
+
+local function save_prefs()
+    local p = prefs_path()
+    local f = p and io.open(p, "wb") or nil
+    if not f then return end
+    f:write(vim.json.encode({ model = prefs.model, effort = prefs.effort or vim.NIL }))
+    f:close()
+end
+
+local function model_tag(model_id, effort)
+    local m = find_model(model_id or prefs.model).id
+    local e = effort ~= nil and effort or (model_id and nil or prefs.effort)
+    return e and (m .. " · " .. e) or m
+end
+
+function M.get_prefs() return { model = prefs.model, effort = prefs.effort } end
+function M.set_prefs(model_id, effort)
+    prefs.model = find_model(model_id).id
+    prefs.effort = clamp_effort(prefs.model, effort)
+    save_prefs()
+end
+
+load_prefs()
 
 -- extmark·Snacks.picker 공용 알약 뱃지( + 본문 + ) 조각 생성
 local function pill(text, body_hl, cap_hl)
@@ -106,13 +185,34 @@ local function buf_text(buf, first, last)
     return table.concat(vim.api.nvim_buf_get_lines(buf, math.max(0, first), last, false), "\n")
 end
 
--- 지금 선택(또는 커서)을 0-based [srow,scol)~[erow,ecol) 범위로 잡고 비주얼 모드를 나온다
+-- 지금 선택(또는 커서)을 0-based 범위로 잡고 비주얼 모드를 나온다. 블록 선택(<C-v>)은 줄별 열 구간(spans) 목록을 함께 남긴다
 local function capture()
     local buf, mode = vim.api.nvim_get_current_buf(), vim.fn.mode()
     local t = { buf = buf, text = "", name = vim.fn.expand("%:t") }
     if mode == "\22" then
-        vim.notify("QuickChat은 블록 선택을 지원하지 않습니다.", vim.log.levels.WARN)
-        return nil
+        local regs = vim.fn.getregionpos(vim.fn.getpos("v"), vim.fn.getpos("."), { type = "\22" })
+        t.block, t.spans = true, {}
+        local texts = {}
+        for i, r in ipairs(regs) do
+            local sp, ep = r[1], r[2]
+            local line = vim.fn.getline(sp[2])
+            local scol, ecol
+            if sp[3] == 0 then
+                scol, ecol = #line, #line
+            else
+                -- off > 0이면 전각 글자나 탭 중간에 열 경계가 걸친 경우라 반쪽만 걸친 글자는 제외한다
+                scol = sp[4] > 0 and math.min(#line, sp[3] + vim.str_utf_end(line, sp[3])) or (sp[3] - 1)
+                ecol = ep[4] > 0 and (ep[3] - 1) or math.min(#line, ep[3])
+                if ecol < scol then ecol = scol end
+            end
+            local seg = line:sub(scol + 1, ecol)
+            t.spans[i] = { row = sp[2] - 1, scol = scol, ecol = ecol, text = seg }
+            texts[i] = seg
+        end
+        t.srow, t.scol = t.spans[1].row, t.spans[1].scol
+        t.erow, t.ecol = t.spans[#t.spans].row, t.spans[#t.spans].ecol
+        t.text = table.concat(texts, "\n")
+        vim.cmd.normal({ "\27", bang = true })
     elseif mode == "v" or mode == "V" then
         local a, b = vim.fn.getpos("v"), vim.fn.getpos(".")
         if a[2] > b[2] or (a[2] == b[2] and a[3] > b[3]) then a, b = b, a end
@@ -140,21 +240,26 @@ end
 -- 캡처한 대상의 요약 꼬리표(파일명:줄범위 또는 버퍼명)
 local function target_summary(t, for_edit)
     local fname = t.name ~= "" and shorten(t.name, 22) or nil
-    if t.text ~= "" then
+    if t.block or t.text ~= "" then
         local range = t.srow == t.erow and tostring(t.srow + 1) or ("%d-%d"):format(t.srow + 1, t.erow + 1)
-        return fname and (fname .. ":" .. range) or ("선택 %d줄"):format(t.erow - t.srow + 1), true
+        local kind = t.block and "블록" or "선택"
+        local suffix = t.block and " 블록" or ""
+        return fname and (fname .. ":" .. range .. suffix) or ("%s %d줄"):format(kind, t.erow - t.srow + 1), true
     end
     if for_edit then return (fname and (fname .. " · ") or "") .. "커서 삽입", false end
     return fname or "현재 버퍼", false
 end
 
-local function run_claude(mode, input, cb)
+local function run_claude(mode, input, cb, req_model, req_effort)
     local prompt
     for _, p in ipairs(read_sections("quick_chat_prompts.md")) do
         if p.name == mode then prompt = p.prompt end
     end
     if not prompt then return cb(nil, "quick_chat_prompts.md에 ## " .. mode .. " 프롬프트가 없습니다") end
-    local cmd = { "claude", "-p", "--model", "sonnet", "--system-prompt", prompt }
+    local model = mode == "ask" and (req_model or prefs.model) or "sonnet"
+    local effort = mode == "ask" and clamp_effort(model, req_effort ~= nil and req_effort or prefs.effort) or nil
+    local cmd = { "claude", "-p", "--model", model, "--system-prompt", prompt }
+    if effort then vim.list_extend(cmd, { "--effort", effort }) end
     -- 질문은 웹 검색만 허용하고 편집은 도구를 모두 끈다. 전역 CLAUDE.md·플러그인·hook·MCP는 섞지 않는다.
     vim.list_extend(cmd, mode == "ask" and { "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch" } or { "--tools", "" })
     vim.list_extend(cmd, { "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config" })
@@ -208,25 +313,28 @@ local function update_winbar(c)
     if not (c and vim.api.nvim_win_is_valid(c.win)) then return end
     local w = vim.api.nvim_win_get_width(c.win)
     local brand = ("%%#QuickChatBar# %s QuickChat %%#QuickChatWinSlope#%s%%#QuickChatWinBar# "):format(ICON.claude, SLOPE)
-    local status = ""
+    local mchip = ("%%#QuickChatWinChipCap#%s%%#QuickChatWinChip# %s %%#QuickChatWinChipCap#%s"):format(
+        L_CAP, model_tag(prefs.model, prefs.effort), R_CAP
+    )
+    local status = mchip
     local keys
     if c.proc and #c.turns > 0 then
         local sec = (vim.uv.hrtime() - c.turns[#c.turns].started) / 1e9
-        status = ("%%#QuickChatWinRunCap#%s%%#QuickChatWinRun# %s %.1fs %%#QuickChatWinRunCap#%s"):format(
+        status = mchip .. (" %%#QuickChatWinRunCap#%s%%#QuickChatWinRun# %s %.1fs %%#QuickChatWinRunCap#%s"):format(
             L_CAP, Snacks.util.spinner(), sec, R_CAP
         )
         keys = "%#QuickChatWinKey#<C-c>%#QuickChatWinBar# 취소  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
     else
         if #c.turns > 0 then
-            status = ("%%#QuickChatWinChipCap#%s%%#QuickChatWinChip# ● %d턴 %%#QuickChatWinChipCap#%s"):format(L_CAP, #c.turns, R_CAP)
+            status = mchip .. (" %%#QuickChatWinChipCap#%s%%#QuickChatWinChip# ● %d턴 %%#QuickChatWinChipCap#%s"):format(L_CAP, #c.turns, R_CAP)
         end
-        if w >= 64 then
-            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#y/Y%#QuickChatWinBar# 복사  "
-                .. "%#QuickChatWinKey#[[ ]]%#QuickChatWinBar# 이동  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
-        elseif w >= 46 then
-            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#y%#QuickChatWinBar# 복사  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
+        if w >= 74 then
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#m%#QuickChatWinBar# 모델  "
+                .. "%#QuickChatWinKey#gy/gY%#QuickChatWinBar# 복사  %#QuickChatWinKey#[[ ]]%#QuickChatWinBar# 이동  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
+        elseif w >= 54 then
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar# 질문  %#QuickChatWinKey#m%#QuickChatWinBar# 모델  %#QuickChatWinKey#gy%#QuickChatWinBar# 복사  %#QuickChatWinKey#q%#QuickChatWinBar# 닫기 "
         else
-            keys = "%#QuickChatWinKey#i%#QuickChatWinBar#·%#QuickChatWinKey#y%#QuickChatWinBar#·%#QuickChatWinKey#q%#QuickChatWinBar# "
+            keys = "%#QuickChatWinKey#i%#QuickChatWinBar#·%#QuickChatWinKey#m%#QuickChatWinBar#·%#QuickChatWinKey#gy%#QuickChatWinBar#·%#QuickChatWinKey#q%#QuickChatWinBar# "
         end
     end
     vim.wo[c.win][0].winbar = brand .. status .. "%#QuickChatWinBar#%<%=" .. keys
@@ -249,18 +357,19 @@ end
 local function draw_claude_badge(c, turn)
     if not vim.api.nvim_buf_is_valid(c.buf) then return end
     local sec = turn.elapsed or ((vim.uv.hrtime() - turn.started) / 1e9)
+    local tag = turn.model_tag and (" · " .. turn.model_tag) or ""
     local chunks, meta
     if turn.state == "pending" then
-        chunks = pill((" %s Claude "):format(Snacks.util.spinner()), "QuickChatClaude")
+        chunks = pill((" %s Claude%s "):format(Snacks.util.spinner(), tag), "QuickChatClaude")
         meta = ("  생각 중… %.1fs"):format(sec)
     elseif turn.state == "done" then
-        chunks = pill((" %s Claude "):format(ICON.claude), "QuickChatClaude")
+        chunks = pill((" %s Claude%s "):format(ICON.claude, tag), "QuickChatClaude")
         meta = ("  %.1fs"):format(sec)
     elseif turn.state == "cancelled" then
-        chunks = pill((" %s 취소됨 "):format(ICON.cancel), "QuickChatErr")
+        chunks = pill((" %s 취소됨%s "):format(ICON.cancel, tag), "QuickChatErr")
         meta = ("  %.1fs"):format(sec)
     else
-        chunks = pill((" %s 오류 "):format(ICON.err), "QuickChatErr")
+        chunks = pill((" %s 오류%s "):format(ICON.err, tag), "QuickChatErr")
         meta = ("  %.1fs"):format(sec)
     end
     chunks[#chunks + 1] = { meta, "QuickChatMeta" }
@@ -287,11 +396,13 @@ local function send(label, question, ctx_badge)
     local clean_label = (label:gsub("\n.*", " …"))
     set_lines(first and 0 or -1, -1, { clean_label, "", "", "", "" })
 
+    local req_model, req_effort = prefs.model, prefs.effort
     local turn = {
         idx = #c.turns + 1,
         question = question,
         label = clean_label,
         ctx_badge = ctx_badge,
+        model_tag = model_tag(req_model, req_effort),
         time = os.date("%H:%M"),
         started = vim.uv.hrtime(),
         state = "pending",
@@ -354,7 +465,7 @@ local function send(label, question, ctx_badge)
 
         draw_claude_badge(c, turn)
         c.prompt_mark = vim.api.nvim_buf_set_extmark(c.buf, ns, c.prompt_row, 0, {
-            virt_text = { { "i 질문 · y/Y 복사 · [[ ]] 이동 · q 닫기", "QuickChatMeta" } },
+            virt_text = { { "i 질문 · m 모델 · gy/gY 복사 · [[ ]] 이동 · q 닫기", "QuickChatMeta" } },
             virt_text_pos = "overlay",
         })
         update_winbar(c)
@@ -383,7 +494,7 @@ local function send(label, question, ctx_badge)
         else
             finish("error", "실패: " .. err)
         end
-    end)
+    end, req_model, req_effort)
     if not done then c.proc = proc end
 end
 
@@ -441,14 +552,14 @@ local function open_panel()
     map("<C-c>", function()
         if c.cancel then c.cancel() end
     end, "응답 취소")
-    map("y", function()
+    map("gy", function()
         local t = turn_at_cursor(c)
         local ans = (t and t.answer) or c.answer
         if not ans then return end
         vim.fn.setreg("+", ans)
         vim.notify(#c.turns > 1 and t and t.answer and ("#%d번 답을 복사했습니다."):format(t.idx) or "답을 복사했습니다.")
     end, "답 복사")
-    map("Y", function()
+    map("gY", function()
         local blocks = {}
         for _, t in ipairs(c.turns) do
             if t.answer then blocks[#blocks + 1] = ("## Q. %s\n\n%s"):format(t.question, t.answer) end
@@ -459,6 +570,7 @@ local function open_panel()
     end, "전체 대화 복사")
     map("[[", function() jump_turn(c, -1) end, "이전 질문으로 이동")
     map("]]", function() jump_turn(c, 1) end, "다음 질문으로 이동")
+    map("m", function() M.select_model() end, "모델 · Effort 설정")
     map("i", function()
         if c.proc then return vim.notify("아직 답하는 중입니다.") end
         -- snacks가 입력할 때마다 창 옵션을 다시 넣으므로 색은 설정으로 넘긴다
@@ -495,7 +607,8 @@ function M.ask(t, label, instruction)
     if busy() then return end
     local parts
     if t.text ~= "" then
-        parts = item("선택 영역 (" .. t.name .. ")", t.text) .. "\n" .. item("주변 줄", buf_text(t.buf, t.srow - 35, t.erow + 36))
+        local src = (t.block and "블록 선택 영역 (" or "선택 영역 (") .. (t.name ~= "" and t.name or "현재 버퍼") .. ")"
+        parts = item(src, t.text) .. "\n" .. item("주변 줄", buf_text(t.buf, t.srow - 35, t.erow + 36))
     else
         -- ponytail: 큰 파일은 커서 앞뒤 1000줄만 보낸다
         parts = item(t.name ~= "" and t.name or "이름 없는 버퍼", buf_text(t.buf, t.srow - 1000, t.srow + 1001))
@@ -518,49 +631,132 @@ end
 
 function M.edit(t, instruction, label)
     if not vim.bo[t.buf].modifiable then return vim.notify("고칠 수 없는 버퍼입니다.", vim.log.levels.WARN) end
-    -- 기다리는 동안 다른 곳을 고쳐도 자리를 놓치지 않게 extmark로 잡아 둔다
-    local mark
+    -- 기다리는 동안 다른 곳을 고쳐도 자리를 놓치지 않게 extmark로 잡아 둔다(블록 선택은 줄별 구간마다 잡는다)
+    local spans = t.spans or { { row = t.srow, scol = t.scol, erow = t.erow, ecol = t.ecol, text = t.text } }
+    local marks = {}
     local started = vim.uv.hrtime()
     local short_label = label and shorten((label:gsub("%s+", " ")), 18) or nil
-    local function draw(row, col, end_row, end_col)
+    local function spinner_vt()
         local vt = { { " " } }
         vim.list_extend(vt, pill((" %s AI 편집 "):format(Snacks.util.spinner()), "QuickChatEdit"))
         local tail = ("  %s%.1fs "):format(short_label and (short_label .. " · ") or "", (vim.uv.hrtime() - started) / 1e9)
         vt[#vt + 1] = { tail, "QuickChatMeta" }
-        mark = vim.api.nvim_buf_set_extmark(t.buf, ns, row, col, {
-            id = mark, end_row = end_row, end_col = end_col, hl_group = "QuickChatEditTarget",
-            virt_text = vt, virt_text_pos = "eol",
+        return vt
+    end
+    for i, s in ipairs(spans) do
+        marks[i] = vim.api.nvim_buf_set_extmark(t.buf, ns, s.row, s.scol, {
+            end_row = s.erow or s.row, end_col = s.ecol, hl_group = "QuickChatEditTarget",
+            virt_text = i == 1 and spinner_vt() or nil, virt_text_pos = i == 1 and "eol" or nil,
         })
     end
-    draw(t.srow, t.scol, t.erow, t.ecol)
     local timer = vim.uv.new_timer()
     timer:start(80, 80, vim.schedule_wrap(function()
         if timer:is_closing() or not vim.api.nvim_buf_is_valid(t.buf) then return stop_timer(timer) end
-        local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, mark, { details = true }))
-        if row then draw(row, col, d.end_row, d.end_col) end
+        local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, marks[1], { details = true }))
+        if row then
+            marks[1] = vim.api.nvim_buf_set_extmark(t.buf, ns, row, col, {
+                id = marks[1], end_row = d.end_row, end_col = d.end_col, hl_group = "QuickChatEditTarget",
+                virt_text = spinner_vt(), virt_text_pos = "eol",
+            })
+        end
     end))
-    local input = ("<file>%s</file>\n<surrounding_context>\n%s\n</surrounding_context>\n<target>\n%s\n</target>\n<instruction>\n%s\n</instruction>")
-        :format(t.name, buf_text(t.buf, t.srow - 15, t.erow + 16), t.text, instruction)
+    local block_note = (t.block and #spans > 1)
+        and ("\n<block_mode lines=\"%d\">사각 블록(열 구간) 선택입니다. 각 줄의 선택 열 자리에 순서대로 들어갈 결과만 정확히 %d줄로 출력하세요.</block_mode>")
+            :format(#spans, #spans)
+        or ""
+    local input = ("<file>%s</file>\n<surrounding_context>\n%s\n</surrounding_context>\n<target>\n%s\n</target>%s\n<instruction>\n%s\n</instruction>")
+        :format(t.name, buf_text(t.buf, t.srow - 15, t.erow + 16), t.text, block_note, instruction)
     run_claude("edit", input, function(text, err)
         stop_timer(timer)
         if not vim.api.nvim_buf_is_valid(t.buf) then return end
-        local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, mark, { details = true }))
-        vim.api.nvim_buf_del_extmark(t.buf, ns, mark)
+        local coords, changed = {}, false
+        for i, m in ipairs(marks) do
+            local row, col, d = unpack(vim.api.nvim_buf_get_extmark_by_id(t.buf, ns, m, { details = true }))
+            vim.api.nvim_buf_del_extmark(t.buf, ns, m)
+            if not row then
+                changed = true
+            else
+                coords[i] = { row = row, col = col, erow = d.end_row, ecol = d.end_col }
+                local now = table.concat(vim.api.nvim_buf_get_text(t.buf, row, col, d.end_row, d.end_col, {}), "\n")
+                if now ~= spans[i].text then changed = true end
+            end
+        end
         if not text then return vim.notify("QuickChat 실패: " .. err, vim.log.levels.ERROR) end
         text = M.unwrap(text, t.text)
-        local now = table.concat(vim.api.nvim_buf_get_text(t.buf, row, col, d.end_row, d.end_col, {}), "\n")
-        if now ~= t.text then
+        if changed then
             vim.fn.setreg("+", text)
             return vim.notify("그 사이 원문이 바뀌어 적용하지 않고 결과를 클립보드에 넣었습니다.", vim.log.levels.WARN)
         end
-        vim.api.nvim_buf_set_text(t.buf, row, col, d.end_row, d.end_col, vim.split(text, "\n"))
+        local lines = vim.split(text, "\n", { plain = true })
+        if t.block and #coords > 1 then
+            if #lines ~= #coords then
+                vim.fn.setreg("+", text)
+                return vim.notify(("블록 선택(%d줄)과 결과(%d줄)의 줄 수가 달라 클립보드에 넣었습니다."):format(#coords, #lines), vim.log.levels.WARN)
+            end
+            vim.api.nvim_buf_call(t.buf, function()
+                for i = #coords, 1, -1 do
+                    if i < #coords then pcall(vim.cmd.undojoin) end
+                    local c = coords[i]
+                    vim.api.nvim_buf_set_text(t.buf, c.row, c.col, c.erow, c.ecol, { lines[i] })
+                end
+            end)
+        else
+            local c = coords[1]
+            vim.api.nvim_buf_set_text(t.buf, c.row, c.col, c.erow, c.ecol, lines)
+        end
         vim.notify("편집을 적용했습니다. (u로 되돌리기)")
     end)
 end
 
-function M.open(mode)
+-- 모델별 허용 Effort 범위만 펼쳐 보여 주어 잘못된 플래그 조합을 원천 차단한다
+function M.select_model(on_done)
+    local items = {}
+    for _, m in ipairs(MODELS) do
+        local choices = vim.list_extend({ "default" }, m.efforts)
+        for _, e in ipairs(choices) do
+            local eff = e ~= "default" and e or nil
+            local active = prefs.model == m.id and prefs.effort == eff
+            local label = eff and (m.label .. " · " .. eff) or (m.label .. " (기본)")
+            items[#items + 1] = {
+                text = m.id .. " " .. label .. " " .. e,
+                model = m,
+                effort = eff,
+                effort_key = e,
+                label = label,
+                active = active,
+            }
+        end
+    end
+    Snacks.picker({
+        title = (" %s QuickChat 모델 · Effort (현재: %s) "):format(ICON.claude, model_tag(prefs.model, prefs.effort)),
+        layout = { preset = "select" },
+        items = items,
+        format = function(it)
+            local out = pill((" %s %s "):format(ICON.claude, it.model.label), it.active and "QuickChatClaude" or "QuickChatChip")
+            out[#out + 1] = { "  " }
+            vim.list_extend(out, pill((" %s "):format(it.effort or "기본"), it.effort and "QuickChatAsk" or "QuickChatChip"))
+            if it.active then out[#out + 1] = { "  ● 현재 선택", "QuickChatWinKey" } end
+            out[#out + 1] = { "  " .. (EFFORT_DESC[it.effort_key] or it.model.desc), "Comment" }
+            return out
+        end,
+        on_show = function(picker)
+            for _, w in pairs(picker.layout.box_wins) do popup.paint(w.win, "PopupClaude") end
+            popup.paint(picker.input.win.win, "PopupClaude")
+        end,
+        confirm = function(picker, it)
+            picker:close()
+            if not it then return end
+            M.set_prefs(it.model.id, it.effort)
+            if chat and vim.api.nvim_win_is_valid(chat.win) then update_winbar(chat) end
+            vim.notify(("QuickChat 모델: %s"):format(model_tag(prefs.model, prefs.effort)))
+            if on_done then vim.schedule(on_done) end
+        end,
+    })
+end
+
+function M.open(mode, captured)
     if mode == "ask" and busy() then return end
-    local t = capture()
+    local t = captured or capture()
     if not t then return end
     local all = read_sections("snippets.md")
     local summary = target_summary(t, mode == "edit")
@@ -575,9 +771,14 @@ function M.open(mode)
         picker:close()
         if q ~= "" then vim.schedule(function() run({ name = q, prompt = q }) end) end
     end
+    local function pick_model(picker)
+        picker:close()
+        vim.schedule(function() M.select_model(function() M.open(mode, t) end) end)
+    end
 
+    local mtag = mode == "ask" and (" [" .. model_tag(prefs.model, prefs.effort) .. "]") or ""
     Snacks.picker({
-        title = (" %s QuickChat %s · %s "):format(ICON.claude, mode == "edit" and "편집" or "질문", summary),
+        title = (" %s QuickChat %s%s · %s "):format(ICON.claude, mode == "edit" and "편집" or "질문", mtag, summary),
         layout = { preset = "select" },
         live = true, -- 입력할 때마다 finder를 다시 불러 맨 아래에 "직접 지시" 줄을 붙인다
         finder = function(_, ctx)
@@ -616,12 +817,16 @@ function M.open(mode)
             picker:close()
             if it then vim.schedule(function() run(it.snippet) end) end
         end,
-        actions = { direct = direct },
-        win = { input = { keys = { ["<C-g>"] = { "direct", mode = { "i", "n" } } } } },
+        actions = { direct = direct, pick_model = pick_model },
+        win = { input = { keys = {
+            ["<C-g>"] = { "direct", mode = { "i", "n" } },
+            ["<C-o>"] = { "pick_model", mode = { "i", "n" } },
+        } } },
     })
 end
 
 vim.keymap.set({ "n", "x" }, "<leader>Aq", function() M.open("ask") end, { desc = "QuickChat 질문" })
 vim.keymap.set({ "n", "x" }, "<leader>Ae", function() M.open("edit") end, { desc = "QuickChat 편집" })
+vim.keymap.set("n", "<leader>Am", function() M.select_model() end, { desc = "QuickChat 모델 · Effort 설정" })
 
 return M

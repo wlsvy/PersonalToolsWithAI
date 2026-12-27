@@ -9,11 +9,12 @@ namespace EditorDesktop;
 /// Mirrors the repo's proven CLI flags (clip_host.mjs / Summarizer.cs) while staying self-contained inside editor/.
 static class LocalAgent
 {
-    public const string Claude = "claude", Antigravity = "antigravity";
+    public const string Claude = ChatAgentCatalog.Claude, Antigravity = ChatAgentCatalog.Antigravity;
 
-    public static string Normalize(string? id) => id == Antigravity ? Antigravity : Claude;
-    public static string Label(string? id) => Normalize(id) == Antigravity ? "Antigravity" : "Claude";
-    public static string Next(string? id) => Normalize(id) == Claude ? Antigravity : Claude;
+    public static string Normalize(string? id) => ChatAgentCatalog.NormalizeAgent(id);
+    public static string Label(string? id) => ChatAgentCatalog.AgentLabel(id);
+    public static string Icon(string? id) => ChatAgentCatalog.AgentIcon(id);
+    public static string Next(string? id) => ChatAgentCatalog.NextAgent(id);
 
     static string? FindBinary(string name)
     {
@@ -53,14 +54,22 @@ static class LocalAgent
         return null;
     }
 
-    public static async Task<string> RunAsync(string? agentId, string systemPrompt, string input, CancellationToken ct)
+    public static async Task<string> RunAsync(
+        string? agentId,
+        string systemPrompt,
+        string input,
+        CancellationToken ct,
+        string? modelId = null,
+        string? effort = null,
+        bool forEdit = false)
     {
         var kind = Normalize(agentId);
         var binName = kind == Antigravity ? "agy" : "claude";
         var bin = FindBinary(binName)
             ?? throw new InvalidOperationException($"{binName} CLI를 찾지 못했어요. 설치 및 PATH 설정을 확인해 주세요.");
 
-        var psi = CreateStartInfo(bin, kind, systemPrompt);
+        var (cliModel, cliEffort, _) = ChatAgentCatalog.ResolveInvocation(kind, modelId, effort, forEdit);
+        var psi = CreateStartInfo(bin, kind, systemPrompt, cliModel, cliEffort, forEdit);
         var stdinPayload = kind == Antigravity
             ? JsonSerializer.Serialize(new
             {
@@ -105,13 +114,29 @@ static class LocalAgent
     // Claude may only search/read the web: no file or shell tools. --allowedTools because print mode can't ask for permission.
     const string WebTools = "WebSearch,WebFetch";
 
-    static ProcessStartInfo CreateStartInfo(string bin, string kind, string systemPrompt)
+    static ProcessStartInfo CreateStartInfo(
+        string bin,
+        string kind,
+        string systemPrompt,
+        string cliModel,
+        string? cliEffort,
+        bool forEdit)
     {
-        string[] args = kind == Antigravity
-            ? ["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-neon-medium",
-               "--sandbox", "--disable-slash-commands", "-p="]
-            : ["-p", "--model", "sonnet", "--system-prompt", systemPrompt,
-               "--tools", WebTools, "--allowedTools", WebTools, "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"];
+        List<string> args;
+        if (kind == Antigravity)
+        {
+            args = ["--input-format", "stream-json", "--output-format", "stream-json", "--model", cliModel,
+                    "--sandbox", "--disable-slash-commands", "-p="];
+        }
+        else
+        {
+            args = ["-p", "--model", cliModel];
+            if (!string.IsNullOrEmpty(cliEffort)) args.AddRange(["--effort", cliEffort]);
+            args.AddRange(["--system-prompt", systemPrompt]);
+            if (forEdit) args.AddRange(["--tools", ""]);
+            else args.AddRange(["--tools", WebTools, "--allowedTools", WebTools]);
+            args.AddRange(["--no-session-persistence", "--setting-sources", "", "--strict-mcp-config"]);
+        }
 
         var psi = new ProcessStartInfo
         {

@@ -34,7 +34,7 @@ public partial class ProbeWindow
     EditorTarget? _quickTarget;
     List<QuickChoice> _quickChoices = [];
     CancellationTokenSource? _quickCts;
-    string? _quickLastQuestion, _quickLastAnswer, _quickLastAgent;
+    string? _quickLastQuestion, _quickLastAnswer, _quickLastAgent, _quickLastModelBadge;
     DateTime _snippetsStamp;
     List<ChatSnippet> _cachedSnippets = [];
 
@@ -94,7 +94,7 @@ public partial class ProbeWindow
         if (_vim.Mode != VimMode.Normal) _vim.Handle(VimKey.Esc);
 
         _quickMode = mode;
-        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = null;
+        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = _quickLastModelBadge = null;
         QuickAnswerBox.IsVisible = false;
         QuickSnippetList.IsVisible = true;
         QuickChatInput.Text = "";
@@ -111,7 +111,7 @@ public partial class ProbeWindow
         QuickChatBox.IsVisible = false;
         _quickChoices = [];
         QuickSnippetList.ItemsSource = null;
-        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = null;
+        _quickLastQuestion = _quickLastAnswer = _quickLastAgent = _quickLastModelBadge = null;
         if (focusEditor) Editor.TextArea.Focus();
     }
 
@@ -128,14 +128,15 @@ public partial class ProbeWindow
         var isEdit = _quickMode == QuickChatMode.Edit;
         QuickModeButton.Content = isEdit ? "편집 (Edit)" : "질문 (Ask)";
         QuickModeButton.Foreground = ThemeBrush(isEdit ? "Modified" : "Heading");
-        var agent = LocalAgent.Label(_settings.Agent);
+        var agentId = LocalAgent.Normalize(_settings.Agent);
+        var badge = CurrentModelBadge(agentId, forEdit: isEdit);
         var targetDesc = _quickTarget switch
         {
             { HasSelection: true } t => $"선택: {t.RangeLabel}",
             { } t => $"커서: {t.RangeLabel}",
             _ => "문서 없음",
         };
-        QuickTargetText.Text = $"{targetDesc}  ·  {agent}";
+        QuickTargetText.Text = $"{targetDesc}  ·  {LocalAgent.Icon(agentId)} {LocalAgent.Label(agentId)} ({badge})";
     }
 
     List<ChatSnippet> LoadQuickSnippets()
@@ -324,12 +325,16 @@ public partial class ProbeWindow
             ? $"[{snippetName}] {instruction}"
             : instruction;
 
-        var agentId = _settings.Agent;
+        var agentId = LocalAgent.Normalize(_settings.Agent);
+        var isEdit = mode == QuickChatMode.Edit;
+        var (modelId, effort) = _settings.GetModelPrefs(agentId);
+        var (_, _, modelBadge) = ChatAgentCatalog.ResolveInvocation(agentId, modelId, effort, forEdit: isEdit);
         var cts = new CancellationTokenSource();
         _quickCts = cts;
         _quickLastQuestion = displayQuestion;
         _quickLastAnswer = null;
         _quickLastAgent = agentId;
+        _quickLastModelBadge = modelBadge;
 
         QuickSnippetList.IsVisible = false;
         QuickAnswerBox.IsVisible = true;
@@ -337,7 +342,7 @@ public partial class ProbeWindow
         QuickContinueButton.IsVisible = QuickApplyButton.IsVisible = QuickCopyButton.IsVisible = false;
         QuickAnswerText.Inlines!.Clear();
         QuickAnswerText.Foreground = ThemeBrush("Muted");
-        QuickAnswerText.Text = $"{LocalAgent.Label(agentId)} {(mode == QuickChatMode.Edit ? "편집 내용 생성 중…" : "답변 생성 중…")}";
+        QuickAnswerText.Text = $"{LocalAgent.Icon(agentId)} {LocalAgent.Label(agentId)} ({modelBadge}) {(isEdit ? "편집 내용 생성 중…" : "답변 생성 중…")}";
 
         try
         {
@@ -362,7 +367,7 @@ public partial class ProbeWindow
                 inputPayload = ChatPrompt.BuildAskInput(contexts, [], instruction);
             }
 
-            var reply = await LocalAgent.RunAsync(agentId, sysPrompt, inputPayload, cts.Token);
+            var reply = await LocalAgent.RunAsync(agentId, sysPrompt, inputPayload, cts.Token, modelId, effort, forEdit: isEdit);
             if (_quickCts != cts) return;
 
             if (mode == QuickChatMode.Edit && target != null)
@@ -422,7 +427,8 @@ public partial class ProbeWindow
             _ => null,
         };
         var agentId = _quickLastAgent;
+        var modelBadge = _quickLastModelBadge;
         CloseQuickChat(focusEditor: false);
-        ContinueQuickChatInPanel(ctx, q, a, agentId);
+        ContinueQuickChatInPanel(ctx, q, a, agentId, modelBadge);
     }
 }

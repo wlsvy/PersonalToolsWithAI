@@ -62,7 +62,8 @@ public partial class ProbeWindow
             new(() => "AI 채팅에 파일 골라 첨부", PickContextFileForChat, "Pick file context for agent chat"),
             new(() => "AI 채팅 새 대화", () => NewChatThread(focusInput: true), "New agent chat thread conversation"),
             new(() => "AI 채팅 스레드 목록", PickChatThread, "Switch agent chat thread list history"),
-            new(() => $"AI 에이전트 전환 (현재: {LocalAgent.Label(_settings.Agent)})", CycleAgent, "Switch AI agent Claude Antigravity"),
+            new(() => $"AI 에이전트 전환 (현재: {LocalAgent.Icon(_settings.Agent)} {LocalAgent.Label(_settings.Agent)})", CycleAgent, "Switch AI agent Claude Antigravity"),
+            new(() => $"AI 모델 · Effort 설정 (Space am · 현재: {CurrentModelBadge()})", PickAgentModel, "AI model effort level reasoning sonnet opus haiku neon carbon helium hydrogen"),
             new(() => "AI 스니펫 파일 열기 (snippets.md)", OpenSnippetsFile, "Edit AI QuickChat snippets presets"),
         ];
         // Tunnel on the window so these work whatever has focus, before AvaloniaEdit or the vim layer see them.
@@ -81,7 +82,7 @@ public partial class ProbeWindow
         };
         PaletteList.Tapped += (_, _) => RunSelected();
         // telescope-style leader maps (neovimConfig/lua/plugins/telescope.lua) + AI chat/QuickChat leader maps.
-        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae"]);
+        _vim.HostLeaderSequences.UnionWith(["ff", "fb", "cd", "ss", "sl", "sd", "e", "vw", "ac", "as", "aa", "ae", "am"]);
         _vim.LeaderCommand += seq =>
         {
             Action? run = seq switch
@@ -98,6 +99,7 @@ public partial class ProbeWindow
                 "as" => () => AttachSelectionToChat(focusChat: true),
                 "aa" => () => OpenQuickChat(QuickChatMode.Ask),
                 "ae" => () => OpenQuickChat(QuickChatMode.Edit),
+                "am" => PickAgentModel,
                 _ => null,
             };
             run?.Invoke();

@@ -51,6 +51,7 @@ public partial class ProbeWindow
     {
         _activeChat = _chats[0];
         ChatAgentButton.Click += (_, _) => CycleAgent();
+        ChatModelButton.Click += (_, _) => PickAgentModel();
         ChatNewButton.Click += (_, _) => NewChatThread(focusInput: true);
         ChatThreadsButton.Click += (_, _) => PickChatThread();
         ChatClearButton.Click += (_, _) => ClearCurrentChat();
@@ -77,6 +78,13 @@ public partial class ProbeWindow
             : (ThemeBrush("ChatClaudeBubbleBg"), ThemeBrush("ChatClaudeBubbleBorder"), ThemeBrush("ChatClaudeAccent"));
     }
 
+    string CurrentModelBadge(string? agentId = null, bool forEdit = false)
+    {
+        var a = LocalAgent.Normalize(agentId ?? _settings.Agent);
+        var (m, e) = _settings.GetModelPrefs(a);
+        return ChatAgentCatalog.ResolveInvocation(a, m, e, forEdit).Badge;
+    }
+
     void CycleAgent()
     {
         _settings.Agent = LocalAgent.Next(_settings.Agent);
@@ -88,7 +96,56 @@ public partial class ProbeWindow
             if (_activeChat.Turns.Any(t => t.Agent == null))
                 RenderChatMessages(scrollToEnd: false);
         }
-        Toast($"AI 에이전트: {LocalAgent.Label(_settings.Agent)}");
+        Toast($"AI 에이전트: {LocalAgent.Icon(_settings.Agent)} {LocalAgent.Label(_settings.Agent)} ({CurrentModelBadge()})");
+    }
+
+    void PickAgentModel()
+    {
+        var agentId = LocalAgent.Normalize(_settings.Agent);
+        var (curModelId, curEffort) = _settings.GetModelPrefs(agentId);
+        var curSpec = ChatAgentCatalog.ResolveModel(agentId, curModelId);
+        var curClamped = ChatAgentCatalog.ClampEffort(curSpec, curEffort);
+        var icon = LocalAgent.Icon(agentId);
+        var agentLabel = LocalAgent.Label(agentId);
+
+        var items = new List<PaletteCommand>();
+        foreach (var m in ChatAgentCatalog.ModelsFor(agentId))
+        {
+            string?[] choices = [null, .. m.Efforts];
+            foreach (var eff in choices)
+            {
+                var spec = m;
+                var level = eff;
+                var isActive = spec.Id == curSpec.Id && level == curClamped;
+                var title = level == null ? $"{spec.Label} (기본)" : $"{spec.Label} · {level}";
+                var desc = level == null ? spec.Description : $"{ChatAgentCatalog.EffortDescription(level)}  ·  {spec.Description}";
+                items.Add(new PaletteCommand(
+                    () => isActive ? $"● {icon} {title}   — {desc}" : $"  {icon} {title}   — {desc}",
+                    () =>
+                    {
+                        _settings.SetModelPrefs(agentId, spec.Id, level);
+                        TrySave(_settings.Save, "설정 저장");
+                        RefreshAgentLabels();
+                        Toast($"{icon} {agentLabel} 모델: {ChatAgentCatalog.FormatBadge(spec, level)}");
+                    },
+                    $"{agentLabel} {spec.Id} {level ?? "default"} {desc}"));
+            }
+        }
+
+        var other = LocalAgent.Next(agentId);
+        items.Add(new PaletteCommand(
+            () => $"⇄ 에이전트 전환: {LocalAgent.Icon(other)} {LocalAgent.Label(other)} 모델 고르기…",
+            () =>
+            {
+                _settings.Agent = other;
+                TrySave(_settings.Save, "설정 저장");
+                RefreshAgentLabels();
+                if (ChatPanel.IsVisible) RenderChatHeader();
+                PickAgentModel();
+            },
+            $"Switch agent {LocalAgent.Label(other)}"));
+
+        ShowList($"{icon} {agentLabel} 모델 · Effort (현재: {CurrentModelBadge(agentId)})", items, "모델 또는 effort 검색 (예: opus high, carbon, xhigh)…");
     }
 
     void RefreshAgentLabels()
@@ -98,15 +155,15 @@ public partial class ProbeWindow
         ChatAgentButton.Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 5,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new Avalonia.Controls.Shapes.Ellipse
+                new TextBlock
                 {
-                    Width = 7,
-                    Height = 7,
-                    Fill = accent,
+                    Text = LocalAgent.Icon(_settings.Agent),
+                    Foreground = accent,
+                    FontWeight = FontWeight.Bold,
                     VerticalAlignment = VerticalAlignment.Center,
                 },
                 new TextBlock
@@ -116,6 +173,9 @@ public partial class ProbeWindow
                 },
             },
         };
+        ChatModelButton.BorderBrush = border;
+        ChatModelButton.Content = CurrentModelBadge();
+        if (QuickChatBox.IsVisible) UpdateQuickHeader();
     }
 
     List<ChatThread> CaptureChats() => _chats;
@@ -172,6 +232,11 @@ public partial class ProbeWindow
         {
             e.Handled = true;
             PickContextFileForChat();
+        }
+        else if (e.Key == Key.M && e.KeyModifiers == cmd)
+        {
+            e.Handled = true;
+            PickAgentModel();
         }
     }
 
@@ -392,10 +457,13 @@ public partial class ProbeWindow
         var promptInput = ChatPrompt.BuildAskInput(contexts, history, question);
 
         var agentId = LocalAgent.Normalize(_settings.Agent);
+        var (modelId, effort) = _settings.GetModelPrefs(agentId);
+        var (_, _, modelBadge) = ChatAgentCatalog.ResolveInvocation(agentId, modelId, effort);
         var turn = new ChatTurn
         {
             Question = question,
             Agent = agentId,
+            ModelBadge = modelBadge,
             ContextLabels = thread.Contexts.Select(c => c.Kind == ChatContextKind.Selection ? $"✂ {c.Label}" : c.Label).ToList(),
         };
         thread.Turns.Add(turn);
@@ -404,13 +472,13 @@ public partial class ProbeWindow
         var cts = new CancellationTokenSource();
         _chatCts = cts;
         ChatRunStatus.Foreground = GetAgentPalette(agentId).Accent;
-        ChatRunStatus.Text = $"{LocalAgent.Label(agentId)} 생각 중…";
+        ChatRunStatus.Text = $"{LocalAgent.Icon(agentId)} {LocalAgent.Label(agentId)} ({modelBadge}) 생각 중…";
         ChatRunBar.IsVisible = true;
         RenderChatMessages(scrollToEnd: true);
 
         try
         {
-            turn.Answer = await LocalAgent.RunAsync(agentId, ChatPrompt.AskSystemPrompt, promptInput, cts.Token);
+            turn.Answer = await LocalAgent.RunAsync(agentId, ChatPrompt.AskSystemPrompt, promptInput, cts.Token, modelId, effort);
         }
         catch (OperationCanceledException)
         {
@@ -439,7 +507,7 @@ public partial class ProbeWindow
     }
 
     /// Appends a completed QuickChat Q&A into the Chat panel so the user can keep conversing with full context.
-    void ContinueQuickChatInPanel(ChatContextItem? context, string question, string answer, string? agentId = null)
+    void ContinueQuickChatInPanel(ChatContextItem? context, string question, string answer, string? agentId = null, string? modelBadge = null)
     {
         var thread = _activeChat.Turns.Count == 0 && _activeChat.Contexts.Count == 0 ? _activeChat : new ChatThread();
         if (!ReferenceEquals(thread, _activeChat))
@@ -454,11 +522,13 @@ public partial class ProbeWindow
             thread.Contexts.Add(context);
             labels.Add(context.Kind == ChatContextKind.Selection ? $"✂ {context.Label}" : context.Label);
         }
+        var normAgent = LocalAgent.Normalize(agentId ?? _settings.Agent);
         thread.Turns.Add(new ChatTurn
         {
             Question = question,
             Answer = answer,
-            Agent = LocalAgent.Normalize(agentId ?? _settings.Agent),
+            Agent = normAgent,
+            ModelBadge = modelBadge ?? CurrentModelBadge(normAgent),
             ContextLabels = labels,
         });
         SaveSession();
@@ -619,6 +689,8 @@ public partial class ProbeWindow
             // 2. Assistant answer speech bubble (left-aligned, tinted per model: agy-blue / claude-orange)
             var agentId = LocalAgent.Normalize(turn.Agent ?? _settings.Agent);
             var agentLabel = LocalAgent.Label(agentId);
+            var agentIcon = LocalAgent.Icon(agentId);
+            var badgeSuffix = string.IsNullOrEmpty(turn.ModelBadge) ? "" : $" · {turn.ModelBadge}";
             var (aiBg, aiBorder, aiAccent) = GetAgentPalette(agentId, turn.Failed);
 
             var aiHead = new DockPanel { Margin = new Thickness(10, 0, 4, 0) };
@@ -638,20 +710,21 @@ public partial class ProbeWindow
             aiHead.Children.Add(new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 5,
+                Spacing = 4,
                 VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
-                    new Avalonia.Controls.Shapes.Ellipse
+                    new TextBlock
                     {
-                        Width = 7,
-                        Height = 7,
-                        Fill = aiAccent,
+                        Text = agentIcon,
+                        FontSize = 12,
+                        FontWeight = FontWeight.Bold,
+                        Foreground = aiAccent,
                         VerticalAlignment = VerticalAlignment.Center,
                     },
                     new TextBlock
                     {
-                        Text = agentLabel,
+                        Text = agentLabel + badgeSuffix,
                         FontSize = 11.5,
                         FontWeight = FontWeight.Bold,
                         Foreground = aiAccent,

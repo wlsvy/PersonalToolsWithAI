@@ -16,7 +16,140 @@ public sealed class ChatTurn
     public string? Answer { get; set; }
     public bool Failed { get; set; }
     public string? Agent { get; set; }
+    public string? ModelBadge { get; set; }
     public List<string> ContextLabels { get; set; } = [];
+}
+
+public sealed record ChatModelSpec(
+    string Agent,
+    string Id,
+    string Label,
+    string Description,
+    IReadOnlyList<string> Efforts,
+    string? DefaultCliModel = null);
+
+/// Verified model catalog and per-model effort clamping for local `claude` and `agy` CLIs.
+public static class ChatAgentCatalog
+{
+    public const string Claude = "claude", Antigravity = "antigravity";
+
+    static readonly IReadOnlyList<ChatModelSpec> ClaudeModels =
+    [
+        new(Claude, "sonnet", "Sonnet", "균형 잡힌 기본 모델", ["low", "medium", "high", "xhigh", "max"]),
+        new(Claude, "opus", "Opus", "깊은 추론 · 복잡한 분석", ["low", "medium", "high", "xhigh", "max"]),
+        new(Claude, "haiku", "Haiku", "빠르고 가벼운 응답", ["low", "medium", "high", "xhigh"]),
+    ];
+
+    static readonly IReadOnlyList<ChatModelSpec> AntigravityModels =
+    [
+        new(Antigravity, "gemini-4-neon", "Neon", "플래그십 추론 모델", ["low", "medium", "high", "xhigh"], DefaultCliModel: "gemini-4-neon-medium"),
+        new(Antigravity, "gemini-4-carbon", "Carbon", "프런티어 모델 (high까지 지원)", ["low", "medium", "high"]),
+        new(Antigravity, "gemini-helium", "Helium", "빠르고 효율적인 실행 모델", ["low", "medium", "high", "xhigh"]),
+        new(Antigravity, "gemini-4-hydrogen", "Hydrogen", "범용 경량 모델", ["low", "medium", "high", "xhigh"]),
+        new(Antigravity, "orchestrator-neon", "Orchestrator", "플래너+실행기 조합 (개별 Effort 없음)", []),
+        new(Antigravity, "claude-sonnet-5-5", "Claude Sonnet", "Antigravity 내 Sonnet", ["low", "medium", "high", "max"]),
+        new(Antigravity, "claude-opus-5-5", "Claude Opus", "Antigravity 내 Opus", ["low", "medium", "high", "max"]),
+    ];
+
+    public static string NormalizeAgent(string? id) => id == Antigravity ? Antigravity : Claude;
+    public static string AgentLabel(string? id) => NormalizeAgent(id) == Antigravity ? "Antigravity" : "Claude";
+    public static string AgentIcon(string? id) => NormalizeAgent(id) == Antigravity ? "\u2726" : "\u273B"; // ✦ vs ✻
+    public static string NextAgent(string? id) => NormalizeAgent(id) == Claude ? Antigravity : Claude;
+
+    public static IReadOnlyList<ChatModelSpec> ModelsFor(string? agentId) =>
+        NormalizeAgent(agentId) == Antigravity ? AntigravityModels : ClaudeModels;
+
+    public static ChatModelSpec ResolveModel(string? agentId, string? modelId)
+    {
+        var list = ModelsFor(agentId);
+        if (!string.IsNullOrWhiteSpace(modelId))
+        {
+            var exact = list.FirstOrDefault(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase));
+            if (exact != null) return exact;
+            var byPrefix = list.FirstOrDefault(m => modelId.StartsWith(m.Id + "-", StringComparison.OrdinalIgnoreCase));
+            if (byPrefix != null) return byPrefix;
+        }
+        return list[0];
+    }
+
+    static int EffortRank(string effort) => effort switch
+    {
+        "low" => 1,
+        "medium" => 2,
+        "high" => 3,
+        "xhigh" => 4,
+        "max" => 5,
+        _ => 0,
+    };
+
+    public static string EffortDescription(string? effort) => effort switch
+    {
+        null or "" or "default" => "모델 기본 추론 강도",
+        "low" => "빠른 응답 · 최소 추론",
+        "medium" => "보통 추론 강도",
+        "high" => "심층 추론",
+        "xhigh" => "고강도 확장 추론",
+        "max" => "최대 추론 예산 (시간 오래 걸림)",
+        _ => "",
+    };
+
+    /// Clamps an effort level to the closest valid level supported by `model` (null = CLI default, omit flag).
+    public static string? ClampEffort(ChatModelSpec model, string? effort)
+    {
+        if (string.IsNullOrWhiteSpace(effort) || string.Equals(effort, "default", StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (model.Efforts.Count == 0)
+            return null;
+        var norm = effort.Trim().ToLowerInvariant();
+        if (model.Efforts.Contains(norm))
+            return norm;
+
+        var want = EffortRank(norm);
+        if (want == 0) return null;
+
+        string? best = null;
+        var bestRank = 0;
+        foreach (var candidate in model.Efforts)
+        {
+            var r = EffortRank(candidate);
+            if (r <= want && r > bestRank) { best = candidate; bestRank = r; }
+        }
+        return best ?? model.Efforts[0];
+    }
+
+    public static string FormatBadge(ChatModelSpec model, string? effort)
+    {
+        var clamped = ClampEffort(model, effort);
+        return clamped == null ? model.Label : $"{model.Label} · {clamped}";
+    }
+
+    /// Resolves exact CLI arguments (`--model` and optional `--effort`) plus display badge.
+    /// Inline Edit (`forEdit: true`) always uses fast default models without high-effort latency.
+    public static (string CliModel, string? CliEffort, string Badge) ResolveInvocation(
+        string? agentId,
+        string? modelId,
+        string? effort,
+        bool forEdit = false)
+    {
+        var kind = NormalizeAgent(agentId);
+        if (forEdit)
+        {
+            return kind == Antigravity
+                ? ("gemini-4-neon-medium", null, "Neon")
+                : ("sonnet", null, "Sonnet");
+        }
+
+        var spec = ResolveModel(kind, modelId);
+        var eff = ClampEffort(spec, effort);
+        var badge = FormatBadge(spec, eff);
+
+        if (kind == Antigravity)
+        {
+            var cliModel = eff != null ? $"{spec.Id}-{eff}" : (spec.DefaultCliModel ?? spec.Id);
+            return (cliModel, null, badge);
+        }
+        return (spec.Id, eff, badge);
+    }
 }
 
 /// One conversation thread persisted inside a workspace Session.

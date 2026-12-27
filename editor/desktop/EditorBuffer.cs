@@ -85,10 +85,27 @@ sealed class Settings
     public double? LogWidth { get; set; }
     /// What the right pane shows: "images" (default), "toc", "log" or "none". LogWidth is that pane's width.
     public string? RightPanel { get; set; }
-    /// Separate Agent Chat pane on the far right (E36) and chosen local CLI agent ("claude" or "antigravity").
+    /// Separate Agent Chat pane on the far right (E36), chosen local CLI agent ("claude" or "antigravity"), and per-agent model/effort.
     public bool? ChatVisible { get; set; }
     public double? ChatWidth { get; set; }
     public string? Agent { get; set; }
+    public string? ClaudeModel { get; set; }
+    public string? ClaudeEffort { get; set; }
+    public string? AgyModel { get; set; }
+    public string? AgyEffort { get; set; }
+
+    public (string? Model, string? Effort) GetModelPrefs(string? agentId) =>
+        EditorCore.ChatAgentCatalog.NormalizeAgent(agentId) == EditorCore.ChatAgentCatalog.Antigravity
+            ? (AgyModel, AgyEffort)
+            : (ClaudeModel, ClaudeEffort);
+
+    public void SetModelPrefs(string? agentId, string? model, string? effort)
+    {
+        if (EditorCore.ChatAgentCatalog.NormalizeAgent(agentId) == EditorCore.ChatAgentCatalog.Antigravity)
+            (AgyModel, AgyEffort) = (model, effort);
+        else
+            (ClaudeModel, ClaudeEffort) = (model, effort);
+    }
     /// Buffer tab folded to its icon rail (Space e).
     public bool? SidebarFolded { get; set; }
     public bool? LineNumbers { get; set; }

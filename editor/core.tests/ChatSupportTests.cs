@@ -117,14 +117,47 @@ public class ChatSupportTests
     [Fact]
     public void ChatTurnAgentRoundTripsAndLegacyJsonDefaultsToNull()
     {
-        var turn = new ChatTurn { Question = "안녕", Answer = "반가워요", Agent = "antigravity" };
+        var turn = new ChatTurn { Question = "안녕", Answer = "반가워요", Agent = "antigravity", ModelBadge = "Neon · high" };
         var json = System.Text.Json.JsonSerializer.Serialize(turn);
         var restored = System.Text.Json.JsonSerializer.Deserialize<ChatTurn>(json);
         Assert.NotNull(restored);
         Assert.Equal("antigravity", restored.Agent);
+        Assert.Equal("Neon · high", restored.ModelBadge);
 
         var legacy = System.Text.Json.JsonSerializer.Deserialize<ChatTurn>("""{"Question":"질문","Answer":"답변"}""");
         Assert.NotNull(legacy);
         Assert.Null(legacy.Agent);
+        Assert.Null(legacy.ModelBadge);
+    }
+
+    [Fact]
+    public void AgentCatalogClampsUnsupportedEffortsAndResolvesCliFlags()
+    {
+        var carbon = ChatAgentCatalog.ResolveModel("antigravity", "gemini-4-carbon");
+        Assert.Equal("high", ChatAgentCatalog.ClampEffort(carbon, "xhigh"));
+        Assert.Equal("high", ChatAgentCatalog.ClampEffort(carbon, "max"));
+        Assert.Null(ChatAgentCatalog.ClampEffort(carbon, "default"));
+
+        var orch = ChatAgentCatalog.ResolveModel("antigravity", "orchestrator-neon");
+        Assert.Null(ChatAgentCatalog.ClampEffort(orch, "high"));
+
+        var (heliumCli, heliumEff, heliumBadge) = ChatAgentCatalog.ResolveInvocation("antigravity", "gemini-helium", "xhigh");
+        Assert.Equal("gemini-helium-xhigh", heliumCli);
+        Assert.Null(heliumEff);
+        Assert.Equal("Helium · xhigh", heliumBadge);
+
+        var (neonDef, _, neonBadge) = ChatAgentCatalog.ResolveInvocation("antigravity", null, null);
+        Assert.Equal("gemini-4-neon-medium", neonDef);
+        Assert.Equal("Neon", neonBadge);
+
+        var (opusCli, opusEff, opusBadge) = ChatAgentCatalog.ResolveInvocation("claude", "opus", "xhigh");
+        Assert.Equal("opus", opusCli);
+        Assert.Equal("xhigh", opusEff);
+        Assert.Equal("Opus · xhigh", opusBadge);
+
+        var (editModel, editEffort, editBadge) = ChatAgentCatalog.ResolveInvocation("claude", "opus", "max", forEdit: true);
+        Assert.Equal("sonnet", editModel);
+        Assert.Null(editEffort);
+        Assert.Equal("Sonnet", editBadge);
     }
 }
