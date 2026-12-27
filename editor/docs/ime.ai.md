@@ -48,7 +48,7 @@ Physical → token:
   | OS | source | Korean when |
   |---|---|---|
   | Windows | `imm32` `ImmGetContext(hwnd)` + `ImmGetConversionStatus` | `conversion & IME_CMODE_NATIVE (1)`; no context (IME disabled, e.g. `PhysicalImeOff`) → false |
-  | macOS | Carbon `TISCopyCurrentKeyboardInputSource` → `kTISPropertyInputSourceID` (via `NativeLibrary.GetExport`) → `CFStringGetCString` UTF-8 | ID contains `Korean` (`com.apple.inputmethod.Korean.*`); third-party IMEs (Gureum) not matched |
+  | macOS | Carbon `TISCopyCurrentKeyboardInputSource` + `kTISNotifySelectedKeyboardInputSourceChanged` observer (fallback `NSTextInputContext.selectedKeyboardInputSource`) | ID contains `Korean`, `Hangul`, `Hangeul`, or Gureum Korean layouts (`Gureum` + `.han`, e.g. `org.youknowone.inputmethod.Gureum.han2`) |
   | other | — | null |
 - `CFStringGetCString` returns `Boolean` (1 byte) → `[return: MarshalAs(UnmanagedType.U1)]`. Release the TIS source with `CFRelease`; the property CFString is not owned.
 - Known: badge overlaps preedit while composing. On macOS `PhysicalImeOff` still shows `한` (OS source unchanged); on Windows it shows `A` (context detached).

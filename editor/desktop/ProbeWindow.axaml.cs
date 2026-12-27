@@ -51,11 +51,13 @@ public partial class ProbeWindow : Window
         _ime = new PreeditInputMethodClient(area);
         _ime.PreeditChanged += text => Add($"Preedit   \"{Show(text)}\"");
         _ime.CompositionDiscarded += text => Add($"Preedit   \"{Show(text)}\" reset (normal mode)");
-        new ImeIndicator(area).Changed += korean =>
+        var imeIndicator = new ImeIndicator(area);
+        imeIndicator.Changed += korean =>
         {
             _korean = korean;
             Add($"ImeState  {(korean ? "한" : "A")}");
         };
+        imeIndicator.SourceChanged += src => Add($"ImeSource {src}");
         InitPalette();
         InitChrome();
         InitTypingGlow();
@@ -165,9 +167,12 @@ public partial class ProbeWindow : Window
             e.Handled = true;
             return;
         }
-        // Outside insert mode nothing edits the text: let only navigation keys and Cmd/Win shortcuts through.
-        if (_vim.Mode != VimMode.Insert && !e.KeyModifiers.HasFlag(KeyModifiers.Meta) && !IsNavigation(e.Key)) e.Handled = true;
+        // Outside insert mode nothing edits the text: let navigation, OS input-source switch and Cmd/Win shortcuts through.
+        if (_vim.Mode != VimMode.Insert && !e.KeyModifiers.HasFlag(KeyModifiers.Meta) && !IsNavigation(e.Key) && !IsInputSwitch(e)) e.Handled = true;
     }
+
+    static bool IsInputSwitch(KeyEventArgs e) =>
+        e.Key == Key.CapsLock || (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.Control);
 
     void OnTextInput(object? sender, TextInputEventArgs e)
     {
