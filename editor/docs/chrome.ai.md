@@ -67,6 +67,24 @@ Requests E10, E12, E13, E14 (2026-12-14). Status: implemented 2026-12-15 (`deskt
 - Refresh: the scene updates whenever a fetch completes (start-up and each dashboard open). Shortcut: no timer refresh; upgrade if the user keeps the app open for days.
 - Dark theme: overlay a `Border` `Background="#99000000"` above the backdrop when `ActualThemeVariant == Dark` (open question in chrome.md; tune by eye).
 
+## E38 keystroke-reactive ambient bottom-edge glow (`desktop/TypingGlowOverlay.cs`, `ProbeWindow.axaml`, `ProbeWindow.Chrome.cs`, `ProbeWindow.Typography.cs`, `ProbeWindow.Palette.cs`, `EditorBuffer.cs`)
+- **Overlay**: `<local:TypingGlowOverlay x:Name="TypingGlow" IsHitTestVisible="False" />` placed as the last child of the root `Panel` in `ProbeWindow.axaml` (100% width, anchored at `y = Bounds.Height`, feathered strictly within the configurable bottom band `BandHeightFraction`, default `0.75` / `25–100%`, so no horizontal clipping edge appears). Never blocks input; no particles, bars, lanes, or flashes.
+- **Blending decision**: pure Avalonia `RadialGradientBrush` alpha compositing (matching E29's no-SkSL decision) + smooth knee soft-cap compression (Light: `softCap=max(0.36, opacity*1.8), hardCap=max(0.54, opacity*2.5)`; Dark: `softCap=max(0.42, opacity*1.8), hardCap=max(0.62, opacity*2.5)`). Web canvas `lighter`/`screen` is intentionally avoided because it washes pastels invisible on the default Light theme.
+- **Geometry & envelope**:
+  - `rxFrac ∈ [0.38, 0.56]` of width (min `220px`), `ryFrac ∈ [0.36, 0.54]` of height (min `180px`, clamped `ry <= BandHeightFraction * h * 0.96`).
+  - Independent scaling: `SpreadScale` (`0.5–3.5`), `HorizontalScale` (`0.5–3.0`), `VerticalScale` (`0.5–3.0`), `BandHeightFraction` (`0.25–1.00`).
+  - Gradient stops: `0.00 -> a`, `0.35 -> a*0.45`, `0.70 -> a*0.12`, `1.00 -> 0`.
+  - Attack: default `50ms` (`20–200ms`) cubic ease-out (`0.78x -> 0.85x`). Decay: default `650ms` (`200–2500ms`) cubic ease-out to `0` while expanding `0.85x -> 1.15x`.
+  - Cadence reactivity: EMA of inter-keystroke interval (`idle reset > 1200ms`); boosts `peakAlpha` up to `+20%` (capped) and `ry` up to `+15%`.
+- **Position**: `PhysicalKey` QWERTY map (`0.08–0.92`, `Key` fallback when `PhysicalKey.None`) + `±0.03` jitter clamped to `[0.04, 0.96]`. Optional `UseCaretPosition` translates `Editor.TextArea.Caret.Position` X via `GetVisualPosition - ScrollOffset` → `TranslatePoint(..., TypingGlow)`.
+- **Color modes (`TypingGlowColorMode`, default `AnalogousDrift`)**:
+  - `AnalogousDrift`: `_currentHue = (_currentHue + rand(-28, +28) + 360) % 360`, `s 65–78%`, `l 58–68%` (Dark) / `56–64%` (Light).
+  - `LeftRightTemp`: `x` interpolated `195°` cyan/blue → `330°` violet/rose (`±7°` jitter).
+  - `RandomPastel`: random hue, `s 60–70%`.
+  - Semantic overrides (`SemanticKeys`, default `true`): `Enter` (`hue 38°, rx * 1.35`), `Backspace` (`hue 352°, decay * 0.78`), `Space` (`hue 205°, s 25%, l 78% Dark / 60% Light, rx * 1.50, alpha * 0.70`).
+- **Performance & config**: max `22` simultaneous glows (drop oldest); `DispatcherTimer(16ms)` starts on `Trigger` and stops automatically when `_glows.Count == 0` (zero idle cost). `TypingGlowConfig` persisted in `Settings.TypingGlow`, edited live in `SettingsBox` (`ScrollViewer MaxHeight="560"` added), and toggled/switched from the palette.
+- **Input hook**: window-level `KeyDownEvent` (`RoutingStrategies.Tunnel, handledEventsToo: true`); skips `Meta`/`Alt` command chords and modifier/function keys while reacting to normal typing, IME keys, and Vim `Ctrl` motions.
+
 ## Cross-OS
 - `ExtendClientArea` only on Windows/macOS (`OnPlatform`), as in Desk. macOS icon via libobjc only under `OperatingSystem.IsMacOS()` (already in `MacAppIcon`). Paths none. Windows title bar untested in this session → say so.
 

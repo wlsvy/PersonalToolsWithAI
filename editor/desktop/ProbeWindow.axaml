@@ -411,12 +411,16 @@
                 Background="{DynamicResource PaletteBg}" BorderBrush="#60808080" BorderThickness="1"
                 BoxShadow="0 6 24 0 #50000000">
           <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="글꼴 · 간격 설정" FontWeight="Bold" FontSize="16" Margin="0,0,0,4" />
+            <TextBlock DockPanel.Dock="Top" Text="글꼴 · 간격 · 타이핑 효과 설정" FontWeight="Bold" FontSize="16" Margin="0,0,0,4" />
             <TextBlock DockPanel.Dock="Bottom" Text="바로 적용돼요 · Esc 로 닫기" Foreground="{DynamicResource Muted}" Margin="0,10,0,0" />
-            <StackPanel x:Name="SettingsBody" />
+            <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="SettingsBody" />
+            </ScrollViewer>
           </DockPanel>
         </Border>
       </Panel>
     </DockPanel>
+    <!-- E38: keystroke-reactive ambient bottom-edge glow across the window; zero-idle timer, never blocks input. -->
+    <local:TypingGlowOverlay x:Name="TypingGlow" IsHitTestVisible="False" />
   </Panel>
 </Window>

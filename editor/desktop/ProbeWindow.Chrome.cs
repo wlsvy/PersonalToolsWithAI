@@ -195,4 +195,74 @@ public partial class ProbeWindow
             ? "~" + path[home.Length..]
             : path;
     }
+
+    // ---- E38 typing glow overlay (TypingGlowOverlay.cs)
+
+    TypingGlowConfig TypingGlowConfig => _settings.TypingGlow ??= TypingGlowConfig.CreateDefault();
+
+    void InitTypingGlow()
+    {
+        ApplyTypingGlow();
+        // Tunnel + handledEventsToo: react to every typing keystroke across editor, search, chat, and palette.
+        AddHandler(Avalonia.Input.InputElement.KeyDownEvent, OnTypingGlowKey, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    void ApplyTypingGlow()
+    {
+        TypingGlow.Config = TypingGlowConfig;
+    }
+
+    void OnTypingGlowKey(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        if (!TypingGlowConfig.Enabled) return;
+        // Skip OS/app command chords (Cmd/Alt shortcuts); keep normal typing and Vim Ctrl motions responsive.
+        if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Meta) || e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Alt)) return;
+        double? caretX = TypingGlowConfig.UseCaretPosition ? CaretNormalizedX() : null;
+        TypingGlow.Trigger(e, caretX);
+    }
+
+    double? CaretNormalizedX()
+    {
+        var w = TypingGlow.Bounds.Width;
+        if (w <= 0) return null;
+        var area = Editor.TextArea;
+        if (!area.IsFocused || area.Document == null) return null;
+        var view = area.TextView;
+        var local = view.GetVisualPosition(area.Caret.Position, AvaloniaEdit.Rendering.VisualYPosition.LineTop) - view.ScrollOffset;
+        return view.TranslatePoint(local, TypingGlow) is { } pt ? pt.X / w : null;
+    }
+
+    void ToggleTypingGlow()
+    {
+        TypingGlowConfig.Enabled = !TypingGlowConfig.Enabled;
+        ApplyTypingGlow();
+        TrySave(_settings.Save, "설정 저장");
+        Toast(TypingGlowConfig.Enabled ? "타이핑 효과를 켰어요" : "타이핑 효과를 껐어요");
+    }
+
+    void PickTypingGlowColorMode()
+    {
+        var items = new List<PaletteCommand>
+        {
+            new(() => TypingGlowColorLabel(TypingGlowColorMode.AnalogousDrift), () => SetTypingGlowColorMode(TypingGlowColorMode.AnalogousDrift), "analogous drift hue"),
+            new(() => TypingGlowColorLabel(TypingGlowColorMode.LeftRightTemp), () => SetTypingGlowColorMode(TypingGlowColorMode.LeftRightTemp), "left right temp cyan violet rose"),
+            new(() => TypingGlowColorLabel(TypingGlowColorMode.RandomPastel), () => SetTypingGlowColorMode(TypingGlowColorMode.RandomPastel), "random pastel"),
+        };
+        ShowList("타이핑 효과 색상 모드", items);
+    }
+
+    void SetTypingGlowColorMode(TypingGlowColorMode mode)
+    {
+        TypingGlowConfig.ColorMode = mode;
+        ApplyTypingGlow();
+        TrySave(_settings.Save, "설정 저장");
+        Toast($"타이핑 효과 색상: {TypingGlowColorLabel(mode)}");
+    }
+
+    static string TypingGlowColorLabel(TypingGlowColorMode mode) => mode switch
+    {
+        TypingGlowColorMode.LeftRightTemp => "좌우 온도 (시안→로즈)",
+        TypingGlowColorMode.RandomPastel => "랜덤 파스텔",
+        _ => "유사색 드리프트 (기본)",
+    };
 }

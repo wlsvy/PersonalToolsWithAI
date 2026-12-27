@@ -123,6 +123,8 @@ sealed class Settings
     public bool? UiItalic { get; set; }
     public string? UiFont { get; set; }
     public double? UiLetterSpacing { get; set; }
+    /// Keystroke-reactive ambient bottom-edge glow settings (E38, TypingGlowOverlay.cs); null = default.
+    public TypingGlowConfig? TypingGlow { get; set; }
     /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
     public List<WeatherPlace>? WeatherPlaces { get; set; }
 

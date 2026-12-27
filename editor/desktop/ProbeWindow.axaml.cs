@@ -58,6 +58,7 @@ public partial class ProbeWindow : Window
         };
         InitPalette();
         InitChrome();
+        InitTypingGlow();
         InitHelp();
         InitMarkdown();
         InitImages();

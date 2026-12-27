@@ -46,6 +46,8 @@ public partial class ProbeWindow
             new(() => "단축키 안내 (F1)", OpenHelp, "Help shortcuts keymaps"),
             new(() => _sticky ? "스티키 스크롤 끄기" : "스티키 스크롤 켜기", ToggleSticky, "Toggle sticky scroll pinned headings header"),
             new(() => "글꼴 · 간격 설정", OpenSettings, "Settings font typography letter spacing line height size preferences"),
+            new(() => TypingGlowConfig.Enabled ? "타이핑 효과 끄기" : "타이핑 효과 켜기", ToggleTypingGlow, "Typing glow ambient edge effect toggle"),
+            new(() => $"타이핑 효과 색상 모드 ({TypingGlowColorLabel(TypingGlowConfig.ColorMode)})", PickTypingGlowColorMode, "Typing glow color mode analogous left right pastel"),
             new(() => Editor.ShowLineNumbers ? "줄 번호 끄기" : "줄 번호 켜기", ToggleLineNumbers, "Toggle line numbers number gutter"),
             new(() => Editor.WordWrap ? "줄바꿈 끄기 (Space vw)" : "줄바꿈 켜기 (Space vw)", ToggleWrap, "Toggle text wrap word wrap line wrapping"),
             new(() => _markdownOn ? "마크다운 꾸밈 끄기" : "마크다운 꾸밈 켜기", ToggleMarkdown, "Markdown render highlight toggle"),

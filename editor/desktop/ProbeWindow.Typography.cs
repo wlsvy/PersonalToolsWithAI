@@ -101,17 +101,64 @@ public partial class ProbeWindow
         TextRow("글꼴", _settings.UiFont ?? "", v => _settings.UiFont = string.IsNullOrWhiteSpace(v) ? null : v, "비우면 기본 글꼴");
         StyleRow(_settings.UiWeight ?? "Normal", _settings.UiItalic == true, w => _settings.UiWeight = w, i => _settings.UiItalic = i);
         NumberRow("자간", _settings.UiLetterSpacing ?? DefaultLetterSpacing, -1, 5, 0.1, v => _settings.UiLetterSpacing = v);
+        Heading("타이핑 효과 (하단 앰비언트 발광)");
+        var glow = TypingGlowConfig;
+        ToggleRow("효과 켜기", glow.Enabled, "입력할 때 하단에 은은한 빛 번짐", v => { glow.Enabled = v; ApplyTypingGlow(); });
+        ColorModeRow(glow.ColorMode, m => { glow.ColorMode = m; ApplyTypingGlow(); });
+        NumberRow("밝기 (opacity)", glow.Opacity, 0.04, 0.50, 0.02, v => { glow.Opacity = v; ApplyTypingGlow(); });
+        NumberRow("전체 퍼짐 배율", glow.SpreadScale, 0.5, 3.5, 0.1, v => { glow.SpreadScale = v; ApplyTypingGlow(); });
+        NumberRow("가로 범위 배율", glow.HorizontalScale, 0.5, 3.0, 0.1, v => { glow.HorizontalScale = v; ApplyTypingGlow(); });
+        NumberRow("세로 범위 배율", glow.VerticalScale, 0.5, 3.0, 0.1, v => { glow.VerticalScale = v; ApplyTypingGlow(); });
+        NumberRow("최대 높이 (%)", Math.Round(glow.BandHeightFraction * 100), 25, 100, 5, v => { glow.BandHeightFraction = v / 100.0; ApplyTypingGlow(); });
+        NumberRow("상승 시간 (ms)", glow.AttackMs, 20, 200, 10, v => { glow.AttackMs = (int)Math.Round(v); ApplyTypingGlow(); });
+        NumberRow("감쇠 시간 (ms)", glow.DecayMs, 200, 2500, 50, v => { glow.DecayMs = (int)Math.Round(v); ApplyTypingGlow(); });
+        ToggleRow("특수 키 색상", glow.SemanticKeys, "Enter(호박) · Backspace(산호) · Space(아이스 블루)", v => { glow.SemanticKeys = v; ApplyTypingGlow(); });
+        ToggleRow("위치 기준", glow.UseCaretPosition, "커서 가로 위치 사용 (끄면 물리 키보드 위치)", v => { glow.UseCaretPosition = v; ApplyTypingGlow(); });
         var reset = new Button { Content = "기본값으로", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0), Focusable = false };
         reset.Click += (_, _) =>
         {
             (_settings.EditorFont, _settings.EditorFontSize, _settings.EditorLineHeight, _settings.EditorMargin) = (null, null, null, null);
             (_settings.UiFont, _settings.UiLetterSpacing) = (null, null);
             (_settings.EditorWeight, _settings.EditorItalic, _settings.UiWeight, _settings.UiItalic) = (null, null, null, null);
+            _settings.TypingGlow = TypingGlowConfig.CreateDefault();
             ApplyTypography();
+            ApplyTypingGlow();
             BuildSettings();
         };
         SettingsBody.Children.Add(reset);
         _buildingSettings = false;
+    }
+
+    void ToggleRow(string label, bool value, string content, Action<bool> set)
+    {
+        var check = new CheckBox { Content = content, IsChecked = value, VerticalAlignment = VerticalAlignment.Center };
+        check.IsCheckedChanged += (_, _) =>
+        {
+            if (_buildingSettings) return;
+            set(check.IsChecked == true);
+        };
+        Grid.SetColumn(check, 1);
+        Row(label).Children.Add(check);
+    }
+
+    static readonly TypingGlowColorMode[] GlowModes =
+        [TypingGlowColorMode.AnalogousDrift, TypingGlowColorMode.LeftRightTemp, TypingGlowColorMode.RandomPastel];
+
+    void ColorModeRow(TypingGlowColorMode mode, Action<TypingGlowColorMode> set)
+    {
+        var combo = new ComboBox
+        {
+            ItemsSource = GlowModes.Select(TypingGlowColorLabel).ToList(),
+            SelectedIndex = Math.Max(0, Array.IndexOf(GlowModes, mode)),
+            Width = 220,
+        };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (_buildingSettings || combo.SelectedIndex < 0) return;
+            set(GlowModes[combo.SelectedIndex]);
+        };
+        Grid.SetColumn(combo, 1);
+        Row("색상 모드").Children.Add(combo);
     }
 
     void Heading(string text) =>
@@ -169,7 +216,7 @@ public partial class ProbeWindow
         var box = new NumericUpDown
         {
             Value = (decimal)value, Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step,
-            FormatString = step < 1 ? "0.0" : "0", HorizontalAlignment = HorizontalAlignment.Left, Width = 140,
+            FormatString = step < 0.1 ? "0.00" : step < 1 ? "0.0" : "0", HorizontalAlignment = HorizontalAlignment.Left, Width = 140,
         };
         box.ValueChanged += (_, e) =>
         {
