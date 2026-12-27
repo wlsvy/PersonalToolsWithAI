@@ -26,10 +26,12 @@ local function apply()
     local chip_bg    = light and "#E6E9EF" or "#313244"
     local chip_fg    = light and "#4C4F69" or "#CDD6F4"
     local q_bg       = light and "#F0F2F6" or "#252736"
-    local bar_bg     = light and "#EAECEF" or "#181825"
-    local tab_bg     = light and "#E4E7EE" or "#181825"
-    local tab_sel_bg = light and "#1E66F5" or "#89B4FA"
-    local tab_sel_fg = light and "#FFFFFF" or "#181825"
+    local bar_bg       = light and "#EAECEF" or "#181825"
+    local tab_track_bg = light and "#CFD5E2" or "#11111B"
+    local tab_bg       = light and "#E3E7F0" or "#212334"
+    local tab_fg       = light and "#5C5F77" or "#9399B2"
+    local tab_sel_bg   = light and "#E86F3A" or "#F28C5A"
+    local tab_sel_fg   = light and "#FFFFFF" or "#181825"
 
     local function pill(name, bg, fg, outer_bg, no_bold)
         hl(name, { fg = fg, bg = bg, bold = not no_bold })
@@ -65,14 +67,13 @@ local function apply()
     pill("QuickChatWinChip", light and "#DCE0E8" or "#313244", chip_fg, bar_bg)
     pill("QuickChatWinRun", ask_bg, ask, bar_bg)
 
-    -- 상단 Neovim 탭바: 파랑 활성 알약 탭 + 주황 수정 점(●) + 은은한 비활성 탭 트랙
-    hl("TabLineFill", { fg = light and "#7C7F93" or "#6C7086", bg = tab_bg })
-    hl("TabLine", { fg = light and "#5C5F77" or "#9399B2", bg = tab_bg })
-    hl("TabLineSep", { fg = light and "#C8CDD8" or "#313244", bg = tab_bg })
+    -- 상단 Neovim 탭바: 평행사변형 탭(비활성 연회색 / 활성 오렌지 바탕) + 수정 점(●)
+    hl("TabLineFill", { fg = light and "#64748B" or "#6C7086", bg = tab_track_bg })
+    pill("TabLine", tab_bg, tab_fg, tab_track_bg, true)
     hl("TabLineMod", { fg = claude, bg = tab_bg, bold = true })
-    pill("TabLineSel", tab_sel_bg, tab_sel_fg, tab_bg)
-    hl("TabLineSelMod", { fg = light and "#FFE082" or "#D9532F", bg = tab_sel_bg, bold = true })
-    pill("TabLineMore", light and "#D5DAE4" or "#313244", light and "#4C4F69" or "#CDD6F4", tab_bg)
+    pill("TabLineSel", tab_sel_bg, tab_sel_fg, tab_track_bg)
+    hl("TabLineSelMod", { fg = light and "#FFE875" or "#7F1D1D", bg = tab_sel_bg, bold = true })
+    pill("TabLineMore", tab_bg, light and "#4C4F69" or "#CDD6F4", tab_track_bg)
 
     -- 형광펜: 원래 굵은 글씨 색에 배경만 더한다. 끄면 테마 기본값으로 돌아간다
     local bg = M.marker and (light and "#FFF176" or "#665C00") or nil
