@@ -993,7 +993,6 @@ public partial class ProbeWindow
 
     void ApplyTextToBuffer(EditorBuffer buffer, int offset, int length, string text, string toast)
     {
-        HideDashboard();
         if (_current != buffer && _buffers.Contains(buffer)) SwitchTo(buffer);
         _vim.Handle(VimKey.Esc);
 

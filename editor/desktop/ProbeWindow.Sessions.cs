@@ -92,7 +92,6 @@ public partial class ProbeWindow
         {
             LoadSession(session);
             _sessionName = name;
-            HideDashboard(); // loading means "go work"
             Toast($"세션 불러옴: {name}");
         }
         var unsaved = _buffers.Where(b => b.IsModified).ToList();

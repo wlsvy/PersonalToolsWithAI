@@ -125,7 +125,7 @@ sealed class Settings
     public double? UiLetterSpacing { get; set; }
     /// Keystroke-reactive ambient bottom-edge glow settings (E38, TypingGlowOverlay.cs); null = default.
     public TypingGlowConfig? TypingGlow { get; set; }
-    /// Dashboard weather places; the first is the main one. Missing → defaults (written back on the next save).
+    /// Weather places for the backdrop and title-bar badge; the first is the main one. Missing → defaults (written back on the next save).
     public List<WeatherPlace>? WeatherPlaces { get; set; }
 
     public static Settings Load()

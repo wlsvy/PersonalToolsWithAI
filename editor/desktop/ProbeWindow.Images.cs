@@ -128,7 +128,6 @@ public partial class ProbeWindow
 
     void GoToLine(int line)
     {
-        HideDashboard();
         var document = Editor.Document;
         Editor.CaretOffset = document.GetLineByNumber(Math.Clamp(line, 1, document.LineCount)).Offset;
         Editor.TextArea.Caret.BringCaretToView();

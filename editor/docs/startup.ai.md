@@ -1,8 +1,8 @@
-# Startup: dashboard · buffer restore · cd shortcut (AI)
+# Startup: buffer restore · cd shortcut (AI)
 
 요약: [startup.md](startup.md)
 
-User request 2026-12-14. Status: implemented 2026-12-14 (core tests pass, desktop builds 0 warnings, app starts on macOS; UI not yet checked by eye, Windows not run). Implementation notes: icons are a `PixelIcon` control (8px `FillRectangle` cells) in `WeatherPalette.cs` instead of a `WriteableBitmap`; `_vim.Pending` already includes `<leader>…`, so no core change; dust LCG runs in doubles to match LuaJIT rounding; settings on macOS live in `~/Library/Application Support/editor/settings.json` (.NET `ApplicationData`). Decisions confirmed by user: full weather port, places in settings.json, dashboard always first (buffers restored behind it), root directory = existing "작업 디렉터리 설정" + shortcut.
+Status: dashboard UI removed 2026-12-28 (`ProbeWindow.Dashboard.cs`, `WeatherPalette.cs`, XAML `Dashboard` / `.dashboard` styles, palette/menu/help entries removed). Weather fetching (`FetchWeatherScene()` in `ProbeWindow.Chrome.cs`) remains to drive `WeatherBackdrop`, `EditorSurfaceBackdrop`, and the title-bar `WeatherBadge`. Buffer restore now lives in `sessions/last.json` (see [sessions.ai.md](sessions.ai.md)).
 
 Source to port: `~/.config/nvim/lua/config/weather.lua` (read it; port logic and constants 1:1 unless noted).
 

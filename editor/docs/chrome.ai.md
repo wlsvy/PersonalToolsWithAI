@@ -19,7 +19,7 @@ Requests E10, E12, E13, E14 (2026-12-14). Status: implemented 2026-12-15 (`deskt
 - Layout: root `DockPanel` gets a top `Border x:Name="TitleBar"` (ElementRole TitleBar), height = `OnPlatform` macOS 28 (native title bar height, so the traffic lights line up; D17 showed AppKit won't move them lower), Windows 36.
 - Left inset: macOS 72px for the traffic lights; Windows 8px. Then the icon `Button` (22px image, ElementRole User, `Focusable=False`), then the window title `TextBlock` (centered in the bar, same text as `Title`). Windows right side: drawn min/max/close from `TitleBarDecorations`.
 - Other OS: `ExtendClientArea` false → hide `TitleBar` (`OnPlatform` IsVisible).
-- Menu: `ContextMenu`/`MenuFlyout` on the icon button, items = existing actions: 대시보드 (`ShowDashboard`), 파일 찾기 (`FindFiles`), 버퍼 찾기 (`FindBuffers`), 작업 디렉터리 설정 (`SetWorkingDirectory`), 세션 ▸ 저장/불러오기/삭제 (sessions.ai.md), 단축키 안내 (`OpenHelp`), 로그 창 (`ToggleLog`), 명령어 팔레트 (`ShowList(null, _commands)`). Show the shortcut as `InputGesture` text. After an item runs, focus returns to the editor (actions already do; verify).
+- Menu: `ContextMenu`/`MenuFlyout` on the icon button, items = existing actions: 파일 찾기 (`FindFiles`), 버퍼 찾기 (`FindBuffers`), 작업 디렉터리 설정 (`SetWorkingDirectory`), 세션 ▸ 저장/불러오기/삭제 (sessions.ai.md), 단축키 안내 (`OpenHelp`), 로그 창 (`ToggleLog`), 명령어 팔레트 (`ShowList(null, _commands)`). Show the shortcut as `InputGesture` text. After an item runs, focus returns to the editor (actions already do; verify).
 - Keyboard: no new key to open the menu (palette covers it).
 
 ## E16 flat panes (replaces E12 frames, user 2026-12-15: "rim 말고 단순 구분", reference = RSS desktop columns)
@@ -28,7 +28,7 @@ Requests E10, E12, E13, E14 (2026-12-14). Status: implemented 2026-12-15 (`deskt
 - Status line: flat `PaneBg` with a 1px top line.
 
 ## E18 one shared tint (user 2026-12-15: title bar vs pane brightness gap too large)
-- Root `Panel`: `WeatherBackdrop` → one `Border Background="{DynamicResource ChromeTint}"` (Light `#94F3F5F9` tuned in E28 so backdrop waves/ripples show clearly while keeping dark text legible; Dark `#D91E1E1E`) → content. Title bar, sidebar, log, status line and the dashboard-mode editor pane are `Transparent`, so they show the same layer and continue each other. Only `EditorPane` (`EditorBg`) is opaque. `PaneBg` and `DarkVeil` are gone (this supersedes the PaneBg / dark-overlay notes in E14 and E16 above).
+- Root `Panel`: `WeatherBackdrop` → one `Border Background="{DynamicResource ChromeTint}"` (Light `#94F3F5F9` tuned in E28 so backdrop waves/ripples show clearly while keeping dark text legible; Dark `#D91E1E1E`) → content. Title bar, sidebar, log, status line are `Transparent`, so they show the same layer and continue each other. Only `EditorPane` (`EditorBg`) is opaque. `PaneBg` and `DarkVeil` are gone (this supersedes the PaneBg / dark-overlay notes in E14 and E16 above).
 
 ## E28 / E33 6 weather × 4 day-phase scenes (`core/WeatherArt.cs`, `desktop/WeatherService.cs`, `WeatherBackdrop.cs`, `ProbeWindow.Chrome.cs`)
 - `DayPhase` (`Dawn, Day, Evening, Night`) in `EditorCore`: `WeatherArt.PhaseAt(now, sunrise, sunset)` computes `[sunrise - 60m, sunrise + 45m)` = `Dawn`, `[sunrise + 45m, sunset - 45m)` = `Day`, `[sunset - 45m, sunset + 60m)` = `Evening`, outside = `Night` (clock fallback `05:00–07:00`, `07:00–17:00`, `17:00–19:30`, else `Night`). Tested in `WeatherArtTests`.
@@ -39,7 +39,7 @@ Requests E10, E12, E13, E14 (2026-12-14). Status: implemented 2026-12-15 (`deskt
 
 ## E29 / E30 / E33 editor & TOC sheet surface (`desktop/EditorSurfaceBackdrop.cs`, `ProbeWindow.axaml`, `ProbeWindow.Chrome.cs`)
 - `EditorPane` and `TocPanel` host `<local:EditorSurfaceBackdrop IsHitTestVisible="False" />`; `ae:TextEditor` and `TextArea` use `Background="Transparent"` while `EditorPane` keeps `EditorBg` and its outer `BoxShadow`.
-- `Border#EditorPane.dashboard local|EditorSurfaceBackdrop` sets `IsVisible="False"`, and the 40ms timer skips ticks when `!IsEffectivelyVisible`.
+- `EditorSurfaceBackdrop`'s 40ms timer skips ticks when `!IsEffectivelyVisible`.
 - Blends the 6 high-lightness/low-saturation daytime weather anchors (`LightDayWeather` / `DarkDayWeather`) with the active `DayPhase` tint (`Dawn` rosy-pearl, `Day` crisp neutral, `Evening` warm sunset apricot-rose, `Night` calm pale lavender; Dark theme obsidian equivalents) and draws 3 bottom-up radial diffusion blooms; `StickyTint` derives the sticky-scroll bar gradient from the same 24 palettes. Synced via `SetScene`.
 
 ## E15 weather badge
@@ -60,11 +60,7 @@ Requests E10, E12, E13, E14 (2026-12-14). Status: implemented 2026-12-15 (`deskt
 
 ## E14 weather backdrop
 - `<local:WeatherBackdrop x:Name="Backdrop" />` as the first child of a root `Panel` (behind title bar, frames, status line), then `DarkVeil` (`#99000000`, visible in the dark theme).
-- Dashboard: `EditorFrame.Classes.Set("dashboard", …)` → frame background `PaneBg` and `ae|TextEditor` `Opacity 0` (editor keeps focus so `OnDashboardKey` still runs). `DashboardBg` resource removed.
-- Scene: `ApplyWeatherScene(report)` after each dashboard fetch (`SceneLook.Map(main.WwoCode, main.Day)`; `MainWeather.Day` from wttr.in sunrise/sunset); before that and when the main place fails: `WeatherService.IsDaytimeByClock()` → Clear / Night.
-- Window `Background="Transparent"` is not needed (the backdrop is opaque); transparency is inside: title bar, sidebar frame, log frame, status line, dashboard use translucent `PaneBg`; the editor frame uses opaque `EditorBg`. Dashboard: change `DashboardBg` to translucent so the scene shows through.
-- Scene: from the dashboard fetch (`MainWeather.WwoCode`) → `RssDesktop.WeatherService.Map(code, day)`. Day: add `Sunrise`/`Sunset` (`weather[0].astronomy[0].sunrise/sunset`, "07:39 AM") to `MainWeather`; parse like `rss/desktop/Weather.cs` (`DateTime.TryParse` invariant). Fallback when no data: `Scene.Clear` by day, `Scene.Night` by night (07–18 rule).
-- Refresh: the scene updates whenever a fetch completes (start-up and each dashboard open). Shortcut: no timer refresh; upgrade if the user keeps the app open for days.
+- Scene: `FetchWeatherScene()` runs on startup in `InitChrome()` and calls `ApplyWeatherScene(report, places[0].Name)` (`SceneLook.Map(main.WwoCode, phase)`); before that and when the main place fails: `WeatherService.CurrentPhase()` → Clear / Night. (Start-up dashboard was removed 2026-12-28.)
 - Dark theme: overlay a `Border` `Background="#99000000"` above the backdrop when `ActualThemeVariant == Dark` (open question in chrome.md; tune by eye).
 
 ## E38 keystroke-reactive ambient bottom-edge glow (`desktop/TypingGlowOverlay.cs`, `ProbeWindow.axaml`, `ProbeWindow.Chrome.cs`, `ProbeWindow.Typography.cs`, `ProbeWindow.Palette.cs`, `EditorBuffer.cs`)

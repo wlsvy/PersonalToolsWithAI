@@ -20,7 +20,6 @@ public partial class ProbeWindow
             Placement = PlacementMode.BottomEdgeAlignedLeft,
             ItemsSource = new object[]
             {
-                MenuItem("대시보드", ShowDashboard),
                 MenuItem("파일 찾기 (Space ff)", FindFiles),
                 MenuItem("버퍼 찾기 (Space fb)", FindBuffers),
                 MenuItem("작업 디렉터리 설정 (Space cd)", SetWorkingDirectory),
@@ -52,6 +51,7 @@ public partial class ProbeWindow
             if (_current != null) RefreshBuffers();
         };
         SetScene(new Scene(WeatherCondition.Clear, WeatherService.CurrentPhase())); // until the first weather fetch
+        FetchWeatherScene();
         _phaseTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _phaseTimer.Tick += (_, _) => RefreshLivePhase();
         _phaseTimer.Start();
@@ -59,7 +59,20 @@ public partial class ProbeWindow
     }
 
     DispatcherTimer? _phaseTimer;
+    WeatherReport? _report;
+    int _weatherGeneration;
     bool _previewingScene;
+
+    async void FetchWeatherScene()
+    {
+        var places = _settings.WeatherPlaces ?? [];
+        if (places.Count == 0) return;
+        var generation = ++_weatherGeneration;
+        var report = await WeatherService.Fetch(places);
+        if (generation != _weatherGeneration) return;
+        _report = report;
+        ApplyWeatherScene(report, places[0].Name);
+    }
 
     MenuItem MenuItem(string header, Action run)
     {
@@ -84,7 +97,7 @@ public partial class ProbeWindow
         }
     }
 
-    /// Backdrop scene and the title-bar weather badge from the dashboard's fetch; both keep their last state when the main place failed.
+    /// Backdrop scene and the title-bar weather badge from the weather fetch; both keep their last state when the main place failed.
     void ApplyWeatherScene(WeatherReport report, string place)
     {
         if (report.Main is not { } main) return;
@@ -173,7 +186,7 @@ public partial class ProbeWindow
     }
 
     /// Pane headings like the RSS app's column titles: the name in bold, then a small muted detail
-    /// ("Buffers  ~/cwd", "plan.md ●  editor/docs", "Dashboard").
+    /// ("Buffers  ~/cwd", "plan.md ●  editor/docs").
     void RefreshFrameTitles()
     {
         SetTitle(SidebarTitle, "Buffers", Tilde(_cwd));

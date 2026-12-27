@@ -67,7 +67,6 @@ public partial class ProbeWindow : Window
         InitQuickChat();
         InitBuffers();
         InitLayout();
-        InitDashboard();
         InitTypography();
         Closing += OnClosing;
         Opened += (_, _) =>
@@ -135,7 +134,6 @@ public partial class ProbeWindow : Window
     {
         Add($"KeyDown   key={e.Key} phys={e.PhysicalKey} sym={Show(e.KeySymbol)} text={Show(e.KeyText)} alt={Show(e.AlternateKeyText)} "
             + $"mods={e.KeyModifiers}{(e.Handled ? " (already handled)" : "")}");
-        if (Dashboard.IsVisible && OnDashboardKey(e)) return;
         if (e.Key == Key.F2)
         {
             CycleStrategy();

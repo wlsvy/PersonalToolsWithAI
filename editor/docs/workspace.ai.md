@@ -19,7 +19,7 @@ User request 2026-12-14; done before stages 4–7.
 | `desktop/ProbeWindow.axaml` | `Layout` columns `280,4,*,4,480` = sidebar, splitter, editor, splitter, log; overlays `Palette`, `Help`, `ToastBox` |
 
 ## Buffers
-- Session restore + start-up dashboard: see [startup.ai.md](startup.ai.md). `ShowBuffer` / `Remove` / naming a `[No Name]` call `SaveSession()`; `ShowBuffer` and `SwitchTo` hide the dashboard.
+- Session restore: see [startup.ai.md](startup.ai.md) / [sessions.ai.md](sessions.ai.md). `ShowBuffer` / `Remove` / naming a `[No Name]` call `SaveSession()`.
 - One `VimEngine` + one `AvaloniaEditBuffer` for the whole window; buffers swap `Editor.Document` (`AvaloniaEditBuffer` reads `area.Document` live). Register is shared (vim behaviour), undo stack is per `TextDocument`.
 - `ShowBuffer`: `_vim.Handle(<Esc>)` first (closes the old document's insert undo group, leaves visual/pending/hop), save caret, swap document, restore caret (clamped).
 - Ids from `_nextBufferId`, never reused. Order for Ctrl+Tab = open order.

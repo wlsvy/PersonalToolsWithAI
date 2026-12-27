@@ -53,7 +53,7 @@ public partial class ProbeWindow
         int top;
         try { top = view.GetDocumentLineByVisualTop(view.ScrollOffset.Y)?.LineNumber ?? 1; }
         catch (InvalidOperationException) { return; }
-        var chain = _sticky && !Dashboard.IsVisible ? MarkdownOutline.Sticky(_stickyHeadings, top) : [];
+        var chain = _sticky ? MarkdownOutline.Sticky(_stickyHeadings, top) : [];
         if (chain.SequenceEqual(_stickyShown) && !recompute) return;
         _stickyShown = chain;
         StickyBar.IsVisible = chain.Count > 0;

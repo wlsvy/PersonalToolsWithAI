@@ -93,14 +93,12 @@ public partial class ProbeWindow
         Editor.CaretOffset = Math.Min(buffer.Caret, buffer.Document.TextLength);
         Editor.TextArea.Caret.BringCaretToView();
         RefreshBuffers();
-        HideDashboard();
         SaveSession();
     }
 
     void SwitchTo(EditorBuffer buffer)
     {
         if (buffer != _current) ShowBuffer(buffer);
-        else HideDashboard(); // picking the shown buffer still means "take me to it"
     }
 
     void CycleBuffer(int step)

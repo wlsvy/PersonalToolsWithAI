@@ -141,17 +141,6 @@
         </LinearGradientBrush>
       </Setter>
     </Style>
-    <!-- Dashboard over the editor: the weather backdrop shows through; the editor keeps focus (keys) but is not drawn. -->
-    <Style Selector="Border#EditorPane.dashboard">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BoxShadow" Value="none" />
-    </Style>
-    <Style Selector="Border#EditorPane.dashboard ae|TextEditor">
-      <Setter Property="Opacity" Value="0" />
-    </Style>
-    <Style Selector="Border#EditorPane.dashboard local|EditorSurfaceBackdrop">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
   </Window.Styles>
   <Panel>
     <!-- E14: weather scene behind everything except the editor text; dimmed in the dark theme. -->
@@ -251,10 +240,6 @@
                         BorderBrush="{DynamicResource PaneBorder}" BorderThickness="0,0,0,1">
                   <StackPanel x:Name="StickyList" />
                 </Border>
-                <!-- Start-up dashboard (weather) over the editor; keys still go to the editor (ProbeWindow.Dashboard.cs). -->
-                <ScrollViewer x:Name="Dashboard" IsVisible="False" Focusable="False">
-                  <StackPanel x:Name="DashboardBody" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40" />
-                </ScrollViewer>
                 <!-- Toast: top center of the edit panel, above everything in it. -->
                 <Border x:Name="ToastBox" IsVisible="False" IsHitTestVisible="False" Margin="16" Padding="12,8" CornerRadius="6"
                         HorizontalAlignment="Center" VerticalAlignment="Top" MaxWidth="480">

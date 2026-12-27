@@ -11,22 +11,22 @@ Rules for agents:
 |---|---|---|
 | E1–E2 | ime, vim | done |
 | E3–E5 | workspace | done |
-| E6, E8 | startup | done (E6 storage is now sessions/last.json, E11) |
+| E6 | startup | done (E6 storage is now sessions/last.json, E11; E8 dashboard removed 2026-12-28) |
 | E7 | workspace (`<leader>cd`) | done |
 | E9 | workspace (toast) | done |
 | E10, E13, E14 | chrome | done 2026-12-15 (macOS run only; Windows title bar unverified) |
 | E11 | sessions | done 2026-12-15 |
 | E12 | chrome | superseded by E16 (rounded frames removed) |
-| E15, E16, E17, E18 | chrome | done 2026-12-15 (E18: one shared `ChromeTint` layer over the backdrop — title bar, side panes, status, dashboard transparent; `PaneBg` and `DarkVeil` removed; weather badge; flat panes + corner name tags without brackets; `<leader>e` sidebar fold to icon rail) |
+| E15, E16, E17, E18 | chrome | done 2026-12-15 (E18: one shared `ChromeTint` layer over the backdrop — title bar, side panes, status transparent; `PaneBg` and `DarkVeil` removed; weather badge; flat panes + corner name tags without brackets; `<leader>e` sidebar fold to icon rail) |
 | E19 | chrome | done 2026-12-15: pane name tags (`Border.chip`, `ChipBg`) replaced by `TextBlock.paneTitle` (default font, 16 Bold, no background, like the RSS "Starred" column title); `SetTitle(target, name, detail, modified)` adds ` ●` (Modified) and a muted 12px detail (cwd with `~`, file's relative folder) |
-| E20, E21, E22 | chrome | done 2026-12-15: `GlowLeft`/`GlowRight` Borders above `ChromeTint`, `RadialGradientBrush` centered on the bottom corners (RadiusX 0.56 / RadiusY 0.74, updated in E28 to `Accent` `0x42` / `Mid` `0x52`), set in `SetScene(scene)` with the backdrop; 1px `Border.divider` under `EditorTitle`; `EditorPane` is a `Border` with `BoxShadow "0 0 22 0 #40000000"` (25 %, user 2026-12-15) and `ZIndex 1` (splitters `ZIndex 2` so their 7px hit area stays on top), shadow `none` in `.dashboard` |
+| E20, E21, E22 | chrome | done 2026-12-15: `GlowLeft`/`GlowRight` Borders above `ChromeTint`, `RadialGradientBrush` centered on the bottom corners (RadiusX 0.56 / RadiusY 0.74, updated in E28 to `Accent` `0x42` / `Mid` `0x52`), set in `SetScene(scene)` with the backdrop; 1px `Border.divider` under `EditorTitle`; `EditorPane` is a `Border` with `BoxShadow "0 0 22 0 #40000000"` (25 %, user 2026-12-15) and `ZIndex 1` (splitters `ZIndex 2` so their 7px hit area stays on top) |
 | E23 | images | done 2026-12-15 (`core/MarkdownImages.cs` + tests, `desktop/ImageCache.cs`, `desktop/ProbeWindow.Images.cs`; `Settings.LogVisible` replaced by `RightPanel`) |
 | E24 | rendering | test version 2026-12-15 (headings, emphasis, inline code, code-block band, list markers, indent guides; no code highlighting) |
 | E25 | rendering | done 2026-12-15 (link conceal + anti-conceal on caret / selected lines; `VimEngine.IsHidden` for hop) |
 | E26 | rendering | done 2026-12-15 (`MarkdownModel.Hides` = LinkHidden or Marker; concealer picks the nearest span, spans are not sorted) |
 | E27 | vim | done 2026-12-15 (`<C-d>/<C-u>`, j/k = gj/gk via `IVimBuffer.ScreenRow`, `<leader>vw` wrap toggle) |
 | E28 | chrome | done 2026-12-15: Light-theme enriched `WeatherBackdrop` (3-stop sky gradients, flowing silk/aurora/mist/water/snowdrift waves, sunbeams+bokeh, 4-pt stars+shooting star, concentric raindrop ripples, rotating 6-arm snowflakes, forked lightning), `ChromeTint` Light `#94F3F5F9` + `Muted` `#6B7280`, `GlowRight` uses `look.Mid`, palette "날씨 배경 미리보기" (`PreviewWeatherScene`) |
-| E29 | chrome | done 2026-12-15: `EditorSurfaceBackdrop` inside `EditorPane` (behind transparent `ae:TextEditor` + `TextArea`), bottom-up pearlescent metallic diffusion + 2-layer corner waves harmonized with `Scene` (pure Avalonia vector drawing; SkSL shader prototype rolled back per user), hidden in `.dashboard` and pauses when not visible |
+| E29 | chrome | done 2026-12-15: `EditorSurfaceBackdrop` inside `EditorPane` (behind transparent `ae:TextEditor` + `TextArea`), bottom-up pearlescent metallic diffusion + 2-layer corner waves harmonized with `Scene` (pure Avalonia vector drawing; SkSL shader prototype rolled back per user), pauses when not visible |
 | E30 | chrome | done 2026-12-15: `EditorSurfaceBackdrop` fills `pal.Base` per `Scene` (Light theme: low-saturation, high-lightness tints for readability — e.g. Night `#F5F2FB` pale lavender, Clear `#FFFDF7`, Rain `#F2F7FB`, Snow `#F4F8FD`, Clouds `#F5F7FA`, Fog `#F4F7F6`, Storm `#F4F2F9`; subtle dark-theme obsidian tints too) |
 | E31 | chrome | done 2026-12-15: `ProbeWindow.Typography.cs` popup (`SettingsBox`, palette "글꼴 · 간격 설정" + app menu), live-apply + saved in `Settings` (`EditorFont/EditorFontSize/EditorLineHeight/EditorMargin` → `Editor.FontFamily/FontSize/Options.LineHeightFactor/Padding` (left/right); `EditorWeight/EditorItalic` → `Editor.FontWeight/FontStyle`; `UiWeight/UiItalic` → window `FontWeight/FontStyle` (default captured at start); `UiFont` → window `FontFamily`; `UiLetterSpacing` → runtime `Style` on `TextBlock.LetterSpacing`). AvaloniaEdit has no letter spacing → edit panel has none; system panels have no line spacing. Not verified at runtime |
 | E32 | outline | done 2026-12-18: removed top-level heading `Border.divider` rows in `ProbeWindow.Outline.cs` (`RefreshOutline`) |

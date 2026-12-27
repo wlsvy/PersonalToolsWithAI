@@ -18,10 +18,10 @@ public sealed record Session(string? WorkingDirectory, List<SessionBuffer> Buffe
 ## Behaviour
 - `_sessionName` (string?, null = none) = the session last loaded or saved by name; start-up loads `last` but leaves `_sessionName = null` so `Space ss` asks for a fresh name.
 - Auto `last`: where `SaveSession()` is called today (end of `ShowBuffer`, `Remove`, naming a `[No Name]`), plus `Closed` (final carets) → `Sessions.Write("last", CaptureSession())`. Errors → log line only (as today).
-- Start-up (`InitBuffers`): `Sessions.Read("last")` → `LoadSession` without the unsaved prompt (nothing open yet). Dashboard still shows first (startup.ai.md).
+- Start-up (`InitBuffers`): `Sessions.Read("last")` → `LoadSession` without the unsaved prompt (nothing open yet).
 - `<leader>ss`: `ShowInput("세션 저장 (이름)", _sessionName ?? "", name => …)`; invalid name → red toast; existing → overwrite without asking (resession behaviour); writing `last` by hand is allowed. Toast "세션 저장: name".
 - `<leader>sl`: `ShowList("세션 불러오기", items)` with `PaletteCommand(() => name, () => Load(name), hint = modified "yyyy-MM-dd HH:mm" + buffer count)`, newest first, `last` included. Empty → toast "저장된 세션이 없어요".
-- Load(name): unsaved buffers → `ShowChoices` like `OnClosing` (취소 / 모두 저장하고 불러오기 / 저장하지 않고 불러오기). Then: `_vim.Handle(Esc)`, clear `_buffers` (`_current = null!`), cwd = session cwd if `Directory.Exists` (save `Settings.WorkingDirectory` too), open buffers (skip failures, count → toast as in `RestoreSession`), show current or first or empty `[No Name]`, `_sessionName = name`, `HideDashboard()` (load means "go work"), toast "세션 불러옴: name".
+- Load(name): unsaved buffers → `ShowChoices` like `OnClosing` (취소 / 모두 저장하고 불러오기 / 저장하지 않고 불러오기). Then: `_vim.Handle(Esc)`, clear `_buffers` (`_current = null!`), cwd = session cwd if `Directory.Exists` (save `Settings.WorkingDirectory` too), open buffers (skip failures, count → toast as in `RestoreSession`), show current or first or empty `[No Name]`, `_sessionName = name`, toast "세션 불러옴: name".
 - `<leader>sd`: list → `ShowChoices($"세션 {name}을 지울까요?", [취소, 지우기])` → `Sessions.Delete`; if it was `_sessionName` → null.
 - Leader: `HostLeaderSequences.UnionWith(["ss", "sl", "sd"])`; `LeaderCommand` switch. Check no conflict with existing `s`-leader maps (none today).
 - Palette: "세션 저장 (Space ss)" hint "Session save", "세션 불러오기 (Space sl)" hint "Session load list restore", "세션 지우기 (Space sd)" hint "Session delete". Icon menu (chrome.ai.md): submenu 세션.

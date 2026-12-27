@@ -29,7 +29,6 @@ public partial class ProbeWindow
             new(() => "파일 찾기 (Space ff)", FindFiles, "Find files"),
             new(() => "버퍼 찾기 (Space fb)", FindBuffers, "Find buffers"),
             new(() => "작업 디렉터리 설정 (Space cd)", SetWorkingDirectory, "Set working directory root cd"),
-            new(() => "대시보드", ShowDashboard, "Dashboard home start weather"),
             new(() => "날씨 배경 미리보기", PreviewWeatherScene, "Weather scene preview backdrop theme"),
             new(() => _sidebarFolded ? "버퍼 목록 펴기 (Space e)" : "버퍼 목록 접기 (Space e)", ToggleSidebar, "Toggle sidebar buffer list fold collapse expand"),
             new(() => "세션 저장 (Space ss)", SaveNamedSession, "Session save"),
