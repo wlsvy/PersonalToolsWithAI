@@ -51,9 +51,18 @@
       "js": [
         "features/text-expander/snippets.js",
         "features/text-expander/expander.js",
-        "features/clip-history/capture.js",
-        "features/lookup/lookup.js",
         "features/quick-chat/quick-chat.js"
+      ]
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "js": [
+        "features/clip-history/capture.js",
+        "features/lookup/lookup.js"
       ]
     }
   ],
