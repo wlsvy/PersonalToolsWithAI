@@ -44,7 +44,7 @@ const MENUS = {
     run: async (tab) => {
       tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
       // 단축키 기본값은 manifest 한도(플랫폼당 4개)가 차서 없다. Mac에서 Option+Shift+L을 직접 지정한다.
-      await copyText(`[${tab.title.replace(/[[\]]/g, '\\$&')}](${tab.url})`);
+      await copyText(`[${tab.title.replace(/[\\[\]]/g, '\\$&')}](${tab.url})`);
     },
   },
   hop: {
