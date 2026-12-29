@@ -4,6 +4,7 @@ local M = { marker = false }
 -- 팝업 테두리·제목 색. 여기만 고치면 된다
 local POPUP = {
     PopupClaude = "#D97757",    -- 주황: Claude (QuickChat 질문·편집)
+    PopupAgy = "#2563EB",       -- 파랑: Antigravity (QuickChat 질문·편집)
     PopupTranslate = "#1E66F5", -- 파랑: 번역
 }
 
@@ -11,10 +12,13 @@ local function apply()
     local light = vim.o.background == "light"
     local function hl(name, opts) vim.api.nvim_set_hl(0, name, opts) end
     for name, color in pairs(POPUP) do hl(name, { fg = color, bold = true }) end
+    if not light then hl("PopupAgy", { fg = "#6EA8FF", bold = true }) end
 
     -- Pill 뱃지(…) 팔레트: 채도 낮은 연한 파스텔 바탕 + 원래 테두리/포인트 색 글자
     local claude     = light and POPUP.PopupClaude or "#F29B76"
     local claude_bg  = light and "#FCE8E1" or "#3E2A27"
+    local agy        = light and POPUP.PopupAgy or "#6EA8FF"
+    local agy_bg     = light and "#E1ECFF" or "#1E2B3E"
     local ask        = light and "#1E66F5" or "#89B4FA"
     local ask_bg     = light and "#D8E6FF" or "#263452"
     local edit       = light and "#8839EF" or "#CBA6F7"
@@ -39,6 +43,7 @@ local function apply()
     end
 
     pill("QuickChatClaude", claude_bg, claude)
+    pill("QuickChatAgy", agy_bg, agy)
     pill("QuickChatAsk", ask_bg, ask)
     pill("QuickChatEdit", edit_bg, edit)
     pill("QuickChatDirect", direct_bg, direct)
@@ -54,6 +59,7 @@ local function apply()
     -- 좌측 대화 그래프(statuscolumn) 및 부가 정보
     hl("QuickChatGraphSpine", { fg = ask, bold = true })
     hl("QuickChatGraphClaude", { fg = claude, bold = true })
+    hl("QuickChatGraphAgy", { fg = agy, bold = true })
     hl("QuickChatGraphErr", { fg = err, bold = true })
     hl("QuickChatGraphIdle", { fg = light and "#9CA0B0" or "#6C7086" })
     hl("QuickChatMeta", { fg = light and "#7C7F93" or "#7F849C" })
@@ -64,6 +70,9 @@ local function apply()
     hl("QuickChatWinSlope", { fg = claude, bg = bar_bg })
     hl("QuickChatWinBar", { fg = light and "#5C5F77" or "#9399B2", bg = bar_bg })
     hl("QuickChatWinKey", { fg = claude, bg = bar_bg, bold = true })
+    hl("QuickChatBarAgy", { fg = light and "#FFFFFF" or "#181825", bg = agy, bold = true })
+    hl("QuickChatWinSlopeAgy", { fg = agy, bg = bar_bg })
+    hl("QuickChatWinKeyAgy", { fg = agy, bg = bar_bg, bold = true })
     pill("QuickChatWinChip", light and "#DCE0E8" or "#313244", chip_fg, bar_bg)
     pill("QuickChatWinRun", ask_bg, ask, bar_bg)
 
