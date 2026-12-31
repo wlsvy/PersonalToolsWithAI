@@ -78,7 +78,9 @@ public partial class ProbeWindow
     MenuItem MenuItem(string header, Action run)
     {
         var item = new MenuItem { Header = header };
-        item.Click += (_, _) => run();
+        // Run after the flyout has closed and handed focus back to the editor; Editor.TextArea.GotFocus dismisses overlays
+        // (settings, help, palette), so opening one synchronously here got it closed again at once.
+        item.Click += (_, _) => Dispatcher.UIThread.Post(run, DispatcherPriority.Background);
         return item;
     }
 
