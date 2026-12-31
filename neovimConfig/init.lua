@@ -85,6 +85,13 @@ end
 vim.api.nvim_create_user_command('ToggleTextWrap', ToggleTextWrap, { range = true })
 vim.keymap.set('n', '<leader>vw', ToggleTextWrap, { silent = true })
 
+function ToggleLineNumbers()
+    vim.wo.number = not vim.wo.number
+    vim.wo.relativenumber = vim.wo.number
+end
+vim.api.nvim_create_user_command('ToggleLineNumbers', ToggleLineNumbers, {})
+vim.keymap.set('n', '<leader>vn', ToggleLineNumbers, { desc = 'Toggle line numbers', silent = true })
+
 -- 숫자 없이 누르면 화면 줄(gj/gk), 숫자를 붙이면 실제 줄(5j 등) 단위로 이동. wrap이 꺼져 있으면 둘이 같음
 vim.keymap.set({'n','x'}, 'j', "v:count == 0 ? 'gj' : 'j'", { expr = true })
 vim.keymap.set({'n','x'}, 'k', "v:count == 0 ? 'gk' : 'k'", { expr = true })
