@@ -18,6 +18,33 @@ public class FetcherTests
         </channel></rss>
         """;
 
+    [Fact]
+    public async Task RefreshRdf()
+    {
+        var (srv, url) = await FeedServer(ctx => ctx.Response.WriteAsync("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"
+                xmlns:enc="http://purl.oclc.org/net/rss_2.0/enc/" xmlns="http://purl.org/rss/1.0/">
+            <channel rdf:about="https://example.com"><title>News</title><link>https://example.com</link></channel>
+            <item rdf:about="https://example.com/doi/1"><title><![CDATA[One]]></title><link>https://example.com/1</link>
+            <description><![CDATA[Body]]></description>
+            <enc:enclosure rdf:resource="https://example.com/1.jpg" enc:length="165061" enc:type="image/jpeg" />
+            <dc:date>2026-12-30
+            T03:15:00
+            Z</dc:date><dc:creator>Kim</dc:creator></item>
+            </rdf:RDF>
+            """));
+        await using var _ = srv;
+        using var tmp = new TempDir();
+        var st = new SqliteStore(tmp.File("f.db"));
+        var got = await NewFetcher(st, Cfg(new() { ["RSS_ALLOW_PRIVATE_FETCH"] = "1" })).Refresh(st.AddFeed(url, "").Id, TestContext.Current.CancellationToken);
+        Assert.Equal(("", "News"), (got.Error, got.Title));
+        var e = st.GetEntry(Assert.Single(st.ListEntries(new EntryFilter(null, false, false, 10, null))).Id);
+        Assert.Equal(("https://example.com/doi/1", "https://example.com/1", "One", "Kim", "Body", "https://example.com/1.jpg"),
+            (e.Guid, e.Url, e.Title, e.Author, e.Content, e.Image));
+        Assert.Equal(DateTimeOffset.Parse("2026-12-30T03:15:00Z").ToUnixTimeSeconds(), e.Published);
+    }
+
     static Fetcher NewFetcher(IStore st, Config cfg) => new(st, cfg, NullLogger<Fetcher>.Instance);
 
     static async Task<(Microsoft.AspNetCore.Builder.WebApplication, string, Func<int>)> Server()

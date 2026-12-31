@@ -125,7 +125,7 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
 
     static readonly XmlReaderSettings XmlSettings = new() { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
 
-    /// RSS 2.0 or Atom 1.0. Dates and links are parsed leniently so one bad value doesn't fail the whole feed.
+    /// RSS 2.0, Atom 1.0 or RSS 1.0 (RDF). Dates and links are parsed leniently so one bad value doesn't fail the whole feed.
     public static SyndicationFeed Parse(Stream body)
     {
         using var xr = XmlReader.Create(body, XmlSettings);
@@ -137,7 +137,40 @@ public sealed class Fetcher(IStore store, Config cfg, ILogger<Fetcher> log) : Ba
             f.ReadFrom(xr);
             return f.Feed;
         }
-        throw new FormatException("unsupported feed format (want RSS 2.0 or Atom)");
+        if (xr.IsStartElement("RDF", RdfNs)) return ParseRdf(XElement.Load(xr));
+        throw new FormatException("unsupported feed format (want RSS 2.0, Atom or RSS 1.0)");
+    }
+
+    const string RdfNs = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+
+    /// RSS 1.0, which SyndicationFeed can't read: items sit next to <channel> and use Dublin Core for date and author.
+    static SyndicationFeed ParseRdf(XElement root)
+    {
+        XNamespace rss = "http://purl.org/rss/1.0/", rdf = RdfNs, dc = DcNs, content = ContentNs, enc = "http://purl.oclc.org/net/rss_2.0/enc/";
+        static Uri Link(string? s) => Uri.TryCreate(s?.Trim(), UriKind.Absolute, out var u) ? u : new Uri("", UriKind.Relative);
+
+        var channel = root.Element(rss + "channel");
+        var feed = new SyndicationFeed { Title = new TextSyndicationContent((string?)channel?.Element(rss + "title") ?? "") };
+        feed.Links.Add(new SyndicationLink(Link((string?)channel?.Element(rss + "link"))));
+        feed.Items = root.Elements(rss + "item").Select(x =>
+        {
+            var it = new SyndicationItem
+            {
+                Id = (string?)x.Attribute(rdf + "about"),
+                Title = new TextSyndicationContent((string?)x.Element(rss + "title") ?? ""),
+                Summary = new TextSyndicationContent((string?)x.Element(rss + "description") ?? ""),
+            };
+            it.Links.Add(new SyndicationLink(Link((string?)x.Element(rss + "link"))));
+            // science.org breaks dc:date across lines; W3C dates contain no whitespace, so drop it all.
+            var date = string.Concat(((string?)x.Element(dc + "date") ?? "").Where(ch => !char.IsWhiteSpace(ch)));
+            if (DateTimeOffset.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d)) it.PublishDate = d;
+            foreach (var ext in x.Elements().Where(e => e.Name == dc + "creator" || e.Name == content + "encoded"))
+                it.ElementExtensions.Add(ext.CreateReader());
+            if (x.Element(enc + "enclosure") is { } e)
+                it.Links.Add(new SyndicationLink(Link((string?)e.Attribute(rdf + "resource")), "enclosure", null, (string?)e.Attribute(enc + "type"), 0));
+            return it;
+        }).ToList();
+        return feed;
     }
 
     static readonly Regex NumericZone = new(@"\s([+-]\d{2})(\d{2})$");

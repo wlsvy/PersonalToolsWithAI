@@ -49,7 +49,7 @@ interface IStore {
 - Migrations: ordered embedded SQL + `user_version`.
 
 ## Fetcher rules
-- Formats: RSS 2.0 and Atom 1.0 (SyndicationFeed). RSS 1.0/RDF and JSON Feed are not supported.
+- Formats: RSS 2.0 and Atom 1.0 (SyndicationFeed), RSS 1.0/RDF (`Fetcher.ParseRdf`). JSON Feed is not supported.
 - Dates and links parse leniently: an unparseable date counts as missing, a bad link as empty.
 - guid fallback: item id → link → `sha256:` hash(title + "\0" + published).
 - published fallback: Published → Updated → fetch time.
