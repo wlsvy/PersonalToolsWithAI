@@ -7,7 +7,10 @@ using EditorCore;
 namespace EditorDesktop;
 
 /// A row of the vertical buffer tab (view of EditorCore.BufferRow).
-public sealed record SidebarRow(string Prefix, string Label, Geometry Icon, IBrush IconBrush, FontWeight Weight, string Number, string Modified, int? BufferId, string Chevron = "", string? FoldKey = null);
+public sealed record SidebarRow(string Prefix, string Label, Geometry Icon, IBrush IconBrush, FontWeight Weight, string Number, string Modified, int? BufferId, string Chevron = "", string? FoldKey = null)
+{
+    public bool IsFolder => FoldKey != null;
+}
 
 /// Working directory, buffers (open / new / save / close / delete / switch) and the vertical buffer tab.
 public partial class ProbeWindow

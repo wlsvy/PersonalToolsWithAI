@@ -214,8 +214,10 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="local:SidebarRow">
                     <StackPanel Orientation="Horizontal" Spacing="4">
-                      <TextBlock Text="{Binding Prefix}" FontFamily="Menlo, Consolas, monospace" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding Chevron}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                      <!-- Negative vertical margin = the item's vertical padding (5), so guide lines join across rows. -->
+                      <local:TreeGuide Prefix="{Binding Prefix}" Folder="{Binding IsFolder}" Stroke="{DynamicResource Muted}" Opacity="0.55"
+                                       VerticalAlignment="Stretch" Margin="0,-5" />
+                      <TextBlock Text="{Binding Chevron}" Width="12" TextAlignment="Center" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
                       <PathIcon Data="{Binding Icon}" Foreground="{Binding IconBrush}" Width="16" Height="16" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Label}" FontWeight="{Binding Weight}" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Number}" Foreground="{DynamicResource BufferNumber}" VerticalAlignment="Center" />
